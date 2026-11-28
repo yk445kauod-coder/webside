@@ -18,4 +18,32 @@ describe("renderSite with a ready-made template page", () => {
     expect(r.files[0].content).not.toContain('"Free HTML Templates"');
     expect(r.files[0].content).not.toContain("data-ws-t");
   });
+
+  const bigMenu = (n: number) => ({
+    title: "Menu",
+    currency: "EGP",
+    categories: [{ name: "Drinks", items: Array.from({ length: n }, (_, i) => ({ name: `Item ${i}`, price: String(10 + i), desc: "", img: "", rec: i < 3, off: false, ing: "" })) }],
+  });
+  it("a big menu gets its own searchable page; the home page links to it", () => {
+    const block = makeTemplateBlock("cafe", {}, {}, "ltr", { menu: bigMenu(60) });
+    const pages = { home: { title: "Home", path: "/", blocks: [block] } } as unknown as SiteSnapshot;
+    const r = renderSite("cafe-x", "Cafe X", pages);
+    if (!("files" in r)) throw new Error("render failed");
+    expect(r.files.map((f) => f.path).sort()).toEqual(["sites/cafe-x/index.html", "sites/cafe-x/menu/index.html"]);
+    const home = r.files.find((f) => f.path.endsWith("cafe-x/index.html"))!.content;
+    const page = r.files.find((f) => f.path.endsWith("menu/index.html"))!.content;
+    expect(home).toContain('href="/cafe-x/menu/"');
+    expect(home).not.toContain('id="ws-menu"');
+    expect(page).toContain('type="search"');
+    expect(page).toContain("Item 59");
+    expect(page).toContain('href="/cafe-x/"');
+  });
+  it("a small menu stays on the home page", () => {
+    const block = makeTemplateBlock("cafe", {}, {}, "ltr", { menu: bigMenu(5) });
+    const pages = { home: { title: "Home", path: "/", blocks: [block] } } as unknown as SiteSnapshot;
+    const r = renderSite("cafe-x", "Cafe X", pages);
+    if (!("files" in r)) throw new Error("render failed");
+    expect(r.files).toHaveLength(1);
+    expect(r.files[0].content).toContain('id="ws-menu"');
+  });
 });

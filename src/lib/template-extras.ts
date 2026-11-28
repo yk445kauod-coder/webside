@@ -244,3 +244,35 @@ export function menuHtml(m: TemplateMenu, dir: "ltr" | "rtl"): string {
   const none = ar ? "مفيش نتائج، جرّب بحث تاني." : "Nothing found.";
   return `<section id="ws-menu" dir="${dir}"><style>${MENU_CSS}</style>${m.title ? `<h2>${esc(m.title)}</h2>` : ""}<div class="wm-bar"><input type="search" placeholder="${ph}" aria-label="${ph}"><div class="wm-cats">${chips}</div></div><div class="wm-count"></div><ul>${lis}</ul><p class="wm-empty" hidden>${none}</p><div class="wm-pg"></div><div id="wm-sheet" hidden dir="${dir}"><div class="wm-bk"></div><div class="wm-card"></div></div><script>${MENU_JS}</script></section>`;
 }
+
+/** From this many items on, a published site gets its own searchable menu page and the home page shows a short teaser. */
+export const MENU_PAGE_MIN = 24;
+
+/** Home-page teaser: up to 8 top picks (or first items) as static cards plus a button to the full menu page. */
+export function menuTeaserHtml(m: TemplateMenu, dir: "ltr" | "rtl", href: string): string {
+  const ar = dir === "rtl";
+  const items = m.categories.flatMap((c) => c.items.filter((i) => !i.off));
+  if (!items.length) return "";
+  const picks = [...items.filter((i) => i.rec), ...items.filter((i) => !i.rec)].slice(0, 8);
+  const cur = m.currency ? ` ${esc(m.currency)}` : "";
+  const cards = picks
+    .map((i) => `<li><div class="wt-im">${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy" decoding="async">` : "🍽️"}</div><div class="wt-n">${esc(i.name)}</div>${i.price ? `<div class="wt-p">${esc(i.price)}${cur}</div>` : ""}</li>`)
+    .join("");
+  const label = ar ? `شوف المنيو كامل (${items.length} صنف) مع البحث` : `See the full menu (${items.length} items) with search`;
+  const css = `#ws-menu-teaser{--c:#FD6B47;max-width:1100px;margin:0 auto;padding:48px 14px;text-align:center;font-family:inherit;color:inherit}#ws-menu-teaser h2{margin:0 0 18px;font-size:clamp(26px,5vw,40px)}#ws-menu-teaser ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}@media(min-width:760px){#ws-menu-teaser ul{grid-template-columns:repeat(4,1fr)}}#ws-menu-teaser li{background:#fff;color:#152137;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px -8px #0005}#ws-menu-teaser .wt-im{height:110px;background:#0001;display:grid;place-items:center;font-size:34px}#ws-menu-teaser img{width:100%;height:100%;object-fit:cover}#ws-menu-teaser .wt-n{padding:8px 10px 2px;font-weight:700;font-size:14px}#ws-menu-teaser .wt-p{padding:0 10px 10px;color:var(--c);font-weight:700;font-size:14px}#ws-menu-teaser a.wt-go{display:inline-block;margin-top:20px;background:var(--c);color:#fff;text-decoration:none;font-weight:700;border-radius:14px;padding:14px 22px;min-height:44px;box-sizing:border-box}`;
+  return `<section id="ws-menu-teaser" dir="${dir}"><style>${css}</style>${m.title ? `<h2>${esc(m.title)}</h2>` : ""}<ul>${cards}</ul><a class="wt-go" href="${esc(href)}">${label}</a></section>`;
+}
+
+/** The standalone, searchable full-menu page of a published site. */
+export function menuPageHtml(
+  m: TemplateMenu,
+  o: { dir: "ltr" | "rtl"; siteName: string; fonts?: TemplateFonts; css?: string; head?: string; backHref: string },
+): string {
+  const ar = o.dir === "rtl";
+  const body = menuHtml(m, o.dir);
+  if (!body) return "";
+  const title = `${m.title || (ar ? "المنيو" : "Menu")} · ${o.siteName}`;
+  const back = ar ? "← الرئيسية" : "← Home";
+  const page = `html{overflow-x:hidden}body{margin:0;background:#faf7f2;color:#152137;font-family:system-ui,sans-serif;overflow-x:clip}img{max-width:100%}.wp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#fff;border-bottom:1px solid #0001}.wp-top a{color:#FD6B47;font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.wp-top b{font-size:16px}`;
+  return `<!doctype html><html lang="${ar ? "ar" : "en"}" dir="${o.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="index,follow"><style>${page}</style>${o.head ?? ""}${styleTags(normalizeFonts(o.fonts), sanitizeCss(o.css))}</head><body><div class="wp-top"><a href="${esc(o.backHref)}">${back}</a><b>${esc(o.siteName)}</b></div>${body}</body></html>`;
+}

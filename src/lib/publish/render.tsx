@@ -3,7 +3,7 @@ import { SiteDocument, type NavItem } from "@/components/preview/site-document";
 import type { SiteSnapshot } from "@/lib/types/blocks";
 import { pathSegments } from "./slug";
 import { toItems } from "@/puck/legacy";
-import { getTemplateBlock, renderTemplate } from "@/lib/template-site";
+import { getTemplateBlock, renderMenuPage, renderTemplate, wantsMenuPage } from "@/lib/template-site";
 
 export interface RenderedFile {
   /** Path inside the repo, e.g. sites/my-shop/about/index.html */
@@ -110,10 +110,19 @@ export function renderSite(
     // A page made from a ready-made template is published as that template's own HTML.
     const tpl = getTemplateBlock(page.blocks);
     if (tpl) {
-      const out = renderTemplate(tpl.props.templateKey, { ...tpl.props, siteName });
+      const dirPath = page.segs.length ? page.segs.join("/") + "/" : "";
+      // A big menu gets its own searchable page (/<page>/menu/) and the page itself shows a teaser with a link to it.
+      const menuSegs = [...page.segs, "menu"].join("/");
+      const menuPage = wantsMenuPage(tpl.props.menu) && !seen.has(menuSegs);
+      const out = renderTemplate(tpl.props.templateKey, { ...tpl.props, siteName, menuHref: menuPage ? `/${slug}/${dirPath}menu/` : undefined });
       if (!out) return { error: "Unknown template." };
       total += Buffer.byteLength(out);
-      files.push({ path: `sites/${slug}/${page.segs.length ? page.segs.join("/") + "/" : ""}index.html`, content: out });
+      files.push({ path: `sites/${slug}/${dirPath}index.html`, content: out });
+      if (menuPage) {
+        const mp = renderMenuPage(tpl.props, siteName, `/${slug}/${dirPath}`);
+        total += Buffer.byteLength(mp);
+        files.push({ path: `sites/${slug}/${dirPath}menu/index.html`, content: mp });
+      }
       continue;
     }
     const nav: NavItem[] = resolved.map((r) => ({
