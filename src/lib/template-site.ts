@@ -1,7 +1,7 @@
 import { TEMPLATE_HTML } from "./template-html";
 import { safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, type TemplateSections, type TemplateTheme } from "./template-sections";
-import { menuHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
+import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
 
 /** Page-block type that holds a whole ready-made template. */
 export const TEMPLATE_SITE = "TemplateSite";
@@ -143,7 +143,7 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
  */
 export function renderTemplate(
   key: string,
-  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme } = {},
+  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string } = {},
   edit = false,
 ): string {
   const src = TEMPLATE_HTML[key];
@@ -160,7 +160,8 @@ export function renderTemplate(
   if (head) out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, () => head + "</head>") : head + out;
   const menu = normalizeMenu(p.menu);
   if (menu) {
-    const sec = menuHtml(menu, p.dir === "rtl" ? "rtl" : "ltr");
+    const d = p.dir === "rtl" ? "rtl" : "ltr";
+    const sec = p.menuHref && menuCount(menu) >= MENU_PAGE_MIN ? menuTeaserHtml(menu, d, p.menuHref) : menuHtml(menu, d);
     if (sec) out = /<footer\b/i.test(out) ? out.replace(/<footer\b/i, (m) => sec + m) : /<\/body>/i.test(out) ? out.replace(/<\/body>/i, () => sec + "</body>") : out + sec;
   }
   if (edit) {
@@ -215,4 +216,15 @@ export function makeTemplateBlock(
   extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme } = {},
 ) {
   return { type: TEMPLATE_SITE, props: { id: `tpl-${Math.random().toString(36).slice(2, 9)}`, templateKey, texts, images, dir, ...extra } };
+}
+
+/** Whether a published site should get its own full menu page (big menus). */
+export const wantsMenuPage = (menu: TemplateMenu | undefined) => !!normalizeMenu(menu) && menuCount(normalizeMenu(menu)) >= MENU_PAGE_MIN;
+
+/** The standalone searchable menu page for a template site, in the site's own fonts, colours and CSS. */
+export function renderMenuPage(p: TemplateProps, siteName: string, backHref: string): string {
+  const menu = normalizeMenu(p.menu);
+  if (!menu) return "";
+  const head = BASE_CSS + themeStyle(normalizeTheme(p.theme, p.templateKey));
+  return menuPageHtml(menu, { dir: p.dir === "rtl" ? "rtl" : "ltr", siteName, fonts: p.fonts, css: p.css, head, backHref });
 }
