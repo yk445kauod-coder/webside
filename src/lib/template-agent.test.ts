@@ -46,3 +46,22 @@ describe("first menu item hides the template's own sample menu", () => {
     expect(b.sections).toBeUndefined();
   });
 });
+
+describe("dynamic pages via the agent", () => {
+  it("adds, edits and removes pages; ignores junk", () => {
+    const ops = [
+      { op: "page_add", title: "من نحن", body: "# حكايتنا\nنص" },
+      { op: "page_add", title: "Menu", path: "menu", body: "reserved" },
+      { op: "page_add", body: "no title" },
+      { op: "page_set", path: "nope", body: "x" },
+    ] as unknown as TplOp[];
+    const a = applyTplOps(base(), ops, n.texts.length, n.images.length);
+    expect(a.applied).toBe(1);
+    const path = a.props.pages![0].path;
+    expect(path).toMatch(/^page-1$|^[a-z0-9-]+$/);
+    const b = applyTplOps(a.props, [{ op: "page_set", path, body: "جديد" } as TplOp], 9, 9).props;
+    expect(b.pages![0]).toMatchObject({ title: "من نحن", body: "جديد" });
+    expect(applyTplOps(b, [{ op: "page_remove", path } as TplOp], 9, 9).props.pages).toBeUndefined();
+    expect(templatePrompt(n.texts, b)).toContain(`${path}|من نحن|جديد`);
+  });
+});

@@ -3,7 +3,8 @@ import { SiteDocument, type NavItem } from "@/components/preview/site-document";
 import type { SiteSnapshot } from "@/lib/types/blocks";
 import { pathSegments } from "./slug";
 import { toItems } from "@/puck/legacy";
-import { getTemplateBlock, renderMenuPage, renderTemplate, wantsMenuPage } from "@/lib/template-site";
+import { normalizePages } from "@/lib/template-pages";
+import { getTemplateBlock, renderExtraPage, renderMenuPage, renderTemplate, wantsMenuPage } from "@/lib/template-site";
 
 export interface RenderedFile {
   /** Path inside the repo, e.g. sites/my-shop/about/index.html */
@@ -114,7 +115,9 @@ export function renderSite(
       // A big menu gets its own searchable page (/<page>/menu/) and the page itself shows a teaser with a link to it.
       const menuSegs = [...page.segs, "menu"].join("/");
       const menuPage = wantsMenuPage(tpl.props.menu) && !seen.has(menuSegs);
-      const out = renderTemplate(tpl.props.templateKey, { ...tpl.props, siteName, menuHref: menuPage ? `/${slug}/${dirPath}menu/` : undefined });
+      // Free extra pages (About, Contact...) belong to the home page of the site.
+      const extras = page.segs.length === 0 ? (normalizePages(tpl.props.pages) ?? []).filter((x) => !seen.has(x.path) && x.path !== "menu") : [];
+      const out = renderTemplate(tpl.props.templateKey, { ...tpl.props, siteName, menuHref: menuPage ? `/${slug}/${dirPath}menu/` : undefined, pages: extras, pagesBase: `/${slug}/` });
       if (!out) return { error: "Unknown template." };
       total += Buffer.byteLength(out);
       files.push({ path: `sites/${slug}/${dirPath}index.html`, content: out });
@@ -122,6 +125,11 @@ export function renderSite(
         const mp = renderMenuPage(tpl.props, siteName, `/${slug}/${dirPath}`);
         total += Buffer.byteLength(mp);
         files.push({ path: `sites/${slug}/${dirPath}menu/index.html`, content: mp });
+      }
+      for (const x of extras) {
+        const doc = renderExtraPage({ ...tpl.props, pages: extras }, x, siteName, `/${slug}/`);
+        total += Buffer.byteLength(doc);
+        files.push({ path: `sites/${slug}/${x.path}/index.html`, content: doc });
       }
       continue;
     }
