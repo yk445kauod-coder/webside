@@ -1,3 +1,4 @@
+import { resolveIcon } from "./icon-library";
 import { safeHref, safeImageSrc } from "./safe-url";
 import { sanitizeCss, styleTags, normalizeFonts, type TemplateFonts } from "./template-extras";
 
@@ -64,7 +65,7 @@ export function bodyHtml(body: string): string {
     if (l === "---") { flushPara(); html += "<hr>"; continue; }
     if ((m = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(l))) {
       flushPara();
-      const src = safeImageSrc(m[2]);
+      const src = safeImageSrc(resolveIcon(m[2]));
       if (src) html += `<img src="${esc(src)}" alt="${esc(m[1])}" loading="lazy" decoding="async">`;
       continue;
     }
