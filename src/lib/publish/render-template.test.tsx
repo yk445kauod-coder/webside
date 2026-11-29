@@ -46,4 +46,18 @@ describe("renderSite with a ready-made template page", () => {
     expect(r.files).toHaveLength(1);
     expect(r.files[0].content).toContain('id="ws-menu"');
   });
+
+  it("extra pages publish as real pages and the home page links to them", () => {
+    const pages2 = [{ path: "about", title: "About", body: "# Hello\nWorld" }, { path: "faq", title: "FAQ", body: "? A | B" }];
+    const block = makeTemplateBlock("cafe", {}, {}, "ltr", { pages: pages2 });
+    const pages = { home: { title: "Home", path: "/", blocks: [block] } } as unknown as SiteSnapshot;
+    const r = renderSite("cafe-x", "Cafe X", pages);
+    if (!("files" in r)) throw new Error("render failed");
+    expect(r.files.map((f) => f.path).sort()).toEqual(["sites/cafe-x/about/index.html", "sites/cafe-x/faq/index.html", "sites/cafe-x/index.html"]);
+    const home = r.files.find((f) => f.path === "sites/cafe-x/index.html")!.content;
+    expect(home).toContain('href="/cafe-x/about/"');
+    const about = r.files.find((f) => f.path.includes("about"))!.content;
+    expect(about).toContain("<h2>Hello</h2>");
+    expect(about).toContain('href="/cafe-x/faq/"');
+  });
 });

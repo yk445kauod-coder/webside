@@ -1,6 +1,7 @@
 import { TEMPLATE_HTML } from "./template-html";
 import { safeImageSrc } from "./safe-url";
-import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, type TemplateSections, type TemplateTheme } from "./template-sections";
+import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
+import { normalizePages, pageDoc, pagesNavHtml, type ExtraPage } from "./template-pages";
 import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
 
 /** Page-block type that holds a whole ready-made template. */
@@ -40,6 +41,8 @@ export interface TemplateProps {
   sections?: TemplateSections;
   /** Colour overrides for the template's own colour variables. */
   theme?: TemplateTheme;
+  /** Extra free pages (About, Contact, FAQ...). */
+  pages?: ExtraPage[];
 }
 
 // Tokens: comments, whole <script>/<style> elements, tags, and text. Text and image URLs are the
@@ -143,7 +146,7 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
  */
 export function renderTemplate(
   key: string,
-  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string } = {},
+  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; pages?: ExtraPage[]; pagesBase?: string } = {},
   edit = false,
 ): string {
   const src = TEMPLATE_HTML[key];
@@ -163,6 +166,12 @@ export function renderTemplate(
     const d = p.dir === "rtl" ? "rtl" : "ltr";
     const sec = p.menuHref && menuCount(menu) >= MENU_PAGE_MIN ? menuTeaserHtml(menu, d, p.menuHref) : menuHtml(menu, d);
     if (sec) out = /<footer\b/i.test(out) ? out.replace(/<footer\b/i, (m) => sec + m) : /<\/body>/i.test(out) ? out.replace(/<\/body>/i, () => sec + "</body>") : out + sec;
+  }
+  const extra = normalizePages(p.pages);
+  if (extra && p.pagesBase) {
+    const base = p.pagesBase;
+    const nav = pagesNavHtml(extra, (x) => `${base}${x.path}/`, p.dir === "rtl" ? "rtl" : "ltr");
+    if (nav) out = /<footer\b/i.test(out) ? out.replace(/<footer\b/i, (m) => nav + m) : /<\/body>/i.test(out) ? out.replace(/<\/body>/i, () => nav + "</body>") : out + nav;
   }
   if (edit) {
     const tag = `<script>${EDIT_SCRIPT}</script>`;
@@ -202,6 +211,7 @@ export function getTemplateBlock(blocks: unknown): { props: TemplateProps } | nu
         menu: normalizeMenu(p.menu),
         sections: normalizeSections(p.sections, listSections(prepareTemplate(TEMPLATE_HTML[p.templateKey])).length),
         theme: normalizeTheme(p.theme, p.templateKey),
+        pages: normalizePages(p.pages),
       },
     };
   }
@@ -213,7 +223,7 @@ export function makeTemplateBlock(
   texts: Record<string, string>,
   images: Record<string, string>,
   dir: "ltr" | "rtl",
-  extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme } = {},
+  extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; pages?: ExtraPage[] } = {},
 ) {
   return { type: TEMPLATE_SITE, props: { id: `tpl-${Math.random().toString(36).slice(2, 9)}`, templateKey, texts, images, dir, ...extra } };
 }
@@ -227,4 +237,26 @@ export function renderMenuPage(p: TemplateProps, siteName: string, backHref: str
   if (!menu) return "";
   const head = BASE_CSS + themeStyle(normalizeTheme(p.theme, p.templateKey));
   return menuPageHtml(menu, { dir: p.dir === "rtl" ? "rtl" : "ltr", siteName, fonts: p.fonts, css: p.css, head, backHref });
+}
+
+const ACCENT_VAR = /(accent|brand|primary|^--(br|c1|gold|rose|ink2?|a)$)/i;
+
+/** One extra page as a full HTML document, in the site's own fonts, colours and CSS. */
+export function renderExtraPage(p: TemplateProps, page: ExtraPage, siteName: string, base: string): string {
+  const pages = normalizePages(p.pages) ?? [];
+  const theme = normalizeTheme(p.theme, p.templateKey) ?? {};
+  const vars = themeVars(p.templateKey);
+  const pick = vars.find((v) => ACCENT_VAR.test(v.name));
+  const accent = (pick && (theme[pick.name] ?? pick.value)) || "#FD6B47";
+  return pageDoc(page, {
+    dir: p.dir === "rtl" ? "rtl" : "ltr",
+    siteName,
+    head: BASE_CSS + themeStyle(theme),
+    fonts: p.fonts,
+    css: p.css,
+    accent,
+    homeHref: base,
+    homeLabel: p.dir === "rtl" ? "الرئيسية" : "Home",
+    links: pages.map((x) => ({ title: x.title, href: `${base}${x.path}/`, path: x.path })),
+  });
 }

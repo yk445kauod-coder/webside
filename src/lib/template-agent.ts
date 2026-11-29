@@ -1,6 +1,7 @@
 import { FONTS, fontOk, menuCount, normalizeMenu, sanitizeCss, type TemplateMenu } from "./template-extras";
 import { safeImageSrc } from "./safe-url";
 import { changeSection, listSections, normalizeTheme, sampleMenuSection, themeVars } from "./template-sections";
+import { normalizePages } from "./template-pages";
 import { prepareTemplate } from "./template-site";
 import { TEMPLATE_HTML } from "./template-html";
 import type { TemplateProps } from "./template-site";
@@ -13,6 +14,9 @@ export type TplOp =
   | { op: "menu_add"; category?: string; name: string; price?: string; desc?: string }
   | { op: "menu_remove"; name: string }
   | { op: "theme"; vars: Record<string, string> }
+  | { op: "page_add"; title: string; body?: string; path?: string }
+  | { op: "page_set"; path: string; title?: string; body?: string }
+  | { op: "page_remove"; path: string }
   | { op: "section"; i: number; action: "hide" | "show" | "up" | "down" };
 
 const MAX_SNIPPETS = 260;
@@ -35,6 +39,9 @@ Allowed ops:
 {"op":"text","i":<slot>,"v":"new text"}  replace one text slot (use many ops to rewrite a whole section)
 {"op":"theme","vars":{"--name":"#hex"}}  change the site's colours. Only these variables exist: ${cols || "none"}. To make a dark/light/other mood, change several together and keep text readable (strong contrast between text and background variables).
 {"op":"section","i":<section>,"action":"hide|show|up|down"}  hide/show/move a page section
+{"op":"page_add","title":"…","body":"…","path":"optional-latin-slug"}  add a free page (About, Contact, FAQ, Offers, Booking...), max 12 pages. Page body format, one item per line: "# Heading", "## Sub-heading", "- list item", "---", "![alt](https://image)", "[Button label](https://link or tel:+20…)", "? Question | Answer"; any other line is a paragraph. Write real, useful content in the owner's language.
+{"op":"page_set","path":"<existing path>","title":"…","body":"…"}  edit an existing page (send the whole new body)
+{"op":"page_remove","path":"<existing path>"}
 {"op":"font","heading":"<font>","body":"<font>"}  fonts from: ${FONTS.map((f) => f.name).join(", ")}
 {"op":"css","css":"<css rules>"}  extra CSS for anything else (spacing, sizes, radius, shadows). Replaces the previous custom CSS, so repeat the rules you want to keep. No @import, no scripts.
 {"op":"image","i":<slot>,"url":"https://…"}
@@ -42,6 +49,7 @@ Allowed ops:
 {"op":"menu_remove","name":"…"}
 Rules: only use slot/section numbers listed below; keep the owner's language; never break the page. The site has its own menu section (items: ${menuCount(p.menu)}); when the owner has menu items and the template also shows a sample menu/products section, hide the template's sample one so the menu is not shown twice.
 Current fonts: ${p.fonts?.heading ?? "template default"} / ${p.fonts?.body ?? "template default"}. Current custom CSS: ${(p.css ?? "").slice(0, 400) || "none"}.
+Extra pages (path|title|start of body):\n${(p.pages ?? []).map((x) => `${x.path}|${x.title}|${x.body.replace(/\s+/g, " ").slice(0, 60)}`).join("\n") || "none yet"}
 Sections (number|name):
 ${secs}
 Text slots (number|current text):
@@ -108,6 +116,15 @@ export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, i
     } else if (o.op === "section" && typeof o.action === "string") {
       const next = changeSection(cur.sections, sectionsOf(cur.templateKey), o.i, o.action);
       if (JSON.stringify(next) !== JSON.stringify(cur.sections)) { cur = { ...cur, sections: next }; applied++; }
+    } else if (o.op === "page_add" && typeof o.title === "string") {
+      const next = normalizePages([...(cur.pages ?? []), { title: o.title, body: typeof o.body === "string" ? o.body : "", path: typeof o.path === "string" ? o.path : "" }]);
+      if (next && next.length > (cur.pages?.length ?? 0)) { cur = { ...cur, pages: next }; applied++; }
+    } else if (o.op === "page_set" && typeof o.path === "string" && cur.pages?.some((x) => x.path === o.path)) {
+      const next = normalizePages(cur.pages.map((x) => (x.path === o.path ? { ...x, title: typeof o.title === "string" && o.title.trim() ? o.title : x.title, body: typeof o.body === "string" ? o.body : x.body } : x)));
+      if (next) { cur = { ...cur, pages: next }; applied++; }
+    } else if (o.op === "page_remove" && typeof o.path === "string" && cur.pages?.some((x) => x.path === o.path)) {
+      cur = { ...cur, pages: normalizePages(cur.pages.filter((x) => x.path !== o.path)) };
+      applied++;
     } else if (o.op === "menu_remove" && cur.menu && typeof o.name === "string") {
       const nm = o.name.trim();
       const menu = structuredClone(cur.menu);

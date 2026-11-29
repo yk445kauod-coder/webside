@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send } from "lucide-react";
-import { listSlots, renderTemplate, type TemplateProps } from "@/lib/template-site";
+import { listSlots, renderExtraPage, renderTemplate, type TemplateProps } from "@/lib/template-site";
+import { MAX_PAGES, normalizePages, presetsFor, slugOf, type ExtraPage } from "@/lib/template-pages";
 import { FONTS, fontsLink, menuCount, parseBulk, sanitizeCss, type TemplateMenu } from "@/lib/template-extras";
 import { applyTplOps, parseTplReply, templatePrompt } from "@/lib/template-agent";
 import { changeSection, listSections, sampleMenuSection, themeVars } from "@/lib/template-sections";
@@ -10,8 +11,8 @@ import { prepareTemplate } from "@/lib/template-site";
 import { TEMPLATE_HTML } from "@/lib/template-html";
 import { askAgent, type AgentMessage } from "@/lib/ai-agent";
 
-type Tab = "images" | "fonts" | "menu" | "ai" | "design";
-const TABS: [Tab, string][] = [["ai", "المساعد"], ["design", "التصميم"], ["fonts", "الخطوط"], ["menu", "المنيو"], ["images", "الصور"]];
+type Tab = "images" | "fonts" | "menu" | "ai" | "design" | "pages";
+const TABS: [Tab, string][] = [["ai", "المساعد"], ["design", "التصميم"], ["pages", "الصفحات"], ["fonts", "الخطوط"], ["menu", "المنيو"], ["images", "الصور"]];
 const EMPTY_MENU: TemplateMenu = { title: "", currency: "", categories: [] };
 
 /**
@@ -31,6 +32,7 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [bulk, setBulk] = useState("");
+  const [prevPage, setPrevPage] = useState<string | null>(null);
   const [q, setQ] = useState("");
 
   useEffect(() => {
@@ -86,6 +88,16 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
   const hex6 = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : /^#[0-9a-f]{3}$/i.test(c) ? "#" + c.slice(1).split("").map((x) => x + x).join("") : null);
   const moveSection = (i: number, a: string) => apply({ ...latest.current, sections: changeSection(latest.current.sections, secs, i, a) });
   const orderedSecs = (props.sections?.order.length === secs.length ? props.sections.order : secs.map((x) => x.i)).map((i) => secs[i]);
+
+  const pgs: ExtraPage[] = props.pages ?? [];
+  const setPages = (next: ExtraPage[]) => apply({ ...latest.current, pages: normalizePages(next) });
+  const patchPage = (i: number, patch: Partial<ExtraPage>) => setPages(pgs.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+  const ar = props.dir === "rtl";
+  const addPage = (title: string, body: string) => {
+    let path = slugOf(title) || "page";
+    while (pgs.some((x) => x.path === path) || path === "menu") path += "-2";
+    setPages([...pgs, { path, title, body }]);
+  };
 
   const menu = props.menu ?? EMPTY_MENU;
   const setMenu = (m: TemplateMenu) => {
@@ -232,6 +244,34 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
               </div>
             ) : null}
 
+            {tab === "pages" ? (
+              <div className="ws-scroll min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+                <p className="text-xs leading-6 text-muted">صفحات إضافية للموقع (من نحن، تواصل، أسئلة...). بتظهر للزوار كروابط تحت الصفحة الرئيسية. اكتب كل سطر بشكل: <span dir="ltr">{"# عنوان"}</span> · <span dir="ltr">{"- نقطة"}</span> · <span dir="ltr">{"![وصف](رابط صورة)"}</span> · <span dir="ltr">{"[زرار](رابط)"}</span> · <span dir="ltr">{"? سؤال | جواب"}</span></p>
+                {pgs.map((pg, i) => (
+                  <div key={pg.path} className="space-y-2 rounded-xl border border-line bg-white p-2.5">
+                    <div className="flex items-center gap-2">
+                      <input value={pg.title} maxLength={60} onChange={(e) => patchPage(i, { title: e.target.value })} aria-label="عنوان الصفحة" className="min-h-11 min-w-0 flex-1 rounded-lg border border-line px-3 text-base font-semibold" />
+                      <button type="button" onClick={() => setPages(pgs.filter((_, k) => k !== i))} aria-label="حذف الصفحة" className="grid size-11 place-items-center rounded-lg border border-line text-red-600">✕</button>
+                    </div>
+                    <p dir="ltr" className="text-xs text-muted">/{pg.path}/</p>
+                    <textarea value={pg.body} onChange={(e) => patchPage(i, { body: e.target.value })} rows={8} aria-label="محتوى الصفحة" className="w-full rounded-lg border border-line p-3 text-base leading-7" />
+                    <button type="button" onClick={() => setPrevPage(renderExtraPage(latest.current, pg, "معاينة", "#"))} className="min-h-11 w-full rounded-lg border border-line text-sm font-semibold">معاينة الصفحة</button>
+                  </div>
+                ))}
+                {pgs.length < MAX_PAGES ? (
+                  <div>
+                    <h3 className="mb-2 text-sm font-semibold text-ink">إضافة صفحة</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {presetsFor(props.templateKey).map((pr) => (
+                        <button key={pr.title} type="button" onClick={() => addPage(ar ? pr.ar : pr.title, ar ? pr.bodyAr : pr.body)} className="min-h-11 rounded-lg border border-line bg-white px-3 text-sm font-semibold">+ {ar ? pr.ar : pr.title}</button>
+                      ))}
+                      <button type="button" onClick={() => addPage(ar ? "صفحة جديدة" : "New page", "")} className="min-h-11 rounded-lg bg-ink px-3 text-sm font-semibold text-white">+ صفحة فاضية</button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
             {tab === "fonts" ? (
               <div className="ws-scroll min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
                 {(["heading", "body"] as const).map((k) => (
@@ -313,6 +353,12 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
           </aside>
         ) : null}
       </div>
+      {prevPage ? (
+        <div className="fixed inset-0 z-[70] flex flex-col bg-white">
+          <button type="button" onClick={() => setPrevPage(null)} className="min-h-12 shrink-0 border-b border-line text-sm font-semibold">إغلاق المعاينة</button>
+          <iframe title="معاينة الصفحة" srcDoc={prevPage} sandbox="allow-scripts" className="min-h-0 w-full flex-1 border-0" />
+        </div>
+      ) : null}
     </div>
   );
 }
