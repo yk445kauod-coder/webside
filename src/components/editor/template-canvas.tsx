@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { listSlots, renderExtraPage, renderTemplate, type TemplateProps } from "@/lib/template-site";
+import { searchIcons } from "@/lib/icon-library";
 import { MAX_PAGES, normalizePages, presetsFor, slugOf, type ExtraPage } from "@/lib/template-pages";
 import { FONTS, fontsLink, menuCount, parseBulk, sanitizeCss, type TemplateMenu } from "@/lib/template-extras";
 import { applyTplOps, parseTplReply, templatePrompt } from "@/lib/template-agent";
@@ -33,6 +34,8 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
   const [err, setErr] = useState<string | null>(null);
   const [bulk, setBulk] = useState("");
   const [prevPage, setPrevPage] = useState<string | null>(null);
+  const [iq, setIq] = useState("");
+  const [lastPg, setLastPg] = useState(0);
   const [q, setQ] = useState("");
 
   useEffect(() => {
@@ -254,10 +257,25 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
                       <button type="button" onClick={() => setPages(pgs.filter((_, k) => k !== i))} aria-label="حذف الصفحة" className="grid size-11 place-items-center rounded-lg border border-line text-red-600">✕</button>
                     </div>
                     <p dir="ltr" className="text-xs text-muted">/{pg.path}/</p>
-                    <textarea value={pg.body} onChange={(e) => patchPage(i, { body: e.target.value })} rows={8} aria-label="محتوى الصفحة" className="w-full rounded-lg border border-line p-3 text-base leading-7" />
+                    <textarea value={pg.body} onFocus={() => setLastPg(i)} onChange={(e) => patchPage(i, { body: e.target.value })} rows={8} aria-label="محتوى الصفحة" className="w-full rounded-lg border border-line p-3 text-base leading-7" />
                     <button type="button" onClick={() => setPrevPage(renderExtraPage(latest.current, pg, "معاينة", "#"))} className="min-h-11 w-full rounded-lg border border-line text-sm font-semibold">معاينة الصفحة</button>
                   </div>
                 ))}
+                {pgs.length ? (
+                  <div>
+                    <h3 className="mb-2 text-sm font-semibold text-ink">أيقونات ورسومات مجانية</h3>
+                    <input value={iq} onChange={(e) => setIq(e.target.value)} placeholder="ابحث: قهوة، شجرة، كمبيوتر..." aria-label="بحث الأيقونات" className="mb-2 min-h-11 w-full rounded-lg border border-line px-3 text-base" />
+                    <div className="grid grid-cols-5 gap-2">
+                      {searchIcons(iq, 40).map((ic) => (
+                        <button key={ic.id} type="button" title={ic.id} onClick={() => { const k = Math.min(lastPg, pgs.length - 1); patchPage(k, { body: `${pgs[k].body.replace(/\n*$/, "")}\n![${ic.id}](icon:${ic.id})\n` }); }} className="grid aspect-square place-items-center rounded-lg border border-line bg-white p-1.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={ic.url} alt={ic.id} loading="lazy" className="size-full object-contain" />
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-muted">الضغط على أيقونة بيضيفها لآخر صفحة اتعدلت.</p>
+                  </div>
+                ) : null}
                 {pgs.length < MAX_PAGES ? (
                   <div>
                     <h3 className="mb-2 text-sm font-semibold text-ink">إضافة صفحة</h3>

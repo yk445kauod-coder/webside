@@ -1,6 +1,7 @@
 import { FONTS, fontOk, menuCount, normalizeMenu, sanitizeCss, type TemplateMenu } from "./template-extras";
 import { safeImageSrc } from "./safe-url";
 import { changeSection, listSections, normalizeTheme, sampleMenuSection, themeVars } from "./template-sections";
+import { ICON_IDS, resolveIcon } from "./icon-library";
 import { normalizePages } from "./template-pages";
 import { prepareTemplate } from "./template-site";
 import { TEMPLATE_HTML } from "./template-html";
@@ -44,7 +45,7 @@ Allowed ops:
 {"op":"page_remove","path":"<existing path>"}
 {"op":"font","heading":"<font>","body":"<font>"}  fonts from: ${FONTS.map((f) => f.name).join(", ")}
 {"op":"css","css":"<css rules>"}  extra CSS for anything else (spacing, sizes, radius, shadows). Replaces the previous custom CSS, so repeat the rules you want to keep. No @import, no scripts.
-{"op":"image","i":<slot>,"url":"https://…"}
+{"op":"image","i":<slot>,"url":"https://…"}  (or "icon:<id>" for a free open-source illustration/icon; ids: ${ICON_IDS.join(" ")})
 {"op":"menu_add","category":"…","name":"…","price":"…","desc":"…"}  adds a menu item (max 40 per reply)
 {"op":"menu_remove","name":"…"}
 Rules: only use slot/section numbers listed below; keep the owner's language; never break the page. The site has its own menu section (items: ${menuCount(p.menu)}); when the owner has menu items and the template also shows a sample menu/products section, hide the template's sample one so the menu is not shown twice.
@@ -90,7 +91,7 @@ export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, i
       const css = sanitizeCss(o.css);
       if (css || !o.css.trim()) { cur = { ...cur, css }; applied++; }
     } else if (o.op === "image" && Number.isInteger(o.i) && o.i >= 0 && o.i < imageCount && typeof o.url === "string") {
-      const u = safeImageSrc(o.url);
+      const u = safeImageSrc(resolveIcon(o.url.trim()));
       if (u) { cur.images[o.i] = u; applied++; }
     } else if (o.op === "menu_add" && typeof o.name === "string" && o.name.trim() && adds < 40) {
       const menu: TemplateMenu = cur.menu ? structuredClone(cur.menu) : { title: "", currency: "", categories: [] };

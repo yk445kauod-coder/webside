@@ -31,3 +31,15 @@ describe("extra pages", () => {
     expect(presetsFor("unknown").length).toBe(3);
   });
 });
+
+import { iconUrl, resolveIcon, searchIcons } from "./icon-library";
+describe("icon library", () => {
+  it("resolves ids, searches in Arabic and English, rejects unknown", () => {
+    expect(iconUrl("tree")).toMatch(/^https:\/\/cdn\.jsdelivr\.net\/npm\/@twemoji\/svg@15\.0\.0\/1f333\.svg$/);
+    expect(resolveIcon("icon:nope")).toBe("");
+    expect(resolveIcon("https://x.com/a.png")).toBe("https://x.com/a.png");
+    expect(searchIcons("قهوة")[0].id).toBe("coffee");
+    expect(searchIcons("tree").length).toBeGreaterThan(0);
+    expect(bodyHtml("![شجرة](icon:tree)")).toContain("1f333.svg");
+  });
+});
