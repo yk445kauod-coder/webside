@@ -43,3 +43,37 @@ describe("icon library", () => {
     expect(bodyHtml("![شجرة](icon:tree)")).toContain("1f333.svg");
   });
 });
+
+import { movesStyle, normalizeMoves, moveKeyOk } from "./template-moves";
+import { renderTemplate } from "./template-site";
+import { applyTplOps, templatePrompt, type TplOp } from "./template-agent";
+import { listSlots } from "./template-site";
+describe("element moves", () => {
+  it("normalizes and clamps", () => {
+    expect(normalizeMoves({ t3: { x: 5.4, y: 9999 }, i1: { x: 0, y: 0 }, bad: { x: 1, y: 1 }, t2: { x: "a", y: 3 } })).toEqual({ t3: { x: 5, y: 600 }, t2: { x: 0, y: 3 } });
+    expect(normalizeMoves([])).toBeUndefined();
+    expect(moveKeyOk("t3", 4, 0)).toBe(true);
+    expect(moveKeyOk("t4", 4, 0)).toBe(false);
+    expect(movesStyle({ t1: { x: 2, y: -3 } })).toContain('[data-ws-m="t1"]{display:inline-block;transform:translate(2px,-3px)}');
+  });
+  it("published pages wrap only moved text; default output has no wrappers", () => {
+    const slots = listSlots("cafe");
+    const plain = renderTemplate("cafe", {});
+    expect(plain).not.toContain("data-ws-m");
+    const moved = renderTemplate("cafe", { moves: { t0: { x: 10, y: 20 }, i0: { x: 5, y: 5 } } });
+    expect(moved).toContain('data-ws-m="t0"');
+    expect(moved).toContain('data-ws-m="i0"');
+    expect(moved).toContain('id="ws-moves"');
+    expect(moved).not.toContain("data-ws-t");
+    expect(slots.texts.length).toBeGreaterThan(0);
+  });
+  it("the agent can move and reset elements; bad keys are ignored", () => {
+    const n = listSlots("cafe");
+    const base = { id: "x", templateKey: "cafe", texts: {}, images: {}, dir: "ltr" as const };
+    const r = applyTplOps(base, [{ op: "move", key: "t1", x: 0, y: -20 }, { op: "move", key: "t99999", x: 1, y: 1 }, { op: "move", key: "zz", x: 1, y: 1 }] as unknown as TplOp[], n.texts.length, n.images.length);
+    expect(r.applied).toBe(1);
+    expect(r.props.moves).toEqual({ t1: { x: 0, y: -20 } });
+    expect(applyTplOps(r.props, [{ op: "move_reset" } as TplOp], n.texts.length, n.images.length).props.moves).toBeUndefined();
+    expect(templatePrompt(n.texts, r.props)).toContain('"op":"move"');
+  });
+});

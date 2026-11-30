@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { listSlots, renderExtraPage, renderTemplate, type TemplateProps } from "@/lib/template-site";
+import { normalizeMoves } from "@/lib/template-moves";
 import { searchIcons } from "@/lib/icon-library";
 import { MAX_PAGES, normalizePages, presetsFor, slugOf, type ExtraPage } from "@/lib/template-pages";
 import { FONTS, fontsLink, menuCount, parseBulk, sanitizeCss, type TemplateMenu } from "@/lib/template-extras";
@@ -34,6 +35,7 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
   const [err, setErr] = useState<string | null>(null);
   const [bulk, setBulk] = useState("");
   const [prevPage, setPrevPage] = useState<string | null>(null);
+  const [moveMode, setMoveMode] = useState(false);
   const [iq, setIq] = useState("");
   const [lastPg, setLastPg] = useState(0);
   const [q, setQ] = useState("");
@@ -43,9 +45,18 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
   });
 
   useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ ws: 2, move: moveMode }, "*");
+  }, [moveMode, doc]);
+
+  useEffect(() => {
     function onMessage(e: MessageEvent) {
       if (e.source !== frame.current?.contentWindow) return;
-      const d = e.data as { ws?: number; t?: string; id?: number; v?: string } | null;
+      const d = e.data as { ws?: number; t?: string; id?: number; v?: string; key?: string; x?: number; y?: number } | null;
+      if (d && d.ws === 1 && d.t === "move" && typeof d.key === "string") {
+        const mv = normalizeMoves({ ...(latest.current.moves ?? {}), [d.key]: { x: d.x, y: d.y } });
+        onChange({ ...latest.current, moves: mv });
+        return;
+      }
       if (!d || d.ws !== 1 || typeof d.id !== "number") return;
       const cur = latest.current;
       if (d.t === "text" && typeof d.v === "string") {
@@ -130,7 +141,7 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
   return (
     <div className="absolute inset-0 flex flex-col bg-[#F4F1EC]" dir="rtl">
       <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3 text-sm">
-        <p className="truncate text-muted">اضغط على أي نص في الصفحة واكتب مكانه.</p>
+        <p className="truncate text-muted">{moveMode ? "اسحب أي نص أو صورة لمكان تاني." : "اضغط على أي نص في الصفحة واكتب مكانه."}</p>
         <div className="flex shrink-0 items-center gap-1.5">
           <div className="hidden overflow-hidden rounded-lg border border-line sm:flex" role="group" aria-label="حجم المعاينة">
             {(["desktop", "mobile"] as const).map((d) => (
@@ -147,6 +158,14 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
           </div>
           <button
             type="button"
+            onClick={() => setMoveMode((m) => !m)}
+            aria-pressed={moveMode}
+            className={"min-h-8 rounded-lg border px-3 py-1 text-xs font-semibold " + (moveMode ? "border-orange bg-orange text-white" : "border-line text-ink")}
+          >
+            تحريك
+          </button>
+          <button
+            type="button"
             onClick={() => setPanel((o) => !o)}
             aria-expanded={panel}
             className="rounded-lg bg-orange px-3 py-1 text-xs font-semibold text-white"
@@ -161,6 +180,7 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
           ref={frame}
           title="Template editor"
           srcDoc={doc}
+          onLoad={() => frame.current?.contentWindow?.postMessage({ ws: 2, move: moveMode }, "*")}
           sandbox="allow-scripts"
           className={"h-full border-0 bg-white " + (device === "mobile" ? "w-[390px] shadow-ws" : "w-full")}
         />
@@ -209,6 +229,11 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
 
             {tab === "design" ? (
               <div className="ws-scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
+                <div className="rounded-xl border border-line bg-white p-3">
+                  <h3 className="mb-1 text-sm font-semibold text-ink">تحريك العناصر</h3>
+                  <p className="mb-2 text-xs leading-6 text-muted">اضغط زر «تحريك» فوق، واسحب أي نص أو صورة. أو اطلب من المساعد: «نزّل العنوان شوية».</p>
+                  <button type="button" disabled={!props.moves} onClick={() => apply({ ...latest.current, moves: undefined })} className="min-h-11 w-full rounded-lg border border-line text-sm font-semibold disabled:opacity-40">إرجاع كل العناصر لأماكنها</button>
+                </div>
                 <div>
                   <h3 className="mb-2 text-sm font-semibold text-ink">أقسام الصفحة</h3>
                   <ul className="space-y-1.5">
