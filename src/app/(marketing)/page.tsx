@@ -20,7 +20,8 @@ import {
 import { Wordmark } from "@/components/wordmark";
 import { Hero } from "@/components/marketing/hero";
 import { Reveal } from "@/components/marketing/reveal";
-import { PLAN_LIMITS, type SitePlan } from "@/lib/limits";
+import { PLAN_LIMITS, SITE_PLANS } from "@/lib/limits";
+import { loadPricing } from "@/lib/platform";
 
 export const metadata: Metadata = {
   title: "WebSide — Build a website by answering questions",
@@ -43,41 +44,13 @@ const STEPS = [
   { n: "3", t: "Launch", d: "Hit one button. Your site is built, saved and ready to polish or send for review." },
 ];
 
-const PRICING: Array<{
-  plan: SitePlan;
-  setup: string;
-  from?: boolean;
-  monthly: string;
-  note: string;
-  features: string[];
-  featured?: boolean;
-}> = [
-  {
-    plan: "menu",
-    setup: "499",
-    monthly: "49",
-    note: "For cafés, restaurants and shops that need a menu or catalog online.",
-    features: ["Tabbed, list or grid menu", "WhatsApp, QR code and opening hours", "Lives at web-side.pages.dev/your-name", "Static: every later menu or order change is a redeploy, +50 EGP"],
-  },
-  {
-    plan: "business",
-    setup: "999",
-    monthly: "79",
-    note: "A small business website with its own address.",
-    features: ["Your own yourname.pages.dev", "Motion graphics added by our team", "Contact, FAQ, gallery and more"],
-    featured: true,
-  },
-  {
-    plan: "dynamic",
-    setup: "1,999",
-    from: true,
-    monthly: "149",
-    note: "When you need orders, a database or an admin panel.",
-    features: ["Edit menu and orders yourself from a dashboard; saved changes publish as a new commit", "Real backend (Supabase, Firebase or Neon): connect your own, or we set it up for a modest fee", "Export your data any time"],
-  },
-];
+export const dynamic = "force-dynamic";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const pricing = await loadPricing();
+  const PRICING = SITE_PLANS.map((plan) => ({ plan, ...pricing.plans[plan] }));
+  const minMonthly = Math.min(...PRICING.map((p) => p.monthly));
+  const fmt = (n: number) => n.toLocaleString("en-US");
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="ws-night fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-[#0F1829]/70 backdrop-blur-xl">
@@ -218,7 +191,7 @@ export default function LandingPage() {
             <h2 id="pricing-title" className="ws-h1 text-balance">
               Build free. Pay when you go live.
             </h2>
-            <p className="mt-4 text-muted">One setup fee, then from 49 EGP a month. Custom domain +250, moving an existing site +600.</p>
+            <p className="mt-4 text-muted">One setup fee, then from {minMonthly} EGP a month. Custom domain +{pricing.domainFee}, moving an existing site +{pricing.migrationFee}.</p>
           </Reveal>
           <ul className="grid gap-5 md:grid-cols-3">
             {PRICING.map((p, i) => (
@@ -236,22 +209,24 @@ export default function LandingPage() {
                   <p className={"mt-2 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>{p.note}</p>
                   <p className="mt-6 flex items-baseline gap-2">
                     {p.from ? <span className="text-sm text-muted">from</span> : null}
-                    <span className="ws-display text-4xl">{p.setup}</span>
+                    <span className="ws-display text-4xl">{fmt(p.setup)}</span>
                     <span className={"text-sm " + (p.featured ? "text-white/70" : "text-muted")}>EGP setup</span>
                   </p>
                   <p className={"mt-1 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>
                     then {p.monthly} EGP / month
                   </p>
                   <p className={"mt-1 text-sm font-medium " + (p.featured ? "text-[#FF9B7F]" : "text-[#C8472C]")}>
-                    That is about {Math.round((Number(p.monthly) / 30) * 10) / 10} EGP a day
+                    That is about {Math.round((p.monthly / 30) * 10) / 10} EGP a day
                   </p>
-                  <p className={"mt-1 text-xs " + (p.featured ? "text-white/60" : "text-muted")}>
-                    Pay for a year upfront and get 2 months free.
-                  </p>
+                  {pricing.annualFreeMonths > 0 ? (
+                    <p className={"mt-1 text-xs " + (p.featured ? "text-white/60" : "text-muted")}>
+                      Pay for a year upfront and get {pricing.annualFreeMonths} months free.
+                    </p>
+                  ) : null}
                   <ul className="mt-6 flex flex-1 flex-col gap-2.5 text-sm">
                     {[
-                      `Up to ${PLAN_LIMITS[p.plan].pages} pages`,
-                      `Up to ${PLAN_LIMITS[p.plan].menuItemsPerPage} menu items per page`,
+                      `Up to ${p.pages} pages`,
+                      `Up to ${p.menuItemsPerPage} menu items per page`,
                       ...p.features,
                     ].map((f) => (
                       <li key={f} className="flex gap-2">

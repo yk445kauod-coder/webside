@@ -1,8 +1,9 @@
 // A small Supabase-shaped query builder over Cloudflare D1 (SQLite). Call sites keep using
 // `.from(t).select().eq()...`, `.rpc()` and `.auth`, while storage is a free D1 database.
 // Row-level security from the old Postgres setup is re-created in `scopeFor` and `guard`.
-import { PLAN_LIMITS, isSitePlan } from "@/lib/limits";
-import { monthlyPrice, nextPeriod } from "@/lib/billing";
+import { isSitePlan } from "@/lib/limits";
+import { DEFAULT_PRICING, normalizePricing, amountFor, type Pricing } from "@/lib/pricing";
+import { nextPeriod } from "@/lib/billing";
 
 export type Row = Record<string, unknown>;
 // Loosely typed on purpose: mirrors the untyped Supabase client the call sites were written against.
@@ -298,6 +299,18 @@ async function writeAllowed(ctx: Ctx, table: string, row: Row, sudo: boolean): P
   return false;
 }
 
+/** The owner-edited pricing (settings.pricing), or the defaults when nothing is stored. */
+async function dbPricing(db: Db): Promise<Pricing> {
+  try {
+    const r = await db.all("SELECT value FROM settings WHERE key = 'pricing'", []);
+    const raw = r[0]?.value;
+    if (raw === undefined || raw === null) return DEFAULT_PRICING;
+    return normalizePricing(typeof raw === "string" ? JSON.parse(raw) : raw);
+  } catch {
+    return DEFAULT_PRICING;
+  }
+}
+
 /** Ports of the Postgres triggers: plan changes and plan limits. */
 async function guard(ctx: Ctx, table: string, op: "insert" | "update", row: Row, sudo: boolean, before: Row[]): Promise<DbError | null> {
   if (ctx.admin) return null;
@@ -305,10 +318,11 @@ async function guard(ctx: Ctx, table: string, op: "insert" | "update", row: Row,
     return { message: "Only the platform team can change a plan." };
   }
   if (table === "pages") {
+    const pricing = await dbPricing(ctx.db);
     const siteIds = op === "insert" ? [String(row.site_id)] : [...new Set(before.map((b) => String(b.site_id)))];
     for (const sid of siteIds) {
       const s = await ctx.db.all("SELECT plan FROM sites WHERE id = ?", [sid]);
-      const lim = PLAN_LIMITS[(s[0]?.plan as keyof typeof PLAN_LIMITS) ?? "menu"] ?? PLAN_LIMITS.menu;
+      const lim = pricing.plans[isSitePlan(s[0]?.plan) ? (s[0]?.plan as keyof Pricing["plans"]) : "menu"];
       if (op === "insert") {
         const c = await ctx.db.all("SELECT COUNT(*) AS c FROM pages WHERE site_id = ?", [sid]);
         if (Number(c[0]?.c) >= lim.pages) return { message: `Plan limit: your plan allows up to ${lim.pages} pages.` };
@@ -325,7 +339,8 @@ async function guard(ctx: Ctx, table: string, op: "insert" | "update", row: Row,
   }
   if (table === "subscriptions" && op === "insert" && !sudo) {
     if (!isSitePlan(row.plan)) return { message: "Unknown plan." };
-    Object.assign(row, { status: "pending", amount_egp: monthlyPrice(row.plan), period_start: null, period_end: null, reviewed_by: null, reviewed_at: null });
+    const prior = await ctx.db.all("SELECT 1 AS x FROM subscriptions WHERE site_id = ? AND status = 'active' LIMIT 1", [row.site_id]);
+    Object.assign(row, { status: "pending", amount_egp: amountFor(await dbPricing(ctx.db), row.plan, prior.length === 0), period_start: null, period_end: null, reviewed_by: null, reviewed_at: null });
     const open = await ctx.db.all("SELECT 1 AS x FROM subscriptions WHERE site_id = ? AND status = 'pending'", [row.site_id]);
     if (open.length) return { message: "A subscription request is already waiting for review." };
   }

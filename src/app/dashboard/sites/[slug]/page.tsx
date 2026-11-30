@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
+import { loadPricing } from "@/lib/platform";
 import { SiteEditor } from "@/components/editor/site-editor";
 import type {
   PageRow,
@@ -47,6 +48,7 @@ export default async function EditorPage({
       supabase.from("publications").select("*").eq("site_id", site.id).order("recorded_at", { ascending: false }),
     ]);
 
+  const pricing = await loadPricing();
   return (
     <SiteEditor
       // Remount if the user navigates between two different sites.
@@ -56,6 +58,7 @@ export default async function EditorPage({
       submissions={(submissions ?? []) as SubmissionRow[]}
       revisions={(revisions ?? []) as unknown as RevisionRow[]}
       publications={(publications ?? []) as PublicationRow[]}
+      editFee={pricing.editFee}
     />
   );
 }

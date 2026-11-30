@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { requestSubscription } from "@/app/dashboard/billing/actions";
-import { PLAN_LIMITS, PLAN_PRICING_EGP, SITE_PLANS, type SitePlan } from "@/lib/limits";
+import { PLAN_LIMITS, SITE_PLANS, type SitePlan } from "@/lib/limits";
+import { amountFor, type Pricing } from "@/lib/pricing";
+import type { PaymentMethod } from "@/lib/pay-config";
 import { STATUS_AR, daysLeft, isLive, type SubRow } from "@/lib/billing";
 import { formatDate } from "@/lib/utils";
 
@@ -17,10 +19,14 @@ export interface BillingSite {
   subs: SubRow[];
 }
 
-export function SiteBilling({ site, instapay }: { site: BillingSite; instapay: string }) {
+export function SiteBilling({ site, pricing, methods }: { site: BillingSite; pricing: Pricing; methods: PaymentMethod[] }) {
   const router = useRouter();
   const [plan, setPlan] = useState<SitePlan>(site.plan);
   const [ref, setRef] = useState("");
+  const [methodId, setMethodId] = useState(methods[0]?.id ?? "");
+  const method = methods.find((m) => m.id === methodId) ?? methods[0];
+  const firstEver = !site.subs.some((x) => x.status === "active");
+  const due = amountFor(pricing, plan, firstEver);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -31,7 +37,12 @@ export function SiteBilling({ site, instapay }: { site: BillingSite; instapay: s
   async function send() {
     setBusy(true);
     setMsg(null);
-    const r = await requestSubscription(site.id, plan, ref);
+    let r: { ok: boolean; error?: string };
+    try {
+      r = await requestSubscription(site.id, plan, `${method ? method.label + ": " : ""}${ref}`);
+    } catch {
+      r = { ok: false, error: "حصلت مشكلة في الاتصال. جرّب تاني." };
+    }
     setBusy(false);
     setMsg({ ok: r.ok, text: r.ok ? "اتبعت الطلب. هيتفعّل أول ما نتأكد من التحويل." : (r.error ?? "حصلت مشكلة.") });
     if (r.ok) {
@@ -65,14 +76,34 @@ export function SiteBilling({ site, instapay }: { site: BillingSite; instapay: s
               >
                 <span className="block font-semibold">{PLAN_LIMITS[p].label}</span>
                 <span className="text-muted">
-                  {PLAN_PRICING_EGP[p].monthly} ج/شهر · {PLAN_LIMITS[p].pages} صفحات
+                  {pricing.plans[p].monthly} ج/شهر · {pricing.plans[p].pages} صفحات
                 </span>
               </button>
             ))}
           </div>
-          <p className="text-sm leading-7 text-muted">
-            حوّل {PLAN_PRICING_EGP[plan].monthly} جنيه على InstaPay{instapay ? <> ({<span dir="ltr" className="font-mono">{instapay}</span>})</> : null} واكتب رقم العملية أو اسمك اللي حوّلت بيه:
+          <p className="text-sm leading-7">
+            المطلوب: <b>{due} جنيه</b>
+            {firstEver && pricing.plans[plan].setup > 0 ? <span className="text-muted"> (تأسيس {pricing.plans[plan].setup} + أول شهر {pricing.plans[plan].monthly})</span> : null}
           </p>
+          {methods.length ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
+                {methods.map((m) => (
+                  <button key={m.id} type="button" onClick={() => setMethodId(m.id)} aria-pressed={method?.id === m.id} className={`min-h-11 rounded-xl border px-3 text-sm ${method?.id === m.id ? "border-copper bg-copper-soft" : "border-line"}`}>
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              {method ? (
+                <p className="text-sm leading-7 text-muted">
+                  {method.account ? <>حوّل على <span dir="ltr" className="font-mono">{method.account}</span>. </> : null}
+                  {method.instructions} واكتب رقم العملية أو اسمك اللي حوّلت بيه:
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-line px-3 py-2 text-sm text-muted">طرق الدفع لسه متحددتش. كلّمنا وهنبعتلك بيانات التحويل.</p>
+          )}
           <input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={200} aria-label="مرجع التحويل" placeholder="رقم العملية / اسم المحوِّل" className="min-h-11 rounded-xl border border-line px-3 text-base" />
           <div>
             <Button loading={busy} disabled={busy || ref.trim().length < 3} onClick={send}>

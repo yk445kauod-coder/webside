@@ -29,6 +29,9 @@ export function SudoNav({ displayName }: { displayName: string }) {
             <NavLink href="/sudo/audit" tone="dark">
               Audit
             </NavLink>
+            <NavLink href="/sudo/platform" tone="dark">
+              Platform
+            </NavLink>
             <NavLink href="/sudo/settings" tone="dark">
               Settings
             </NavLink>

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { canPublish } from "@/lib/billing";
-import { EDIT_FEE_EGP, FREE_PUBLISHING, LIMITS, PLAN_PRICING_EGP, isSitePlan } from "@/lib/limits";
+import { loadPricing } from "@/lib/platform";
+import { FREE_PUBLISHING, LIMITS, PLAN_PRICING_EGP, isSitePlan } from "@/lib/limits";
 import { isPaymentMethod, type PaymentAccounts } from "@/lib/payment-methods";
 import {
   noteSchema,
@@ -348,7 +349,8 @@ async function expectedAmount(supabase: Supabase, siteId: string): Promise<{ fir
     supabase.from("sites").select("plan").eq("id", siteId).maybeSingle(),
   ]);
   const plan: keyof typeof PLAN_PRICING_EGP = site && isSitePlan(site.plan) ? (site.plan as keyof typeof PLAN_PRICING_EGP) : "menu";
-  return { first, amount: first ? PLAN_PRICING_EGP[plan].setup : EDIT_FEE_EGP };
+  const pr = await loadPricing();
+  return { first, amount: first ? pr.plans[plan].setup : pr.editFee };
 }
 
 /** First publication = the site has never been published, so a payment screenshot is required. */
