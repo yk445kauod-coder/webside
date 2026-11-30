@@ -2,6 +2,7 @@ import { FONTS, fontOk, menuCount, normalizeMenu, sanitizeCss, type TemplateMenu
 import { safeImageSrc } from "./safe-url";
 import { changeSection, listSections, normalizeTheme, sampleMenuSection, themeVars } from "./template-sections";
 import { ICON_IDS, resolveIcon } from "./icon-library";
+import { moveKeyOk, normalizeMoves } from "./template-moves";
 import { normalizePages } from "./template-pages";
 import { prepareTemplate } from "./template-site";
 import { TEMPLATE_HTML } from "./template-html";
@@ -15,6 +16,8 @@ export type TplOp =
   | { op: "menu_add"; category?: string; name: string; price?: string; desc?: string }
   | { op: "menu_remove"; name: string }
   | { op: "theme"; vars: Record<string, string> }
+  | { op: "move"; key: string; x: number; y: number }
+  | { op: "move_reset" }
   | { op: "page_add"; title: string; body?: string; path?: string }
   | { op: "page_set"; path: string; title?: string; body?: string }
   | { op: "page_remove"; path: string }
@@ -40,6 +43,8 @@ Allowed ops:
 {"op":"text","i":<slot>,"v":"new text"}  replace one text slot (use many ops to rewrite a whole section)
 {"op":"theme","vars":{"--name":"#hex"}}  change the site's colours. Only these variables exist: ${cols || "none"}. To make a dark/light/other mood, change several together and keep text readable (strong contrast between text and background variables).
 {"op":"section","i":<section>,"action":"hide|show|up|down"}  hide/show/move a page section
+{"op":"move","key":"t<text slot>|i<image slot>","x":<px>,"y":<px>}  move one text or image from where it is NOW (absolute offset from its original place: +x right, +y down, e.g. "a bit up" = y:-20, "to the right" = x:60). Max ±600. Send x:0,y:0 to put it back. Use this when the owner asks to move/shift/nudge something; to move a whole section use "section".
+{"op":"move_reset"}  put every moved element back
 {"op":"page_add","title":"…","body":"…","path":"optional-latin-slug"}  add a free page (About, Contact, FAQ, Offers, Booking...), max 12 pages. Page body format, one item per line: "# Heading", "## Sub-heading", "- list item", "---", "![alt](https://image)", "[Button label](https://link or tel:+20…)", "? Question | Answer"; any other line is a paragraph. Write real, useful content in the owner's language.
 {"op":"page_set","path":"<existing path>","title":"…","body":"…"}  edit an existing page (send the whole new body)
 {"op":"page_remove","path":"<existing path>"}
@@ -117,6 +122,13 @@ export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, i
     } else if (o.op === "section" && typeof o.action === "string") {
       const next = changeSection(cur.sections, sectionsOf(cur.templateKey), o.i, o.action);
       if (JSON.stringify(next) !== JSON.stringify(cur.sections)) { cur = { ...cur, sections: next }; applied++; }
+    } else if (o.op === "move" && typeof o.key === "string" && moveKeyOk(o.key, slotCount, imageCount) && Number.isFinite(o.x) && Number.isFinite(o.y)) {
+      const next = normalizeMoves({ ...(cur.moves ?? {}), [o.key]: { x: o.x, y: o.y } });
+      cur = { ...cur, moves: next };
+      applied++;
+    } else if (o.op === "move_reset" && cur.moves) {
+      cur = { ...cur, moves: undefined };
+      applied++;
     } else if (o.op === "page_add" && typeof o.title === "string") {
       const next = normalizePages([...(cur.pages ?? []), { title: o.title, body: typeof o.body === "string" ? o.body : "", path: typeof o.path === "string" ? o.path : "" }]);
       if (next && next.length > (cur.pages?.length ?? 0)) { cur = { ...cur, pages: next }; applied++; }

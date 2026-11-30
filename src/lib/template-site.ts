@@ -1,6 +1,7 @@
 import { TEMPLATE_HTML } from "./template-html";
 import { safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
+import { movesStyle, normalizeMoves, type MoveMap } from "./template-moves";
 import { normalizePages, pageDoc, pagesNavHtml, type ExtraPage } from "./template-pages";
 import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
 
@@ -43,6 +44,8 @@ export interface TemplateProps {
   theme?: TemplateTheme;
   /** Extra free pages (About, Contact, FAQ...). */
   pages?: ExtraPage[];
+  /** Elements the owner moved away from the template's own position. */
+  moves?: MoveMap;
 }
 
 // Tokens: comments, whole <script>/<style> elements, tags, and text. Text and image URLs are the
@@ -60,6 +63,7 @@ interface Opts {
   texts?: Record<string, string>;
   images?: Record<string, string>;
   edit?: boolean;
+  moves?: MoveMap;
 }
 
 function walk(source: string, o: Opts) {
@@ -89,7 +93,11 @@ function walk(source: string, o: Opts) {
           first = images.push(u) - 1;
           return a + swapImage(u, first, true) + b;
         });
-        if (o.edit && first >= 0) t = t.replace(/^<img\b/i, `<img data-ws-i="${first}"`);
+        if (first >= 0) {
+          const mv = o.moves?.[`i${first}`] ? ` data-ws-m="i${first}"` : "";
+          if (o.edit) t = t.replace(/^<img\b/i, `<img data-ws-i="${first}"${mv}`);
+          else if (mv) t = t.replace(/^<img\b/i, `<img${mv}`);
+        }
       }
       return t.replace(CSS_URL, (_m: string, a: string, u: string, b: string) => a + swapImage(u, images.push(u) - 1, true) + b);
     }
@@ -99,7 +107,8 @@ function walk(source: string, o: Opts) {
     const i = texts.push(core) - 1;
     const v = o.texts?.[i];
     const body = v === undefined ? core : esc(v);
-    if (o.edit && !/^<(title|textarea|option)\b/i.test(prev)) return `${m[1]}<span data-ws-t="${i}">${body}</span>${m[3]}`;
+    const mv = o.moves?.[`t${i}`] ? ` data-ws-m="t${i}"` : "";
+    if ((o.edit || mv) && !/^<(title|textarea|option)\b/i.test(prev)) return `${m[1]}<span${o.edit ? ` data-ws-t="${i}"` : ""}${mv}>${body}</span>${m[3]}`;
     return m[1] + body + m[3];
   });
   return { out, texts, images };
@@ -123,18 +132,31 @@ const BASE_CSS = `<style id="ws-base">html{overflow-x:hidden;-webkit-text-size-a
 
 const EDIT_SCRIPT = `(function(){
 var P=function(m){m.ws=1;parent.postMessage(m,'*')};
+var M=window.__wsMoves||{},mode=false;
 document.addEventListener('click',function(e){
+if(mode){e.preventDefault();return}
 var a=e.target.closest&&e.target.closest('a[href]');if(a)e.preventDefault();
 var im=e.target.closest&&e.target.closest('img[data-ws-i]');if(im){e.preventDefault();P({t:'img',id:+im.getAttribute('data-ws-i')})}
 },true);
+function keyOf(el){var t=el.getAttribute('data-ws-t');return t!==null?'t'+t:'i'+el.getAttribute('data-ws-i')}
+function put(el,k){var o=M[k]||{x:0,y:0};el.setAttribute('data-ws-m',k);el.style.display='inline-block';el.style.transform='translate('+o.x+'px,'+o.y+'px)'}
+function drag(el){
+var k=keyOf(el),sx,sy,bx,by,on=false;
+el.addEventListener('pointerdown',function(e){if(!mode)return;e.preventDefault();on=true;sx=e.clientX;sy=e.clientY;var o=M[k]||{x:0,y:0};bx=o.x;by=o.y;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',function(e){if(!on)return;M[k]={x:Math.max(-600,Math.min(600,Math.round(bx+e.clientX-sx))),y:Math.max(-600,Math.min(600,Math.round(by+e.clientY-sy)))};put(el,k)});
+function end(){if(!on)return;on=false;var o=M[k]||{x:0,y:0};P({t:'move',key:k,x:o.x,y:o.y})}
+el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 function init(){document.querySelectorAll('[data-ws-t]').forEach(function(s){
 s.setAttribute('contenteditable','true');s.setAttribute('spellcheck','false');
 s.addEventListener('input',function(){P({t:'text',id:+s.getAttribute('data-ws-t'),v:s.textContent})});
 s.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();s.blur()}});
 s.addEventListener('paste',function(e){e.preventDefault();var t=(e.clipboardData||window.clipboardData).getData('text');document.execCommand('insertText',false,t)});
-})}
+});document.querySelectorAll('[data-ws-t],img[data-ws-i]').forEach(drag)}
+window.addEventListener('message',function(e){var d=e.data;if(!d||d.ws!==2)return;
+mode=!!d.move;document.documentElement.classList.toggle('ws-move',mode);
+document.querySelectorAll('[data-ws-t]').forEach(function(s){s.setAttribute('contenteditable',mode?'false':'true')})});
 var st=document.createElement('style');
-st.textContent='[data-ws-t]{outline:1px dashed transparent;outline-offset:2px;cursor:text;transition:outline-color .15s}[data-ws-t]:hover{outline-color:rgba(253,107,71,.9)}[data-ws-t]:focus{outline:2px solid #FD6B47;background:rgba(253,107,71,.08)}img[data-ws-i]{cursor:pointer}img[data-ws-i]:hover{outline:3px solid #FD6B47}';
+st.textContent='[data-ws-t]{outline:1px dashed transparent;outline-offset:2px;cursor:text;transition:outline-color .15s}[data-ws-t]:hover{outline-color:rgba(253,107,71,.9)}[data-ws-t]:focus{outline:2px solid #FD6B47;background:rgba(253,107,71,.08)}img[data-ws-i]{cursor:pointer}img[data-ws-i]:hover{outline:3px solid #FD6B47}.ws-move [data-ws-t],.ws-move img[data-ws-i]{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:1px dashed rgba(253,107,71,.8)}';
 document.head.appendChild(st);
 if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);
 })();`;
@@ -146,12 +168,12 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
  */
 export function renderTemplate(
   key: string,
-  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; pages?: ExtraPage[]; pagesBase?: string } = {},
+  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; pages?: ExtraPage[]; pagesBase?: string; moves?: MoveMap } = {},
   edit = false,
 ): string {
   const src = TEMPLATE_HTML[key];
   if (!src) return "";
-  let { out } = walk(prepareTemplate(src), { texts: p.texts, images: p.images, edit });
+  let { out } = walk(prepareTemplate(src), { texts: p.texts, images: p.images, edit, moves: normalizeMoves(p.moves) });
   if (p.siteName) {
     // Search/social metadata names the site after the customer, not the template collection.
     const nm = esc(p.siteName).replace(/["\\]/g, "");
@@ -159,7 +181,7 @@ export function renderTemplate(
   }
   out = applySections(out, p.sections);
   if (p.dir === "rtl") out = out.replace(/<html\b[^>]*>/i, '<html lang="ar" dir="rtl">');
-  const head = BASE_CSS + themeStyle(normalizeTheme(p.theme, key)) + styleTags(normalizeFonts(p.fonts), sanitizeCss(p.css));
+  const head = BASE_CSS + themeStyle(normalizeTheme(p.theme, key)) + styleTags(normalizeFonts(p.fonts), sanitizeCss(p.css)) + movesStyle(normalizeMoves(p.moves));
   if (head) out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, () => head + "</head>") : head + out;
   const menu = normalizeMenu(p.menu);
   if (menu) {
@@ -174,7 +196,7 @@ export function renderTemplate(
     if (nav) out = /<footer\b/i.test(out) ? out.replace(/<footer\b/i, (m) => nav + m) : /<\/body>/i.test(out) ? out.replace(/<\/body>/i, () => nav + "</body>") : out + nav;
   }
   if (edit) {
-    const tag = `<script>${EDIT_SCRIPT}</script>`;
+    const tag = `<script>window.__wsMoves=${JSON.stringify(normalizeMoves(p.moves) ?? {})};${EDIT_SCRIPT}</script>`;
     out = /<\/body>/i.test(out) ? out.replace(/<\/body>/i, () => tag + "</body>") : out + tag;
   }
   return out;
@@ -212,6 +234,7 @@ export function getTemplateBlock(blocks: unknown): { props: TemplateProps } | nu
         sections: normalizeSections(p.sections, listSections(prepareTemplate(TEMPLATE_HTML[p.templateKey])).length),
         theme: normalizeTheme(p.theme, p.templateKey),
         pages: normalizePages(p.pages),
+        moves: normalizeMoves(p.moves),
       },
     };
   }
@@ -223,7 +246,7 @@ export function makeTemplateBlock(
   texts: Record<string, string>,
   images: Record<string, string>,
   dir: "ltr" | "rtl",
-  extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; pages?: ExtraPage[] } = {},
+  extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; pages?: ExtraPage[]; moves?: MoveMap } = {},
 ) {
   return { type: TEMPLATE_SITE, props: { id: `tpl-${Math.random().toString(36).slice(2, 9)}`, templateKey, texts, images, dir, ...extra } };
 }
