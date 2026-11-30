@@ -18,6 +18,7 @@ export function DashboardNav({
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1">
           <NavLink href="/dashboard">My sites</NavLink>
+          <NavLink href="/dashboard/billing">Billing</NavLink>
           {isSudo ? <NavLink href="/sudo">SUDO</NavLink> : null}
           <span className="ml-1 hidden items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-sm text-ink sm:flex">
             <span

@@ -57,6 +57,29 @@ describe("D1 data layer", () => {
     expect((await S.rpc("sudo_record_publication", { p_site_id: site.id, p_submission_id: sub.id, p_url: "https://a.b/s1" })).error).toBeNull();
     expect((await S.from("audit_logs").select("*")).data.length).toBe(2);
     expect((await A.from("audit_logs").select("*")).data).toHaveLength(0);
-    expect((await A.from("settings").select("key, value")).data.map((r: { key: string }) => r.key)).toEqual(["instapay_link"]);
+    expect((await A.from("settings").select("key, value")).data.map((r: { key: string }) => r.key).sort()).toEqual(["billing_enforced", "instapay_link"]);
+  });
+
+  it("subscriptions: owners can only request, SUDO approves and the plan follows", async () => {
+    const db = mem();
+    await u(db, "a", "a@x.com"); await u(db, "s", "boss@x.com");
+    await db.run("UPDATE settings SET value=? WHERE key='sudo_admin_emails'", ['["boss@x.com"]']);
+    const A = new DbClient({ db, user: { id: "a", email: "a@x.com" } });
+    const S = new DbClient({ db, user: { id: "s", email: "boss@x.com" } });
+    const site = (await A.from("sites").insert({ name: "S", slug: "s1" }).select().single()).data;
+    const forged = await A.from("subscriptions").insert({ site_id: site.id, plan: "business", status: "active", amount_egp: 1, period_end: "2099-01-01T00:00:00Z", payment_reference: "r1" }).select().single();
+    expect(forged.data).toMatchObject({ status: "pending", amount_egp: 79, period_end: null });
+    expect((await A.from("subscriptions").insert({ site_id: site.id, plan: "menu", payment_reference: "r2" })).error?.message).toMatch(/already waiting/);
+    expect((await A.from("subscriptions").insert({ site_id: site.id, plan: "bogus", payment_reference: "r" })).error).not.toBeNull();
+    expect((await A.from("subscriptions").update({ status: "active" }).eq("id", forged.data.id).select("id")).data).toHaveLength(0);
+    expect((await A.rpc("sudo_review_subscription", { p_id: forged.data.id, p_decision: "approve" })).error).not.toBeNull();
+    const ok = await S.rpc("sudo_review_subscription", { p_id: forged.data.id, p_decision: "approve" });
+    expect(ok.data.status).toBe("active");
+    expect(new Date(ok.data.period_end).getTime()).toBeGreaterThan(Date.now() + 29 * 86400000);
+    expect((await A.from("sites").select("plan").eq("id", site.id).single()).data.plan).toBe("business");
+    expect((await S.rpc("sudo_review_subscription", { p_id: forged.data.id, p_decision: "reject" })).error?.message).toMatch(/pending/);
+    const renew = (await A.from("subscriptions").insert({ site_id: site.id, plan: "business", payment_reference: "r3" }).select().single()).data;
+    const again = await S.rpc("sudo_review_subscription", { p_id: renew.id, p_decision: "approve" });
+    expect(new Date(again.data.period_end).getTime()).toBeGreaterThan(Date.now() + 59 * 86400000);
   });
 });

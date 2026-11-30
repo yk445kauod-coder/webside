@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
+import { canPublish } from "@/lib/billing";
 import { EDIT_FEE_EGP, FREE_PUBLISHING, LIMITS, PLAN_PRICING_EGP, isSitePlan } from "@/lib/limits";
 import { isPaymentMethod, type PaymentAccounts } from "@/lib/payment-methods";
 import {
@@ -202,6 +203,15 @@ export async function submitForReview(
   }
   if (!FREE_PUBLISHING && !proofPath && (await needsPaymentProof(supabase, siteId))) {
     return { ok: false, error: "Attach your InstaPay transfer screenshot to publish for the first time." };
+  }
+
+  // Paid subscriptions: only checked once SUDO switches billing on (free during the test phase).
+  const { data: enforced } = await supabase.from("settings").select("value").eq("key", "billing_enforced").maybeSingle();
+  if (enforced?.value === true) {
+    const { data: subs } = await supabase.from("subscriptions").select("status, period_end").eq("site_id", siteId);
+    if (!canPublish(true, subs ?? [])) {
+      return { ok: false, error: "الموقع محتاج اشتراك فعّال عشان يتنشر. اطلب اشتراك من صفحة الاشتراكات." };
+    }
   }
 
   // 1. Fail fast — before any revision is written — if one is already open.
