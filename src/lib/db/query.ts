@@ -1,7 +1,8 @@
 // A small Supabase-shaped query builder over Cloudflare D1 (SQLite). Call sites keep using
 // `.from(t).select().eq()...`, `.rpc()` and `.auth`, while storage is a free D1 database.
 // Row-level security from the old Postgres setup is re-created in `scopeFor` and `guard`.
-import { PLAN_LIMITS } from "@/lib/limits";
+import { PLAN_LIMITS, isSitePlan } from "@/lib/limits";
+import { monthlyPrice, nextPeriod } from "@/lib/billing";
 
 export type Row = Record<string, unknown>;
 // Loosely typed on purpose: mirrors the untyped Supabase client the call sites were written against.
@@ -40,10 +41,14 @@ const TABLES: Record<string, Meta> = {
     uuid: true,
   },
   publications: { cols: ["id", "site_id", "submission_id", "url", "note", "recorded_by", "recorded_at"], uuid: true },
+  subscriptions: {
+    cols: ["id", "site_id", "plan", "status", "amount_egp", "payment_method", "payment_reference", "note", "period_start", "period_end", "reviewed_by", "reviewed_at", "created_at"],
+    uuid: true,
+  },
   audit_logs: { cols: ["id", "actor_id", "actor_role", "action", "entity", "entity_id", "metadata", "created_at"], json: ["metadata"] },
 };
 
-const SITE_CHILD = ["pages", "revisions", "submissions", "publications"];
+const SITE_CHILD = ["pages", "revisions", "submissions", "publications", "subscriptions"];
 
 export interface Ctx {
   db: Db;
@@ -268,6 +273,8 @@ function scopeFor(table: string, user: DbUser | null, sudo: boolean, write: bool
   if (!user) return "deny";
   if (table === "audit_logs") return sudo && !write ? null : "deny";
   if (!write && sudo) return null;
+  // Owners may only add a pending request (see guard); approving or editing is SUDO-only, through the RPC.
+  if (table === "subscriptions" && write) return { sql: "0", params: [] };
   if (table === "profiles") return { sql: "id = ?", params: [user.id] };
   if (table === "sites") return { sql: "owner_id = ?", params: [user.id] };
   if (SITE_CHILD.includes(table)) {
@@ -315,6 +322,12 @@ async function guard(ctx: Ctx, table: string, op: "insert" | "update", row: Row,
         if (ni > lim.menuItemsPerPage && ni > oi) return { message: `Plan limit: your plan allows up to ${lim.menuItemsPerPage} menu items per page.` };
       }
     }
+  }
+  if (table === "subscriptions" && op === "insert" && !sudo) {
+    if (!isSitePlan(row.plan)) return { message: "Unknown plan." };
+    Object.assign(row, { status: "pending", amount_egp: monthlyPrice(row.plan), period_start: null, period_end: null, reviewed_by: null, reviewed_at: null });
+    const open = await ctx.db.all("SELECT 1 AS x FROM subscriptions WHERE site_id = ? AND status = 'pending'", [row.site_id]);
+    if (open.length) return { message: "A subscription request is already waiting for review." };
   }
   if (table === "submissions" && op === "insert") {
     const open = await ctx.db.all("SELECT 1 AS x FROM submissions WHERE site_id = ? AND status IN ('submitted','under_review') AND id <> ?", [row.site_id, row.id]);
@@ -385,6 +398,29 @@ export class DbClient {
         await ctx.db.run("UPDATE sites SET plan=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?", [args.p_plan, args.p_site_id]);
         await audit(ctx, u, "site.plan_changed", "site", String(args.p_site_id), { from: s[0].plan, to: args.p_plan });
         return { data: null, error: null, count: null };
+      }
+      if (name === "sudo_review_subscription") {
+        const id = String(args.p_id);
+        const decision = String(args.p_decision);
+        const subs = await ctx.db.all("SELECT * FROM subscriptions WHERE id = ?", [id]);
+        const sub = subs[0];
+        if (!sub) return fail("Subscription not found");
+        if (sub.status !== "pending") return fail("Only pending requests can be reviewed");
+        if (decision === "approve") {
+          const last = await ctx.db.all("SELECT MAX(period_end) AS e FROM subscriptions WHERE site_id = ? AND status = 'active'", [sub.site_id]);
+          const per = nextPeriod((last[0]?.e as string | null) ?? null);
+          const rows = await ctx.db.all(
+            "UPDATE subscriptions SET status='active', period_start=?, period_end=?, reviewed_by=?, reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), note=COALESCE(?, note) WHERE id=? RETURNING *",
+            [per.start, per.end, u?.id ?? null, args.p_note ?? null, id],
+          );
+          await ctx.db.run("UPDATE sites SET plan=?, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?", [sub.plan, sub.site_id]);
+          await audit(ctx, u, "subscription.approved", "site", String(sub.site_id), { id, plan: sub.plan, until: per.end });
+          return { data: rows[0] ?? null, error: null, count: null };
+        }
+        if (decision !== "reject") return fail("Unknown decision");
+        const rows = await ctx.db.all("UPDATE subscriptions SET status='rejected', reviewed_by=?, reviewed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'), note=COALESCE(?, note) WHERE id=? RETURNING *", [u?.id ?? null, args.p_note ?? null, id]);
+        await audit(ctx, u, "subscription.rejected", "site", String(sub.site_id), { id, note: args.p_note ?? null });
+        return { data: rows[0] ?? null, error: null, count: null };
       }
       if (name === "sudo_clear_payment_proof") {
         await ctx.db.run("UPDATE submissions SET payment_proof_path = NULL WHERE id = ?", [args.p_submission_id]);

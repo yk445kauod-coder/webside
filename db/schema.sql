@@ -103,3 +103,22 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 INSERT OR IGNORE INTO settings (key, value, description, is_public) VALUES
   ('sudo_admin_emails', '[]', 'Emails allowed to access the SUDO admin panel', 0),
   ('instapay_link', '""', 'InstaPay payment link/handle shown to customers', 1);
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  plan TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  amount_egp INTEGER NOT NULL DEFAULT 0,
+  payment_method TEXT,
+  payment_reference TEXT,
+  note TEXT,
+  period_start TEXT,
+  period_end TEXT,
+  reviewed_by TEXT,
+  reviewed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS subscriptions_site_idx ON subscriptions(site_id);
+CREATE INDEX IF NOT EXISTS subscriptions_status_idx ON subscriptions(status);
+INSERT OR IGNORE INTO settings (key, value, description, is_public) VALUES
+  ('billing_enforced', 'false', 'When true, a site needs an active subscription to be submitted for publishing', 1);
