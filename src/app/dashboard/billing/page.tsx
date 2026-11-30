@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { SiteBilling, type BillingSite } from "@/components/site/site-billing";
 import type { SubRow } from "@/lib/billing";
 import type { SitePlan } from "@/lib/limits";
+import { loadPricing, loadMethods } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "الاشتراكات" };
 
@@ -12,14 +13,15 @@ export default async function BillingPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const supabase = await createClient();
-  const [{ data: sites }, { data: subs }, { data: cfg }] = await Promise.all([
+  const [pricing, methods, { data: sites }, { data: subs }, { data: cfg }] = await Promise.all([
+    loadPricing(),
+    loadMethods(),
     supabase.from("sites").select("id, name, slug, plan").eq("owner_id", user.id).order("created_at", { ascending: false }),
     supabase.from("subscriptions").select("*").order("created_at", { ascending: false }),
-    supabase.from("settings").select("key, value").in("key", ["instapay_link", "payment_accounts", "billing_enforced"]),
+    supabase.from("settings").select("key, value").in("key", ["billing_enforced"]),
   ]);
   const get = (k: string) => cfg?.find((r: { key: string }) => r.key === k)?.value;
-  const acc = get("payment_accounts") as Record<string, string> | undefined;
-  const instapay = (typeof acc?.instapay === "string" && acc.instapay) || (typeof get("instapay_link") === "string" ? (get("instapay_link") as string) : "");
+  const enabled = methods.filter((m) => m.enabled);
   const rows = ((sites ?? []) as Omit<BillingSite, "subs">[]).map((s) => ({
     ...s,
     plan: s.plan as SitePlan,
@@ -39,7 +41,7 @@ export default async function BillingPage() {
       ) : (
         <div className="flex max-w-2xl flex-col gap-5">
           {rows.map((s) => (
-            <SiteBilling key={s.id} site={s} instapay={instapay} />
+            <SiteBilling key={s.id} site={s} pricing={pricing} methods={enabled} />
           ))}
         </div>
       )}

@@ -31,7 +31,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { isOpenStatus } from "@/lib/submission-status";
 import { siteAddress } from "@/lib/wizard";
-import { EDIT_FEE_EGP, LIMITS } from "@/lib/limits";
+import { LIMITS } from "@/lib/limits";
 import type { PaymentMethodId } from "@/lib/payment-methods";
 import { cn } from "@/lib/utils";
 import type { AnyBlock, BlockKind, PageDraft } from "@/lib/types/blocks";
@@ -49,11 +49,12 @@ interface Props {
   submissions: SubmissionRow[];
   revisions: RevisionRow[];
   publications: PublicationRow[];
+  editFee: number;
 }
 
 type Dialogs = "none" | "preview" | "versions" | "submit" | "delete-page";
 
-export function SiteEditor({ site, pages, submissions, revisions, publications }: Props) {
+export function SiteEditor({ site, pages, submissions, revisions, publications, editFee: EDIT_FEE_EGP }: Props) {
   const [tabs, setTabs] = useState<PageDraft[]>(() =>
     pages.map((p) => ({ id: p.id, key: p.key, title: p.title, path: p.path, blocks: p.blocks })),
   );
