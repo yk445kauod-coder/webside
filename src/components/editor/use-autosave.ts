@@ -90,5 +90,22 @@ export function useAutosave(tabs: PageDraft[]) {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirtyTabs]);
 
+  // Leaving the editor (back button, in-app link, tab hidden, mobile app switch) must not drop the debounce window.
+  useEffect(() => {
+    const out = () => {
+      if (dirtyTabs().length > 0) void flush();
+    };
+    const vis = () => {
+      if (document.visibilityState === "hidden") out();
+    };
+    window.addEventListener("pagehide", out);
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      window.removeEventListener("pagehide", out);
+      document.removeEventListener("visibilitychange", vis);
+      out();
+    };
+  }, [dirtyTabs, flush]);
+
   return { state, error, flush, markSaved };
 }
