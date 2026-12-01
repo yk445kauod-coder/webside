@@ -45,3 +45,14 @@ describe("template extras", () => {
     expect(menuCount(props.menu)).toBe(1);
   });
 });
+
+describe("font variables", () => {
+  it("overrides each template's own font vars", async () => {
+    const { styleTags, FONT_VARS } = await import("./template-extras");
+    for (const [k, [h, b]] of Object.entries(FONT_VARS)) {
+      const o = styleTags({ heading: "Cairo", body: "Tajawal" } as never, "", k);
+      expect(o).toContain(`${h}:'Cairo'`);
+      expect(o).toContain(`${b}:'Tajawal'`);
+    }
+  });
+});

@@ -186,7 +186,7 @@ export function renderTemplate(
   }
   out = applySections(out, p.sections);
   if (p.dir === "rtl") out = out.replace(/<html\b[^>]*>/i, '<html lang="ar" dir="rtl">');
-  const head = BASE_CSS + themeStyle(normalizeTheme(p.theme, key)) + styleTags(normalizeFonts(p.fonts), sanitizeCss(p.css)) + movesStyle(normalizeMoves(p.moves));
+  const head = BASE_CSS + themeStyle(normalizeTheme(p.theme, key)) + styleTags(normalizeFonts(p.fonts), sanitizeCss(p.css), key) + movesStyle(normalizeMoves(p.moves));
   if (head) out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, () => head + "</head>") : head + out;
   const menu = normalizeMenu(p.menu);
   if (menu) {

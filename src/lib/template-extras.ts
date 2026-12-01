@@ -62,7 +62,21 @@ export function sanitizeCss(v: unknown): string {
   return depth === 0 ? s.trim() : "";
 }
 
-export function styleTags(fonts: TemplateFonts, css: string): string {
+/** Each template declares its families as CSS variables on :root: [heading var, body var]. */
+export const FONT_VARS: Record<string, [string, string]> = {
+  agency: ["--display", "--body"],
+  bakery: ["--s", "--b"],
+  jewellery: ["--s", "--b"],
+  portfolio: ["--s", "--b"],
+  restaurant: ["--s", "--b"],
+  cafe: ["--d", "--b"],
+  clinic: ["--h", "--b"],
+  gym: ["--h", "--b"],
+  salon: ["--h", "--b"],
+  shop: ["--serif", "--sans"],
+};
+
+export function styleTags(fonts: TemplateFonts, css: string, key?: string): string {
   const names = [...new Set([fonts.heading, fonts.body].filter(Boolean) as string[])];
   let out = "";
   if (names.length) out += `<link rel="stylesheet" href="${fontsLink(names)}">`;
@@ -71,6 +85,11 @@ export function styleTags(fonts: TemplateFonts, css: string): string {
     rules += `body,p,li,a,button,input,textarea,select,label,td,th,span:not([class*="icon"]):not([class*="fa-"]),div:not([class*="icon"]):not([class*="fa-"]){font-family:'${fonts.body}',system-ui,sans-serif !important}`;
   if (fonts.heading)
     rules += `h1,h2,h3,h4,h5,h6,[class*="title"],[class*="heading"],[class*="logo"],[class*="brand"]{font-family:'${fonts.heading}',system-ui,sans-serif !important}`;
+  const v = key ? FONT_VARS[key] : undefined;
+  if (v && (fonts.heading || fonts.body)) {
+    const d = [fonts.heading && `${v[0]}:'${fonts.heading}',system-ui,sans-serif`, fonts.body && `${v[1]}:'${fonts.body}',system-ui,sans-serif`].filter(Boolean).join(";");
+    rules += `:root{${d}}`;
+  }
   if (css) rules += css;
   if (rules) out += `<style id="ws-custom">${rules}</style>`;
   return out;
