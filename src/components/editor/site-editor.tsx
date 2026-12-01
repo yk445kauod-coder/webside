@@ -440,6 +440,7 @@ export function SiteEditor({ site, pages, submissions, revisions, publications, 
             <TemplateCanvas
               key={active.key}
               props={tplBlock.props}
+              siteName={site.name}
               onChange={(p) => patchBlocks(() => [{ type: "TemplateSite", props: p }] as never)}
             />
           ) : (
