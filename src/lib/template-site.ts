@@ -3,7 +3,7 @@ import { safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
 import { movesStyle, normalizeMoves, type MoveMap } from "./template-moves";
 import { normalizePages, pageDoc, pagesNavHtml, type ExtraPage } from "./template-pages";
-import { exampleBrand, scrubMeta, scrubTexts } from "./template-scrub";
+import { exampleBrand, FAKE_REVIEWS, scrubMeta, scrubTexts } from "./template-scrub";
 import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
 
 /** Page-block type that holds a whole ready-made template. */
@@ -180,13 +180,16 @@ export function renderTemplate(
   // Search/social metadata, structured data and promo links name the site after the customer, never the template author.
   if (p.siteName) {
     out = scrubMeta(out, p.siteName);
+    // Product configurators print "$<span>4.20</span>": the symbol is loose text, so blank the amount here too.
+    out = out.replace(/[$€£]\s*(<span\b[^>]*>)\s*\d[\d.,]*\s*(<\/span>)/g, "$1—$2");
     // The example brand can also sit in attributes (alt, aria-label), which are not text slots.
     const brand = exampleBrand(src);
     if (brand) out = out.split(brand).join(escAttr(p.siteName.trim().slice(0, 80))).split(brand.replace(/&/g, "&amp;")).join(escAttr(p.siteName.trim().slice(0, 80)));
   }
   out = applySections(out, p.sections);
   if (p.dir === "rtl") out = out.replace(/<html\b[^>]*>/i, '<html lang="ar" dir="rtl">');
-  const head = BASE_CSS + themeStyle(normalizeTheme(p.theme, key)) + styleTags(normalizeFonts(p.fonts), sanitizeCss(p.css), key) + movesStyle(normalizeMoves(p.moves));
+  const hideRev = p.siteName && FAKE_REVIEWS[key] ? `<style id="ws-norev">${FAKE_REVIEWS[key]}{display:none!important}</style>` : "";
+  const head = hideRev + BASE_CSS + themeStyle(normalizeTheme(p.theme, key)) + styleTags(normalizeFonts(p.fonts), sanitizeCss(p.css), key) + movesStyle(normalizeMoves(p.moves));
   if (head) out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, () => head + "</head>") : head + out;
   const menu = normalizeMenu(p.menu);
   if (menu) {
