@@ -7,7 +7,7 @@ import { normalizeMoves } from "@/lib/template-moves";
 import { searchIcons } from "@/lib/icon-library";
 import { MAX_PAGES, normalizePages, presetsFor, slugOf, type ExtraPage } from "@/lib/template-pages";
 import { FONTS, fontsLink, menuCount, parseBulk, sanitizeCss, type TemplateMenu } from "@/lib/template-extras";
-import { applyTplOps, parseTplReply, templatePrompt } from "@/lib/template-agent";
+import { applyTplOps, honestReply, parseTplReply, templatePrompt } from "@/lib/template-agent";
 import { changeSection, listSections, sampleMenuSection, themeVars } from "@/lib/template-sections";
 import { prepareTemplate } from "@/lib/template-site";
 import { TEMPLATE_HTML } from "@/lib/template-html";
@@ -89,7 +89,7 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
       const { reply, ops } = parseTplReply(raw);
       const res = applyTplOps(latest.current, ops, slots.texts.length, slots.images.length);
       if (res.applied) apply(res.props);
-      setChat((m) => [...m, { role: "assistant", content: reply, done: res.applied }]);
+      setChat((m) => [...m, { role: "assistant", content: honestReply(reply, ops.length, res.applied), done: res.applied }]);
     } catch (e) {
       setErr((e as Error).message === "rate" ? "استنى لحظة وجرّب تاني." : "المساعد مش متاح دلوقتي. تقدر تعدّل بإيدك.");
     } finally {

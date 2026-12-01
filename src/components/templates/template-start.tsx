@@ -26,7 +26,7 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
   const [lang, setLang] = useState<"ar" | "en">("ar");
   const [slug, setSlug] = useState("");
   const [texts, setTexts] = useState<Record<string, string>>({});
-  const [progress, setProgress] = useState(0);
+  const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [note, setNote] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -41,8 +41,8 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
     setErr(null);
     setNote(null);
     setStep("working");
-    setProgress(0);
-    const out = await fillTemplate({ templateKey, name, about, phone, address, lang }, (d) => setProgress(d));
+    setProgress({ done: 0, total: 0 });
+    const out = await fillTemplate({ templateKey, name, about, phone, address, lang }, (done, total) => setProgress({ done, total }));
     if (Object.keys(out).length < 3) {
       setNote("الذكاء الاصطناعي مش متاح دلوقتي. كمّل وعدّل النصوص بنفسك من المحرر.");
     }
@@ -125,7 +125,10 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
         <div className="mt-16 flex flex-col items-center gap-3 text-center" role="status" aria-live="polite">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-line border-t-[#FD6B47]" aria-hidden="true" />
           <p className="text-lg font-semibold">بنكتب موقعك…</p>
-          <p className="text-sm text-muted">دقيقة واحدة تقريباً. الدفعة {progress}</p>
+          <div className="h-2 w-64 max-w-full overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.total ? Math.round((progress.done / progress.total) * 100) : 0}>
+            <div className="h-full rounded-full bg-[#FD6B47] transition-all duration-500" style={{ width: `${progress.total ? Math.max(6, Math.round((progress.done / progress.total) * 100)) : 6}%` }} />
+          </div>
+          <p className="text-sm text-muted">{progress.total ? `${progress.done} من ${progress.total} أجزاء اتكتبت` : "بنجهّز الطلب…"} · دقيقة تقريباً</p>
         </div>
       ) : null}
 

@@ -65,3 +65,13 @@ describe("dynamic pages via the agent", () => {
     expect(templatePrompt(n.texts, b)).toContain(`${path}|من نحن|جديد`);
   });
 });
+
+import { honestReply } from "./template-agent";
+describe("honestReply", () => {
+  it("flags nothing applied and partial applies, leaves full success alone", () => {
+    expect(honestReply("تمام غيرت", 2, 0)).toContain("مفيش حاجة اتغيّرت");
+    expect(honestReply("تمام", 3, 1)).toContain("1 من 3");
+    expect(honestReply("تمام", 2, 2)).toBe("تمام");
+    expect(honestReply("ردّ", 0, 0)).toContain("مفيش تغيير اتعمل");
+  });
+});

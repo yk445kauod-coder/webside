@@ -76,6 +76,14 @@ export function parseTplReply(raw: string): { reply: string; ops: TplOp[] } {
   return { reply: raw.trim().slice(0, 400) || "مقدرتش أفهم الطلب، جرّب تصيغه تاني.", ops: [] };
 }
 
+/** The assistant's own words can claim more than was done, so the reply is checked against what actually changed. */
+export function honestReply(reply: string, requested: number, applied: number): string {
+  if (requested === 0) return `${reply}\n\n(مفيش تغيير اتعمل في موقعك.)`.slice(0, 600);
+  if (applied === 0) return `${reply}\n\n⚠️ مفيش حاجة اتغيّرت في موقعك. جرّب تكتب الطلب بشكل أوضح أو أدق.`.slice(0, 600);
+  if (applied < requested) return `${reply}\n\n⚠️ اتطبّق ${applied} من ${requested} تعديل. الباقي مقدرتش أنفّذه.`.slice(0, 600);
+  return reply;
+}
+
 /** Applies ops purely and defensively: anything unknown or malformed is skipped, never thrown. */
 export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, imageCount: number): { props: TemplateProps; applied: number } {
   let cur: TemplateProps = { ...p, texts: { ...p.texts }, images: { ...p.images } };
