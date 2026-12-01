@@ -62,18 +62,56 @@ Text slots (number|current text):
 ${slots}`;
 }
 
-export function parseTplReply(raw: string): { reply: string; ops: TplOp[] } {
-  const m = /\{[\s\S]*\}/.exec(raw);
+export function parseTplReply(raw: string): { reply: string; ops: TplOp[]; parsed: boolean } {
+  const m = /\{[\s\S]*\}/.exec(raw.replace(/```(?:json)?/gi, ""));
   if (m) {
-    try {
-      const j = JSON.parse(m[0]) as { reply?: unknown; ops?: unknown };
-      const ops = Array.isArray(j.ops) ? (j.ops as TplOp[]) : [];
-      return { reply: typeof j.reply === "string" && j.reply ? j.reply : "تمام.", ops };
-    } catch {
-      /* fall through */
+    // Models often leave trailing commas or smart quotes; fix those before giving up.
+    const variants = [m[0], m[0].replace(/,\s*([}\]])/g, "$1").replace(/[\u201c\u201d]/g, '"')];
+    for (const v of variants) {
+      try {
+        const j = JSON.parse(v) as { reply?: unknown; ops?: unknown };
+        const ops = Array.isArray(j.ops) ? (j.ops as TplOp[]) : [];
+        return { reply: typeof j.reply === "string" && j.reply ? j.reply : "تمام.", ops, parsed: true };
+      } catch {
+        /* try the next variant */
+      }
     }
   }
-  return { reply: raw.trim().slice(0, 400) || "مقدرتش أفهم الطلب، جرّب تصيغه تاني.", ops: [] };
+  return { reply: raw.trim().slice(0, 400) || "مقدرتش أفهم الطلب، جرّب تصيغه تاني.", ops: [], parsed: false };
+}
+
+/** Why an op that changed nothing was refused, in words the model can act on. */
+function whyRejected(o: TplOp, slotCount: number, imageCount: number, p: TemplateProps): string | null {
+  const x = o as Record<string, unknown>;
+  switch (o.op) {
+    case "text":
+      return !Number.isInteger(o.i) || o.i < 0 || o.i >= slotCount ? `text slot ${String(x.i)} does not exist (valid 0-${slotCount - 1})` : "text value is empty or not a string";
+    case "image":
+      return !Number.isInteger(o.i) || o.i < 0 || o.i >= imageCount ? `image slot ${String(x.i)} does not exist (valid 0-${imageCount - 1})` : "image url is not an allowed https image or icon id";
+    case "font":
+      return "font name is not in the allowed list";
+    case "css":
+      return "css was empty or unsafe";
+    case "theme":
+      return "theme variables are not valid colours for this template";
+    case "section":
+      return `section ${String(x.i)} / action ${String(x.action)} is not valid`;
+    case "move":
+      return `move key ${String(x.key)} is not a valid t<slot> or i<slot>, or x/y is not a number`;
+    case "page_add":
+      return "page was not added (limit of 12 pages, or missing title)";
+    case "page_set":
+    case "page_remove":
+      return `no page with path ${String(x.path)} (existing: ${(p.pages ?? []).map((q) => q.path).join(", ") || "none"})`;
+    case "menu_remove":
+      return `no menu item named ${String(x.name)}`;
+    case "menu_add":
+      return "menu item needs a name";
+    case "move_reset":
+      return null;
+    default:
+      return `unknown op ${JSON.stringify(x.op)}`;
+  }
 }
 
 /** The assistant's own words can claim more than was done, so the reply is checked against what actually changed. */
@@ -85,12 +123,14 @@ export function honestReply(reply: string, requested: number, applied: number): 
 }
 
 /** Applies ops purely and defensively: anything unknown or malformed is skipped, never thrown. */
-export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, imageCount: number): { props: TemplateProps; applied: number } {
+export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, imageCount: number): { props: TemplateProps; applied: number; rejected: string[] } {
   let cur: TemplateProps = { ...p, texts: { ...p.texts }, images: { ...p.images } };
   let applied = 0;
   let adds = 0;
-  for (const o of ops.slice(0, 80)) {
-    if (!o || typeof o !== "object") continue;
+  const rejected: string[] = [];
+  for (const [idx, o] of ops.slice(0, 80).entries()) {
+    if (!o || typeof o !== "object") { rejected.push(`op ${idx} is not an object`); continue; }
+    const startApplied = applied;
     if (o.op === "text" && Number.isInteger(o.i) && o.i >= 0 && o.i < slotCount && typeof o.v === "string" && o.v.trim()) {
       cur.texts[o.i] = o.v.slice(0, 2000);
       applied++;
@@ -157,6 +197,10 @@ export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, i
       }
       if (hit) { cur = { ...cur, menu: normalizeMenu(menu) }; applied++; }
     }
+    if (applied === startApplied) {
+      const why = whyRejected(o, slotCount, imageCount, cur);
+      if (why) rejected.push(`op ${idx} (${String((o as { op?: unknown }).op)}): ${why}`);
+    }
   }
-  return { props: cur, applied };
+  return { props: cur, applied, rejected: rejected.slice(0, 8) };
 }
