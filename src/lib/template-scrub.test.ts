@@ -26,3 +26,22 @@ describe("template scrub", () => {
     expect(scrubMeta('<head><title>X | Y</title><meta name="description" content="Free template"></head>', "Nile")).toContain('content="Nile"');
   });
 });
+
+describe("example prices and reviews", () => {
+  it("blanks money in slots", async () => {
+    const { scrubTexts } = await import("./template-scrub");
+    const o = scrubTexts(["$4.50", "£39", "From €20k", "Free over $150", "hello"], {}, "", "");
+    expect(o).toEqual({ 0: "—", 1: "—", 2: "From —", 3: "Free over —" });
+  });
+  it("every template stays free of example prices and fake reviews", async () => {
+    const { renderTemplate } = await import("./template-site");
+    const { TEMPLATE_HTML } = await import("./template-html");
+    for (const k of Object.keys(TEMPLATE_HTML)) {
+      const h = renderTemplate(k, { siteName: "نور", dir: "rtl" } as never);
+      const txt = h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
+      expect(txt, k).not.toMatch(/[$€£]\s?\d/);
+      expect(h, k).not.toContain("mmrahmanbappi");
+    }
+    expect(renderTemplate("shop", { siteName: "نور" } as never)).toContain('id="ws-norev"');
+  });
+});
