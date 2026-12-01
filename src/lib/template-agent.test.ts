@@ -75,3 +75,22 @@ describe("honestReply", () => {
     expect(honestReply("ردّ", 0, 0)).toContain("مفيش تغيير اتعمل");
   });
 });
+
+import { parseTplReply } from "./template-agent";
+describe("harness tolerance", () => {
+  it("parses fenced JSON with trailing commas", () => {
+    const r = parseTplReply('```json\n{"reply":"تم","ops":[{"op":"text","i":1,"v":"x"},],}\n```');
+    expect(r.parsed).toBe(true);
+    expect(r.ops).toHaveLength(1);
+  });
+  it("reports non-JSON as not parsed", () => {
+    expect(parseTplReply("sure, done!").parsed).toBe(false);
+  });
+  it("explains refused ops", () => {
+    const n = listSlots("restaurant");
+    const r = applyTplOps({ id: "t", templateKey: "restaurant", texts: {}, images: {}, dir: "ltr" } as TemplateProps, [{ op: "text", i: 9999, v: "x" }, { op: "bogus" } as unknown as TplOp], n.texts.length, n.images.length);
+    expect(r.applied).toBe(0);
+    expect(r.rejected[0]).toMatch(/slot 9999 does not exist/);
+    expect(r.rejected[1]).toMatch(/unknown op/);
+  });
+});

@@ -30,7 +30,7 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
   const [tab, setTab] = useState<Tab>("ai");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [slots] = useState(() => listSlots(props.templateKey));
-  const [chat, setChat] = useState<(AgentMessage & { done?: number })[]>([{ role: "assistant", content: "قولّي أعدّل إيه: نصوص، خط، ألوان، أو ضيف أصناف للمنيو." }]);
+  const [chat, setChat] = useState<(AgentMessage & { done?: number; undo?: TemplateProps })[]>([{ role: "assistant", content: "قولّي أعدّل إيه: نصوص، خط، ألوان، أو ضيف أصناف للمنيو." }]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [bulk, setBulk] = useState("");
@@ -85,11 +85,32 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
     setErr(null);
     try {
       const hist = chat.slice(1).map(({ role, content }) => ({ role, content }));
-      const raw = await askAgent([...hist, { role: "user", content: `${templatePrompt(slots.texts, latest.current)}\n\nOwner request: ${t}` }], undefined, "editor");
-      const { reply, ops } = parseTplReply(raw);
-      const res = applyTplOps(latest.current, ops, slots.texts.length, slots.images.length);
+      const before = latest.current;
+      const base = [...hist, { role: "user" as const, content: `${templatePrompt(slots.texts, before)}\n\nOwner request: ${t}` }];
+      const raw = await askAgent(base, undefined, "editor");
+      const first = parseTplReply(raw);
+      const { ops, parsed } = first;
+      let reply = first.reply;
+      let res = applyTplOps(before, ops, slots.texts.length, slots.images.length);
+      let total = ops.length;
+      // One repair round: tell the assistant exactly what was refused (or that its reply was not JSON) and let it fix it.
+      if (!parsed || res.rejected.length) {
+        const problem = !parsed ? "Your last reply was not valid JSON. Reply ONLY with the JSON object." : `These ops were refused:\n${res.rejected.join("\n")}\nSend ONLY corrected ops for the refused ones, using valid numbers.`;
+        try {
+          const raw2 = await askAgent([...base, { role: "assistant", content: raw }, { role: "user", content: problem }], undefined, "editor");
+          const fix = parseTplReply(raw2);
+          if (fix.parsed && fix.ops.length) {
+            const r2 = applyTplOps(res.props, fix.ops, slots.texts.length, slots.images.length);
+            res = { props: r2.props, applied: res.applied + r2.applied, rejected: r2.rejected };
+            total += fix.ops.length;
+            if (!parsed) reply = fix.reply;
+          }
+        } catch {
+          /* keep the first result */
+        }
+      }
       if (res.applied) apply(res.props);
-      setChat((m) => [...m, { role: "assistant", content: honestReply(reply, ops.length, res.applied), done: res.applied }]);
+      setChat((m) => [...m, { role: "assistant", content: honestReply(reply, total, res.applied), done: res.applied, undo: res.applied ? before : undefined }]);
     } catch (e) {
       setErr((e as Error).message === "rate" ? "استنى لحظة وجرّب تاني." : "المساعد مش متاح دلوقتي. تقدر تعدّل بإيدك.");
     } finally {
@@ -205,7 +226,23 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
                   {chat.map((m, i) => (
                     <div key={i} className={m.role === "user" ? "ms-8" : "me-8"}>
                       <p className={m.role === "user" ? "rounded-xl bg-ink px-3 py-2 text-sm text-canvas" : "rounded-xl bg-orange/10 px-3 py-2 text-sm"}>{m.content}</p>
-                      {m.done ? <p className="mt-1 text-xs text-muted">اتنفّذ {m.done} تعديل</p> : null}
+                      {m.done ? (
+                        <p className="mt-1 flex items-center gap-3 text-xs text-muted">
+                          اتنفّذ {m.done} تعديل
+                          {m.undo ? (
+                            <button
+                              type="button"
+                              className="min-h-11 px-2 font-medium text-copper hover:underline"
+                              onClick={() => {
+                                apply(m.undo as TemplateProps);
+                                setChat((c) => c.map((x) => (x === m ? { ...x, undo: undefined, done: 0, content: x.content + "\n(اتراجع عنه)" } : x)));
+                              }}
+                            >
+                              تراجع
+                            </button>
+                          ) : null}
+                        </p>
+                      ) : null}
                     </div>
                   ))}
                   {chat.length === 1 ? (
