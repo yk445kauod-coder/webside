@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
+import { getDb } from "@/lib/db/runtime";
+import { SudoResets, type ResetRow } from "@/components/site/sudo-resets";
 
 export const metadata: Metadata = { title: "Users · SUDO" };
 
@@ -13,6 +15,10 @@ export default async function SudoUsersPage({ searchParams }: { searchParams: Pr
     supabase.from("profiles").select("id, email, created_at").order("created_at", { ascending: false }).limit(500),
     supabase.from("sites").select("id, name, slug, owner_id, plan"),
   ]);
+  let resets: ResetRow[] = [];
+  try {
+    resets = (await (await getDb()).all("SELECT id, email, status, created_at FROM password_resets WHERE status <> 'used' ORDER BY created_at DESC LIMIT 30", [])) as unknown as ResetRow[];
+  } catch {}
   const siteList = (sites ?? []) as { id: string; name: string; slug: string; owner_id: string; plan: string }[];
   const users = ((profiles ?? []) as { id: string; email: string; created_at: string }[]).filter((u) => !needle || (u.email ?? "").toLowerCase().includes(needle));
 
@@ -22,6 +28,7 @@ export default async function SudoUsersPage({ searchParams }: { searchParams: Pr
         <h1 className="ws-h1">Users</h1>
         <p className="mt-1 text-muted">{users.length} account{users.length === 1 ? "" : "s"}{needle ? ` matching “${needle}”` : ""}.</p>
       </div>
+      <SudoResets rows={resets} />
       <form className="flex gap-2" role="search">
         <input name="q" defaultValue={q} placeholder="Search by email" aria-label="Search users" className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 text-sm" />
         <button className="h-11 rounded-xl bg-ink px-5 text-sm font-medium text-white">Search</button>

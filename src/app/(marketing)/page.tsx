@@ -18,6 +18,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { Wordmark } from "@/components/wordmark";
+import { SiteFooterLinks } from "@/components/marketing/legal-shell";
 import { Hero } from "@/components/marketing/hero";
 import { Reveal } from "@/components/marketing/reveal";
 import { PLAN_LIMITS, SITE_PLANS } from "@/lib/limits";
@@ -276,9 +277,9 @@ export default async function LandingPage() {
       </main>
 
       <footer className="border-t border-line bg-surface">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Wordmark variant="mono-ink" compact />
-          <p className="text-xs text-muted">Your web. Your side.</p>
+          <SiteFooterLinks />
         </div>
       </footer>
     </div>

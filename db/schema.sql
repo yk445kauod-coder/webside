@@ -122,3 +122,14 @@ CREATE INDEX IF NOT EXISTS subscriptions_site_idx ON subscriptions(site_id);
 CREATE INDEX IF NOT EXISTS subscriptions_status_idx ON subscriptions(status);
 INSERT OR IGNORE INTO settings (key, value, description, is_public) VALUES
   ('billing_enforced', 'false', 'When true, a site needs an active subscription to be submitted for publishing', 1);
+CREATE TABLE IF NOT EXISTS password_resets (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'requested',
+  token_hash TEXT,
+  expires_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets(user_id);
+CREATE INDEX IF NOT EXISTS password_resets_token_idx ON password_resets(token_hash);

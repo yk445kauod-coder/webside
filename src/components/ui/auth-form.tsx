@@ -95,6 +95,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             </p>
           ) : null}
 
+          {isLogin ? (
+            <Link href="/forgot-password" className="-mb-1 self-start py-2 text-sm text-copper hover:underline">
+              Forgot your password?
+            </Link>
+          ) : null}
+
           <Button type="submit" size="lg" loading={pending} className="mt-1">
             {isLogin ? "Sign in" : "Create account"}
           </Button>
