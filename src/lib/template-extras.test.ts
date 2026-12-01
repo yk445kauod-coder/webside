@@ -56,3 +56,15 @@ describe("font variables", () => {
     }
   });
 });
+
+describe("bulk paste formats", () => {
+  const empty = { title: "", currency: "", categories: [] };
+  it("handles arabic digits, dashes, trailing prices and colon headings", () => {
+    const m = parseBulk("مشروبات:\nقهوة - ٤٥\nشاي ٣٠ ج\nعصير، 25، طازج\nكيك | 60 | شوكولاتة، لذيذ", empty);
+    expect(m.categories[0].name).toBe("مشروبات");
+    const it = m.categories[0].items;
+    expect(it.map((x) => x.name)).toEqual(["قهوة", "شاي", "عصير", "كيك"]);
+    expect(it.map((x) => x.price)).toEqual(["٤٥", "٣٠ ج", "25", "60"]);
+    expect(it[3].desc).toBe("شوكولاتة، لذيذ");
+  });
+});
