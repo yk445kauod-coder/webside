@@ -159,13 +159,22 @@ export function parseBulk(text: string, into: TemplateMenu): TemplateMenu {
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
-    if (line.startsWith("#")) {
-      const name = line.replace(/^#+\s*/, "").slice(0, 80);
+    // "# قهوة", or a bare heading line such as "مشروبات:" (no digits, ends with a colon).
+    if (line.startsWith("#") || (/[:：]$/.test(line) && !/[\d٠-٩]/.test(line))) {
+      const name = line.replace(/^#+\s*/, "").replace(/[:：]$/, "").trim().slice(0, 80);
+      if (!name) continue;
       cur = cats.find((c) => c.name === name) ?? { name, items: [] };
       if (!cats.includes(cur)) cats.push(cur);
       continue;
     }
-    const parts = line.split(/\s*[|\t]\s*|\s*,\s*(?=\d)/);
+    const D = "[\\d٠-٩۰-۹]";
+    let parts = line.split(new RegExp(`\\s*[|\\t]\\s*|\\s*[,،;؛]\\s*(?=${D})|(?<=${D})\\s*[,،;؛]\\s*(?!${D})|\\s+[-–—:]\\s+(?=${D})`));
+    // "كابتشينو 65" or "كابتشينو 65 ج.م": no separator at all, price is the trailing number.
+    if (parts.length === 1) {
+      const m = line.match(new RegExp(`^(.*?\\S)\\s+(${D}[\\d٠-٩۰-۹.,٫]*)(?:\\s*(\\S{1,6}))?$`));
+      if (m) parts = [m[1], m[2] + (m[3] ? " " + m[3] : "")];
+    }
+    parts = parts.map((x) => x.trim());
     if (!parts[0]) continue;
     if (!cur) {
       cur = { name: "", items: [] };
