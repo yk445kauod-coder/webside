@@ -3,6 +3,7 @@ import { safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
 import { movesStyle, normalizeMoves, type MoveMap } from "./template-moves";
 import { normalizePages, pageDoc, pagesNavHtml, type ExtraPage } from "./template-pages";
+import { exampleBrand, scrubMeta, scrubTexts } from "./template-scrub";
 import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
 
 /** Page-block type that holds a whole ready-made template. */
@@ -173,11 +174,15 @@ export function renderTemplate(
 ): string {
   const src = TEMPLATE_HTML[key];
   if (!src) return "";
-  let { out } = walk(prepareTemplate(src), { texts: p.texts, images: p.images, edit, moves: normalizeMoves(p.moves) });
+  const prepared = prepareTemplate(src);
+  const texts = p.siteName ? scrubTexts(walk(prepared, {}).texts, p.texts, exampleBrand(src), p.siteName) : p.texts;
+  let { out } = walk(prepared, { texts, images: p.images, edit, moves: normalizeMoves(p.moves) });
+  // Search/social metadata, structured data and promo links name the site after the customer, never the template author.
   if (p.siteName) {
-    // Search/social metadata names the site after the customer, not the template collection.
-    const nm = esc(p.siteName).replace(/["\\]/g, "");
-    out = out.replace(/Free HTML Templates(?=")/g, nm);
+    out = scrubMeta(out, p.siteName);
+    // The example brand can also sit in attributes (alt, aria-label), which are not text slots.
+    const brand = exampleBrand(src);
+    if (brand) out = out.split(brand).join(escAttr(p.siteName.trim().slice(0, 80))).split(brand.replace(/&/g, "&amp;")).join(escAttr(p.siteName.trim().slice(0, 80)));
   }
   out = applySections(out, p.sections);
   if (p.dir === "rtl") out = out.replace(/<html\b[^>]*>/i, '<html lang="ar" dir="rtl">');

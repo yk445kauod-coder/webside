@@ -22,10 +22,10 @@ const EMPTY_MENU: TemplateMenu = { title: "", currency: "", categories: [] };
  * clicked and typed over. Images are changed from the Images panel (or by tapping one). The frame is
  * sandboxed, so the template's own scripts and animations run but can't reach the editor.
  */
-export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onChange: (p: TemplateProps) => void }) {
+export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateProps; onChange: (p: TemplateProps) => void; siteName?: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
-  const [doc, setDoc] = useState(() => renderTemplate(props.templateKey, props, true));
+  const [doc, setDoc] = useState(() => renderTemplate(props.templateKey, { ...props, siteName }, true));
   const [panel, setPanel] = useState(false);
   const [tab, setTab] = useState<Tab>("ai");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -73,7 +73,7 @@ export function TemplateCanvas({ props, onChange }: { props: TemplateProps; onCh
   function apply(next: TemplateProps) {
     latest.current = next;
     onChange(next);
-    setDoc(renderTemplate(next.templateKey, next, true));
+    setDoc(renderTemplate(next.templateKey, { ...next, siteName }, true));
   }
 
   async function send(t: string) {
