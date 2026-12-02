@@ -45,3 +45,15 @@ describe("example prices and reviews", () => {
     expect(renderTemplate("shop", { siteName: "نور" } as never)).toContain('id="ws-norev"');
   });
 });
+
+describe("example prose", () => {
+  it("never shows example sentences on a customer site", async () => {
+    const { scrubTexts, exampleLeft } = await import("./template-scrub");
+    const slots = ["Home", "We bake fresh sourdough every morning in Boston", "Order now"];
+    expect(scrubTexts(slots, {}, "", "نور")).toEqual({ 1: "اكتب نصك هنا" });
+    expect(scrubTexts(slots, {}, "", "Nour", false)).toEqual({ 1: "Write your text here" });
+    expect(scrubTexts(slots, { 1: "خبزنا طازج" }, "", "نور")).toEqual({ 1: "خبزنا طازج" });
+    expect(exampleLeft(slots, {})).toEqual([1]);
+    expect(exampleLeft(slots, { 1: "خبزنا طازج" })).toEqual([]);
+  });
+});

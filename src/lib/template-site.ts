@@ -175,7 +175,7 @@ export function renderTemplate(
   const src = TEMPLATE_HTML[key];
   if (!src) return "";
   const prepared = prepareTemplate(src);
-  const texts = p.siteName ? scrubTexts(walk(prepared, {}).texts, p.texts, exampleBrand(src), p.siteName) : p.texts;
+  const texts = p.siteName ? scrubTexts(walk(prepared, {}).texts, p.texts, exampleBrand(src), p.siteName, p.dir !== "ltr") : p.texts;
   let { out } = walk(prepared, { texts, images: p.images, edit, moves: normalizeMoves(p.moves) });
   // Search/social metadata, structured data and promo links name the site after the customer, never the template author.
   if (p.siteName) {
