@@ -142,3 +142,16 @@ CREATE TABLE IF NOT EXISTS form_messages (
   read_at TEXT
 );
 CREATE INDEX IF NOT EXISTS form_messages_site_idx ON form_messages(site_id, created_at);
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  customer TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  address TEXT,
+  note TEXT,
+  items TEXT NOT NULL,
+  total REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS orders_site_idx ON orders(site_id, created_at);

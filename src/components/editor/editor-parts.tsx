@@ -70,6 +70,10 @@ export function EditorTopBar({
 
       <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
         <span className="max-[379px]:hidden"><SaveIndicator state={saveState} error={saveError} onRetry={onRetrySave} /></span>
+        <Link href={`/dashboard/sites/${site.slug}/orders`} aria-label="Orders" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
+          <span className="sm:hidden">🧾</span>
+          <span className="hidden sm:inline">Orders</span>
+        </Link>
         <Link href={`/dashboard/sites/${site.slug}/messages`} aria-label="Messages" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
           <span className="sm:hidden">✉</span>
           <span className="hidden sm:inline">Messages</span>

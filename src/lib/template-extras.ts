@@ -117,6 +117,8 @@ export interface TemplateMenu {
   title: string;
   currency: string;
   categories: MenuCategoryData[];
+  /** Visitors can add items to an order and send it to the owner (published pages only). */
+  orders?: boolean;
 }
 
 export const MAX_MENU_ITEMS = 1000;
@@ -144,7 +146,7 @@ export function normalizeMenu(v: unknown): TemplateMenu | undefined {
     categories.push({ name: str(cc.name, 80).trim(), items });
   }
   if (!categories.length) return undefined;
-  return { title: str(o.title, 80).trim(), currency: str(o.currency, 10).trim(), categories };
+  return { title: str(o.title, 80).trim(), currency: str(o.currency, 10).trim(), categories, ...(o.orders === true ? { orders: true } : {}) };
 }
 
 export const menuCount = (m?: TemplateMenu) => (m ? m.categories.reduce((n, c) => n + c.items.length, 0) : 0);
@@ -246,8 +248,42 @@ sh.hidden=false;document.body.style.overflow='hidden';sh.querySelector('.wm-x').
 sh.querySelector('.wm-bk').onclick=close;document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 run()})();`;
 
+
+const ORDER_CSS = `#wo-bar{position:fixed;inset-inline:12px;bottom:12px;z-index:2147482000;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#152137;color:#fff;border:0;border-radius:16px;padding:14px 18px;min-height:52px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 10px 30px -8px #0008}#wo-bar[hidden]{display:none}#wo-bar b{background:#FD6B47;border-radius:99px;padding:2px 10px}
+#wm-sheet .wo-add{display:block;width:calc(100% - 36px);margin:16px 18px 0;min-height:48px;border:0;border-radius:14px;background:#FD6B47;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+#wo-panel{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:flex-end;justify-content:center}#wo-panel[hidden]{display:none}#wo-panel .wo-bk{position:absolute;inset:0;background:#0009}
+#wo-panel .wo-card{position:relative;width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#fff;color:#152137;border-radius:24px 24px 0 0;padding:18px;font-family:inherit;box-sizing:border-box}@media(min-width:700px){#wo-panel{align-items:center}#wo-panel .wo-card{border-radius:24px}}
+#wo-panel h3{margin:0 0 12px;font-size:20px}#wo-panel .wo-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #0001}#wo-panel .wo-q{display:flex;align-items:center;gap:8px}#wo-panel .wo-q button{width:40px;height:40px;border-radius:99px;border:1px solid #0003;background:#fff;font-size:18px;cursor:pointer}
+#wo-panel input,#wo-panel textarea{width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #0003;border-radius:12px;padding:12px;font:inherit;font-size:16px;color:#152137;background:#fff}#wo-panel .wo-tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin:14px 0 4px}
+#wo-panel .wo-go{display:block;width:100%;margin-top:12px;min-height:50px;border:0;border-radius:14px;background:#FD6B47;color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}#wo-panel .wo-go:disabled{opacity:.6}#wo-panel .wo-x{position:absolute;top:8px;inset-inline-end:8px;width:44px;height:44px;border:0;background:none;font-size:20px;cursor:pointer}#wo-panel .wo-msg{margin:10px 0 0;font-size:15px}`;
+
+/** Visitor ordering: add items from the item sheet, review the cart, send it to the platform (stored for the owner). */
+const ORDER_JS = `(function(){var r=document.getElementById('ws-menu'),sh=document.getElementById('wm-sheet');if(!r||!sh)return;var URL=r.getAttribute('data-order'),rtl=r.dir==='rtl',cur=r.getAttribute('data-cur')||'',cart=[];if(!URL)return;
+function T(a,b){return rtl?a:b}
+function num(t){var d=(t||'').replace(/[\\u0660-\\u0669]/g,function(c){return c.charCodeAt(0)-1632}).replace(/[\\u06F0-\\u06F9]/g,function(c){return c.charCodeAt(0)-1776}).replace(/\\u066B/g,'.').match(/\\d+(?:[.,]\\d+)?/);return d?parseFloat(d[0].replace(',','.')):0}
+var bar=document.createElement('button');bar.type='button';bar.id='wo-bar';bar.hidden=true;r.appendChild(bar);
+var pn=document.createElement('div');pn.id='wo-panel';pn.hidden=true;pn.dir=r.dir;pn.innerHTML='<div class="wo-bk"></div><div class="wo-card"></div>';r.appendChild(pn);
+var card=pn.querySelector('.wo-card');
+function tot(){return cart.reduce(function(s,c){return s+c.p*c.q},0)}
+function cnt(){return cart.reduce(function(s,c){return s+c.q},0)}
+function fmt(n){return (Math.round(n*100)/100)+(cur?' '+cur:'')}
+function refresh(){bar.hidden=!cart.length;bar.innerHTML='<span>'+T('\\u0639\\u0631\\u0636 \\u0627\\u0644\\u0637\\u0644\\u0628','View order')+' <b>'+cnt()+'</b></span><span>'+fmt(tot())+'</span>'}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function draw(msg,ok){var h='<button type="button" class="wo-x" aria-label="close">\\u2715</button><h3>'+T('\\u0637\\u0644\\u0628\\u0643','Your order')+'</h3>';
+if(ok){card.innerHTML=h+'<p class="wo-msg">'+msg+'</p>';card.querySelector('.wo-x').onclick=function(){pn.hidden=true};return}
+cart.forEach(function(c,i){h+='<div class="wo-row"><span>'+esc(c.n)+'</span><span class="wo-q"><button type="button" data-i="'+i+'" data-d="-1" aria-label="-">\\u2212</button><b>'+c.q+'</b><button type="button" data-i="'+i+'" data-d="1" aria-label="+">+</button></span></div>'});
+h+='<div class="wo-tot"><span>'+T('\\u0627\\u0644\\u0625\\u062C\\u0645\\u0627\\u0644\\u064A','Total')+'</span><span>'+fmt(tot())+'</span></div><input id="wo-n" maxlength="80" autocomplete="name" placeholder="'+T('\\u0627\\u0644\\u0627\\u0633\\u0645','Name')+'"><input id="wo-p" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="'+T('\\u0631\\u0642\\u0645 \\u0627\\u0644\\u062A\\u0644\\u064A\\u0641\\u0648\\u0646','Phone')+'"><input id="wo-a" maxlength="200" autocomplete="street-address" placeholder="'+T('\\u0627\\u0644\\u0639\\u0646\\u0648\\u0627\\u0646 (\\u0627\\u062E\\u062A\\u064A\\u0627\\u0631\\u064A)','Address (optional)')+'"><textarea id="wo-t" rows="2" maxlength="400" placeholder="'+T('\\u0645\\u0644\\u0627\\u062D\\u0638\\u0627\\u062A','Notes')+'"></textarea><button type="button" class="wo-go">'+T('\\u0627\\u0628\\u0639\\u062A \\u0627\\u0644\\u0637\\u0644\\u0628','Send order')+'</button><p class="wo-msg" role="status">'+(msg||'')+'</p>';
+card.innerHTML=h;card.querySelector('.wo-x').onclick=function(){pn.hidden=true};
+[].forEach.call(card.querySelectorAll('.wo-q button'),function(b){b.onclick=function(){var c=cart[+b.getAttribute('data-i')];c.q+=+b.getAttribute('data-d');if(c.q<1)cart.splice(+b.getAttribute('data-i'),1);refresh();if(!cart.length){pn.hidden=true}else draw()}});
+card.querySelector('.wo-go').onclick=function(){var nm=card.querySelector('#wo-n').value.trim(),ph=card.querySelector('#wo-p').value.trim();var m=card.querySelector('.wo-msg');if(!nm||ph.replace(/\\D/g,'').length<7){m.textContent=T('\\u0627\\u0643\\u062A\\u0628 \\u0627\\u0633\\u0645\\u0643 \\u0648\\u0631\\u0642\\u0645 \\u062A\\u0644\\u064A\\u0641\\u0648\\u0646 \\u0635\\u062D\\u064A\\u062D','Please enter your name and a valid phone');return}
+var b=card.querySelector('.wo-go');b.disabled=true;
+fetch(URL,{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({name:nm,phone:ph,address:card.querySelector('#wo-a').value,note:card.querySelector('#wo-t').value,items:cart.map(function(c){return{n:c.n,q:c.q,p:c.p}})})}).then(function(x){return x.json()}).then(function(j){if(j&&j.ok){cart=[];refresh();draw(T('\\u0648\\u0635\\u0644\\u0646\\u0627 \\u0637\\u0644\\u0628\\u0643. \\u0647\\u0646\\u062A\\u0648\\u0627\\u0635\\u0644 \\u0645\\u0639\\u0627\\u0643 \\u0642\\u0631\\u064A\\u0628 \\u0634\\u0643\\u0631\\u0627\\u064B!','We got your order. We will contact you soon, thank you!'),true)}else{b.disabled=false;m.textContent=T('\\u0645\\u0642\\u062F\\u0631\\u0646\\u0627\\u0634 \\u0646\\u0628\\u0639\\u062A \\u0627\\u0644\\u0637\\u0644\\u0628\\u060C \\u062C\\u0631\\u0651\\u0628 \\u062A\\u0627\\u0646\\u064A','Could not send, try again')}}).catch(function(){b.disabled=false;m.textContent=T('\\u0645\\u0641\\u064A\\u0634 \\u0627\\u062A\\u0635\\u0627\\u0644 \\u0628\\u0627\\u0644\\u0625\\u0646\\u062A\\u0631\\u0646\\u062A','No connection')})}}
+bar.onclick=function(){pn.hidden=false;draw()};pn.querySelector('.wo-bk').onclick=function(){pn.hidden=true};
+new MutationObserver(function(){var c=sh.querySelector('.wm-card');if(!c||c.querySelector('.wo-add')||!c.querySelector('.wm-t'))return;var sp=c.querySelectorAll('.wm-t span'),n=sp[0].textContent.trim(),p=num(sp[1]?sp[1].textContent:'');var a=document.createElement('button');a.type='button';a.className='wo-add';a.textContent=T('\\u0623\\u0636\\u0641 \\u0644\\u0644\\u0637\\u0644\\u0628','Add to order');a.onclick=function(){var f=cart.filter(function(x){return x.n===n&&x.p===p})[0];if(f)f.q++;else cart.push({n:n,p:p,q:1});refresh();sh.hidden=true;document.body.style.overflow=''};c.appendChild(a)}).observe(sh,{childList:true,subtree:true});
+})();`;
+
 /** Self-contained menu section: sticky search + category chips with counts, 24-per-page card grid, item sheet. Works with no framework. */
-export function menuHtml(m: TemplateMenu, dir: "ltr" | "rtl"): string {
+export function menuHtml(m: TemplateMenu, dir: "ltr" | "rtl", orderUrl?: string): string {
   const ar = dir === "rtl";
   const cats = m.categories.map((c) => ({ ...c, items: c.items.filter((i) => !i.off) })).filter((c) => c.items.length);
   if (!cats.length) return "";
@@ -270,7 +306,8 @@ export function menuHtml(m: TemplateMenu, dir: "ltr" | "rtl"): string {
     .join("");
   const ph = ar ? "ابحث عن شيء لذيذ…" : "Search for something tasty…";
   const none = ar ? "مفيش نتائج، جرّب بحث تاني." : "Nothing found.";
-  return `<section id="ws-menu" dir="${dir}"><style>${MENU_CSS}</style>${m.title ? `<h2>${esc(m.title)}</h2>` : ""}<div class="wm-bar"><input type="search" placeholder="${ph}" aria-label="${ph}"><div class="wm-cats">${chips}</div></div><div class="wm-count"></div><ul>${lis}</ul><p class="wm-empty" hidden>${none}</p><div class="wm-pg"></div><div id="wm-sheet" hidden dir="${dir}"><div class="wm-bk"></div><div class="wm-card"></div></div><script>${MENU_JS}</script></section>`;
+  const ord = m.orders && orderUrl ? { attr: ` data-order="${esc(orderUrl)}" data-cur="${esc(m.currency)}"`, css: ORDER_CSS, js: `<script>${ORDER_JS}</script>` } : { attr: "", css: "", js: "" };
+  return `<section id="ws-menu" dir="${dir}"${ord.attr}><style>${MENU_CSS}${ord.css}</style>${m.title ? `<h2>${esc(m.title)}</h2>` : ""}<div class="wm-bar"><input type="search" placeholder="${ph}" aria-label="${ph}"><div class="wm-cats">${chips}</div></div><div class="wm-count"></div><ul>${lis}</ul><p class="wm-empty" hidden>${none}</p><div class="wm-pg"></div><div id="wm-sheet" hidden dir="${dir}"><div class="wm-bk"></div><div class="wm-card"></div></div><script>${MENU_JS}</script>${ord.js}</section>`;
 }
 
 /** From this many items on, a published site gets its own searchable menu page and the home page shows a short teaser. */
@@ -294,10 +331,10 @@ export function menuTeaserHtml(m: TemplateMenu, dir: "ltr" | "rtl", href: string
 /** The standalone, searchable full-menu page of a published site. */
 export function menuPageHtml(
   m: TemplateMenu,
-  o: { dir: "ltr" | "rtl"; siteName: string; fonts?: TemplateFonts; css?: string; head?: string; backHref: string },
+  o: { dir: "ltr" | "rtl"; siteName: string; fonts?: TemplateFonts; css?: string; head?: string; backHref: string; orderUrl?: string },
 ): string {
   const ar = o.dir === "rtl";
-  const body = menuHtml(m, o.dir);
+  const body = menuHtml(m, o.dir, o.orderUrl);
   if (!body) return "";
   const title = `${m.title || (ar ? "المنيو" : "Menu")} · ${o.siteName}`;
   const back = ar ? "← الرئيسية" : "← Home";

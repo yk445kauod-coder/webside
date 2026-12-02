@@ -118,13 +118,13 @@ export function renderSite(
       const menuPage = wantsMenuPage(tpl.props.menu) && !seen.has(menuSegs);
       // Free extra pages (About, Contact...) belong to the home page of the site.
       const extras = page.segs.length === 0 ? (normalizePages(tpl.props.pages) ?? []).filter((x) => !seen.has(x.path) && x.path !== "menu") : [];
-      let out = renderTemplate(tpl.props.templateKey, { ...tpl.props, siteName, menuHref: menuPage ? `/${slug}/${dirPath}menu/` : undefined, pages: extras, pagesBase: `/${slug}/` });
+      let out = renderTemplate(tpl.props.templateKey, { ...tpl.props, siteName, orderUrl: `${origin}/api/orders/${slug}`, menuHref: menuPage ? `/${slug}/${dirPath}menu/` : undefined, pages: extras, pagesBase: `/${slug}/` });
       if (!out) return { error: "Unknown template." };
       out = wireForms(out, `${origin}/api/forms/${slug}`);
       total += Buffer.byteLength(out);
       files.push({ path: `sites/${slug}/${dirPath}index.html`, content: out });
       if (menuPage) {
-        const mp = renderMenuPage(tpl.props, siteName, `/${slug}/${dirPath}`);
+        const mp = renderMenuPage(tpl.props, siteName, `/${slug}/${dirPath}`, `${origin}/api/orders/${slug}`);
         total += Buffer.byteLength(mp);
         files.push({ path: `sites/${slug}/${dirPath}menu/index.html`, content: mp });
       }
