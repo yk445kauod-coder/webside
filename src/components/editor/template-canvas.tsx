@@ -410,6 +410,10 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
                   <input value={menu.title} onChange={(e) => setMenu({ ...menu, title: e.target.value.slice(0, 80) })} placeholder="عنوان القسم" className="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-2 text-sm" />
                   <input value={menu.currency} onChange={(e) => setMenu({ ...menu, currency: e.target.value.slice(0, 10) })} placeholder="العملة" className="w-20 rounded-lg border border-line bg-white px-2 py-2 text-sm" />
                 </div>
+                <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm">
+                  <input type="checkbox" checked={menu.orders === true} onChange={(e) => setMenu({ ...menu, orders: e.target.checked })} className="size-5" />
+                  <span>الطلب أونلاين: الزائر يضيف أصناف ويبعت الطلب (بيظهر في صفحة الطلبات)</span>
+                </label>
                 <label className="block text-xs font-semibold text-ink">إضافة بالجملة (سطر لكل صنف: الاسم | السعر | الوصف — وسطر # للتصنيف)</label>
                 <textarea value={bulk} onChange={(e) => setBulk(e.target.value)} rows={6} placeholder={"# مشروبات\nكابتشينو | 65 | حليب مبخر\nإسبريسو | 45"} className="w-full rounded-xl border border-line bg-white p-2 text-sm" />
                 <button type="button" disabled={!bulk.trim()} onClick={() => { setMenu(parseBulk(bulk, menu)); setBulk(""); }} className="min-h-11 w-full rounded-xl bg-ink px-3 text-sm font-semibold text-white disabled:opacity-40">أضف للمنيو</button>

@@ -169,7 +169,7 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
  */
 export function renderTemplate(
   key: string,
-  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; pages?: ExtraPage[]; pagesBase?: string; moves?: MoveMap } = {},
+  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; orderUrl?: string; pages?: ExtraPage[]; pagesBase?: string; moves?: MoveMap } = {},
   edit = false,
 ): string {
   const src = TEMPLATE_HTML[key];
@@ -194,7 +194,7 @@ export function renderTemplate(
   const menu = normalizeMenu(p.menu);
   if (menu) {
     const d = p.dir === "rtl" ? "rtl" : "ltr";
-    const sec = p.menuHref && menuCount(menu) >= MENU_PAGE_MIN ? menuTeaserHtml(menu, d, p.menuHref) : menuHtml(menu, d);
+    const sec = p.menuHref && menuCount(menu) >= MENU_PAGE_MIN ? menuTeaserHtml(menu, d, p.menuHref) : menuHtml(menu, d, p.orderUrl);
     if (sec) out = /<footer\b/i.test(out) ? out.replace(/<footer\b/i, (m) => sec + m) : /<\/body>/i.test(out) ? out.replace(/<\/body>/i, () => sec + "</body>") : out + sec;
   }
   const extra = normalizePages(p.pages);
@@ -263,11 +263,11 @@ export function makeTemplateBlock(
 export const wantsMenuPage = (menu: TemplateMenu | undefined) => !!normalizeMenu(menu) && menuCount(normalizeMenu(menu)) >= MENU_PAGE_MIN;
 
 /** The standalone searchable menu page for a template site, in the site's own fonts, colours and CSS. */
-export function renderMenuPage(p: TemplateProps, siteName: string, backHref: string): string {
+export function renderMenuPage(p: TemplateProps, siteName: string, backHref: string, orderUrl?: string): string {
   const menu = normalizeMenu(p.menu);
   if (!menu) return "";
   const head = BASE_CSS + themeStyle(normalizeTheme(p.theme, p.templateKey));
-  return menuPageHtml(menu, { dir: p.dir === "rtl" ? "rtl" : "ltr", siteName, fonts: p.fonts, css: p.css, head, backHref });
+  return menuPageHtml(menu, { dir: p.dir === "rtl" ? "rtl" : "ltr", siteName, fonts: p.fonts, css: p.css, head, backHref, orderUrl });
 }
 
 const ACCENT_VAR = /(accent|brand|primary|^--(br|c1|gold|rose|ink2?|a)$)/i;
