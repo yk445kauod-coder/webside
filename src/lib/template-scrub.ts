@@ -37,13 +37,29 @@ export function exampleBrand(src: string): string {
  * Overrides for text slots the AI or the owner left untouched but that still carry the example business:
  * its name becomes the customer's, phone numbers and emails are blanked. Existing overrides win.
  */
+/** Four or more words with letters in them: a sentence or paragraph, not a navigation label. */
+export function isExampleProse(t: string): boolean {
+  const w = t.trim().split(/\s+/);
+  return w.length >= 4 && /\p{L}{3}/u.test(t);
+}
+
+/** Slot indexes that still hold the template's example sentences (nothing was written for them). */
+export function exampleLeft(slots: string[], texts: Record<string, string> | undefined): number[] {
+  const r: number[] = [];
+  slots.forEach((t, i) => {
+    const v = texts?.[String(i)];
+    if (isExampleProse(t) && (v === undefined || v.trim() === t.trim())) r.push(i);
+  });
+  return r;
+}
+
 /** The example business's prices ("$4.50", "£39", "€20k", "25 USD"): the customer enters their own. */
 const MONEY = /[$€£]\s?\d[\d.,]*\s?[kK]?|\b\d[\d.,]*\s?(?:USD|EUR|GBP|EGP)\b/g;
 
 /** Example testimonials (invented people praising the example business) are hidden until the owner has real ones. */
 export const FAKE_REVIEWS: Record<string, string> = { shop: "#reviews", agency: ".big-quote" };
 
-export function scrubTexts(slots: string[], overrides: Record<string, string> | undefined, brand: string, siteName: string): Record<string, string> {
+export function scrubTexts(slots: string[], overrides: Record<string, string> | undefined, brand: string, siteName: string, rtl = true): Record<string, string> {
   const out: Record<string, string> = { ...(overrides ?? {}) };
   const nm = siteName.trim();
   slots.forEach((t, i) => {
@@ -52,6 +68,8 @@ export function scrubTexts(slots: string[], overrides: Record<string, string> | 
     if (brand && nm) v = v.split(brand).join(nm);
     if (/^\d[\d.,]*$/.test(t.trim()) && /^[$€£]$/.test((slots[i - 1] ?? "").trim())) v = "—"; // symbol and amount sit in separate elements
     v = v.replace(EMAIL, "—").replace(PHONE, "—").replace(MONEY, "—");
+    // Example paragraphs and sentences describe someone else's business: until the owner (or the AI) writes their own, show a prompt, never the example.
+    if (v === t && isExampleProse(t)) v = rtl ? "اكتب نصك هنا" : "Write your text here";
     if (v !== t) out[String(i)] = v;
   });
   return out;
