@@ -133,3 +133,12 @@ CREATE TABLE IF NOT EXISTS password_resets (
 );
 CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets(user_id);
 CREATE INDEX IF NOT EXISTS password_resets_token_idx ON password_resets(token_hash);
+CREATE TABLE IF NOT EXISTS form_messages (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  data TEXT NOT NULL,
+  source TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  read_at TEXT
+);
+CREATE INDEX IF NOT EXISTS form_messages_site_idx ON form_messages(site_id, created_at);
