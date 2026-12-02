@@ -4,6 +4,7 @@ import type { SiteSnapshot } from "@/lib/types/blocks";
 import { pathSegments } from "./slug";
 import { toItems } from "@/puck/legacy";
 import { normalizePages } from "@/lib/template-pages";
+import { wireForms } from "@/lib/forms";
 import { getTemplateBlock, renderExtraPage, renderMenuPage, renderTemplate, wantsMenuPage } from "@/lib/template-site";
 
 export interface RenderedFile {
@@ -117,8 +118,9 @@ export function renderSite(
       const menuPage = wantsMenuPage(tpl.props.menu) && !seen.has(menuSegs);
       // Free extra pages (About, Contact...) belong to the home page of the site.
       const extras = page.segs.length === 0 ? (normalizePages(tpl.props.pages) ?? []).filter((x) => !seen.has(x.path) && x.path !== "menu") : [];
-      const out = renderTemplate(tpl.props.templateKey, { ...tpl.props, siteName, menuHref: menuPage ? `/${slug}/${dirPath}menu/` : undefined, pages: extras, pagesBase: `/${slug}/` });
+      let out = renderTemplate(tpl.props.templateKey, { ...tpl.props, siteName, menuHref: menuPage ? `/${slug}/${dirPath}menu/` : undefined, pages: extras, pagesBase: `/${slug}/` });
       if (!out) return { error: "Unknown template." };
+      out = wireForms(out, `${origin}/api/forms/${slug}`);
       total += Buffer.byteLength(out);
       files.push({ path: `sites/${slug}/${dirPath}index.html`, content: out });
       if (menuPage) {
