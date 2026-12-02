@@ -9,6 +9,8 @@ export interface FillInput {
   phone?: string;
   address?: string;
   lang: "ar" | "en";
+  /** Only these slot indexes (e.g. the ones the owner has not written yet). */
+  only?: number[];
 }
 
 /**
@@ -18,7 +20,7 @@ export interface FillInput {
 export async function fillTemplate(i: FillInput, onProgress?: (done: number, total: number) => void): Promise<Record<string, string>> {
   const slots = listSlots(i.templateKey)
     .texts.map((t, k) => ({ i: k, t: t.replace(/\s+/g, " ") }))
-    .filter((s) => s.t.length >= 2 && s.t.length <= 220)
+    .filter((s) => s.t.length >= 2 && s.t.length <= 220 && (!i.only || i.only.includes(s.i)))
     .slice(0, 150);
   const language = i.lang === "ar" ? "Arabic" : "English";
   const out: Record<string, string> = {};
