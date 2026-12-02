@@ -12,6 +12,7 @@ import { changeSection, listSections, sampleMenuSection, themeVars } from "@/lib
 import { prepareTemplate } from "@/lib/template-site";
 import { TEMPLATE_HTML } from "@/lib/template-html";
 import { askAgent, type AgentMessage } from "@/lib/ai-agent";
+import { fillTemplate } from "@/lib/template-fill";
 
 type Tab = "images" | "fonts" | "menu" | "ai" | "design" | "pages";
 const TABS: [Tab, string][] = [["ai", "المساعد"], ["design", "التصميم"], ["pages", "الصفحات"], ["fonts", "الخطوط"], ["menu", "المنيو"], ["images", "الصور"]];
@@ -39,6 +40,18 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
   const [iq, setIq] = useState("");
   const [lastPg, setLastPg] = useState(0);
   const [q, setQ] = useState("");
+  const [filling, setFilling] = useState(false);
+  // Texts nobody has written for this site yet: they still read like the template's example business.
+  const untouched = slots.texts.map((t, i) => i).filter((i) => /\p{L}{3}/u.test(slots.texts[i]) && props.texts?.[String(i)] === undefined);
+  async function fillRest() {
+    setFilling(true);
+    setErr(null);
+    const out = await fillTemplate({ templateKey: props.templateKey, name: siteName ?? "", lang: ar ? "ar" : "en", only: untouched });
+    const n = Object.keys(out).length;
+    if (n) apply({ ...latest.current, texts: { ...(latest.current.texts ?? {}), ...out } });
+    else setErr("الذكاء الاصطناعي مش متاح دلوقتي. جرّب بعد شوية.");
+    setFilling(false);
+  }
 
   useEffect(() => {
     latest.current = props;
@@ -223,6 +236,14 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
             {tab === "ai" ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+                  {untouched.length > 0 ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm">
+                      <span>{untouched.length} نص لسه من مثال القالب</span>
+                      <button type="button" disabled={filling} onClick={() => void fillRest()} className="min-h-11 shrink-0 rounded-lg bg-ink px-3 font-medium text-canvas disabled:opacity-50">
+                        {filling ? "بنكتب…" : "اكتبهم بالـAI"}
+                      </button>
+                    </div>
+                  ) : null}
                   {chat.map((m, i) => (
                     <div key={i} className={m.role === "user" ? "ms-8" : "me-8"}>
                       <p className={m.role === "user" ? "rounded-xl bg-ink px-3 py-2 text-sm text-canvas" : "rounded-xl bg-orange/10 px-3 py-2 text-sm"}>{m.content}</p>
