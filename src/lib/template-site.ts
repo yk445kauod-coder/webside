@@ -20,6 +20,16 @@ export const TEMPLATE_CATALOG = [
   { key: "portfolio", name: "Portfolio", nameAr: "أعمال شخصية" },
   { key: "agency", name: "Agency", nameAr: "وكالة" },
   { key: "jewellery", name: "Jewellery", nameAr: "مجوهرات" },
+  { key: "dental", name: "Dental clinic", nameAr: "أسنان" },
+  { key: "law", name: "Law firm", nameAr: "محاماة" },
+  { key: "realestate", name: "Real estate", nameAr: "عقارات" },
+  { key: "hotel", name: "Hotel", nameAr: "فندق" },
+  { key: "school", name: "School", nameAr: "مدرسة" },
+  { key: "wedding", name: "Wedding", nameAr: "فرح" },
+  { key: "autorepair", name: "Auto repair", nameAr: "ورشة سيارات" },
+  { key: "cleaning", name: "Cleaning", nameAr: "تنظيف" },
+  { key: "photographer", name: "Photographer", nameAr: "مصور" },
+  { key: "travel", name: "Travel agency", nameAr: "سياحة" },
 ] as const;
 
 export const isTemplateKey = (v: unknown): v is string =>

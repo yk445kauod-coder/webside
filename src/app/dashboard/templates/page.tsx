@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "القوالب" };
 const PREMIUM: Array<[string, string]> = [
   ["restaurant", "مطعم"], ["cafe", "كافيه"], ["bakery", "حلويات"], ["salon", "صالون"], ["clinic", "عيادة"],
   ["gym", "جيم"], ["shop", "متجر أزياء"], ["portfolio", "بورتفوليو"], ["agency", "وكالة إبداعية"], ["jewellery", "مجوهرات"],
+  ["dental", "أسنان"], ["law", "محاماة"], ["realestate", "عقارات"], ["hotel", "فندق"], ["school", "مدرسة"], ["wedding", "فرح"], ["autorepair", "ورشة سيارات"], ["cleaning", "تنظيف"], ["photographer", "مصور"], ["travel", "سياحة"],
 ];
 
 function PremiumGallery() {

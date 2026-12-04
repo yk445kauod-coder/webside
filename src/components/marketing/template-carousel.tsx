@@ -16,6 +16,16 @@ const SLIDES = [
   { key: "portfolio", label: "Portfolio" },
   { key: "agency", label: "Agency" },
   { key: "jewellery", label: "Jewellery" },
+  { key: "dental", label: "Dental clinic" },
+  { key: "law", label: "Law firm" },
+  { key: "realestate", label: "Real estate" },
+  { key: "hotel", label: "Hotel" },
+  { key: "school", label: "School" },
+  { key: "wedding", label: "Wedding" },
+  { key: "autorepair", label: "Auto repair" },
+  { key: "cleaning", label: "Cleaning" },
+  { key: "photographer", label: "Photographer" },
+  { key: "travel", label: "Travel agency" },
 ] as const;
 
 const N = SLIDES.length;
