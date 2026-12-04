@@ -1,19 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 export function SignOutButton({ tone = "light" }: { tone?: "light" | "dark" }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   async function handleSignOut() {
     setBusy(true);
-    await createClient().auth.signOut();
-    router.push("/");
-    router.refresh();
+    // Only leave once the server confirmed the session is gone; retry once, otherwise say so.
+    let ok = false;
+    for (let i = 0; i < 2 && !ok; i++) {
+      try {
+        const r = await fetch("/api/auth/signout", { method: "POST", cache: "no-store" });
+        ok = r.ok;
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) {
+      setBusy(false);
+      alert("Could not sign out. Please try again.");
+      return;
+    }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the cleared cookie is honoured
+    window.location.assign("/");
   }
 
   return (

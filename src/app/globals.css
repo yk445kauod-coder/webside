@@ -542,3 +542,6 @@ button, a, summary, [role="button"], input, select, textarea { touch-action: man
 .ws-phone-tool [class*="_Layer-content_"], .ws-phone-tool [class*="_Layer-caret_"] { min-height: 44px; }
 .ws-phone-tool [class*="_DrawerItem-draggableWrapper_"] { min-height: 52px; }
 .ws-phone-tool [class*="_Layer-name_"], .ws-phone-tool [class*="_DrawerItem-name_"] { font-size: 15px; font-weight: 600; }
+
+/* Never let a decorative element create sideways scrolling on phones. */
+html,body{overflow-x:clip}

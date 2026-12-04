@@ -225,6 +225,14 @@ export function renderTemplate(
   // Search/social metadata, structured data and promo links name the site after the customer, never the template author.
   if (p.siteName) {
     out = scrubMeta(out, p.siteName);
+    // Template author and photo credits are not part of a customer's site.
+    out = out
+      .replace(/Photos:\s*<a\b[^>]*>\s*Unsplash\s*<\/a>(?:\s|&nbsp;)*[|·•]?(?:\s|&nbsp;)*Free template from\s*<a\b[^>]*>[^<]*<\/a>/gi, "")
+      .replace(/<a\b[^>]*>\s*(?:Photos:\s*)?(?:Unsplash|Free HTML Templates)\s*<\/a>(?:\s|&nbsp;)*(?:[|·•](?:\s|&nbsp;)*)?/gi, "")
+      .replace(/(?:Photos:|Free template from|Template from|[A-Za-z]*late from)\s*(?:[|·•-]\s*)*(?=<\/|\s*$)/g, "")
+      .replace(/(?:\s|&nbsp;)*[|·•](?:\s|&nbsp;)*(?=<\/)/g, "")
+      .replace(/<(span|p)>\s*Photos:\s*(?:اكتب نصك هنا|Write your text here)?\s*<\/\1>/g, "")
+      .replace(/<p>\s*<\/p>/g, "");
     // Product configurators print "$<span>4.20</span>": the symbol is loose text, so blank the amount here too.
     out = out.replace(/[$€£]\s*(<span\b[^>]*>)\s*\d[\d.,]*\s*(<\/span>)/g, "$1—$2");
     // The example brand can also sit in attributes (alt, aria-label), which are not text slots.

@@ -84,6 +84,17 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             required
           />
 
+          {!isLogin ? (
+            <label className="flex min-h-11 items-start gap-3 text-sm text-muted">
+              <input type="checkbox" name="consent" required className="mt-1 size-5 shrink-0 accent-[var(--color-copper,#c2410c)]" />
+              <span>
+                I agree to the{" "}
+                <Link href="/terms" className="font-medium text-copper hover:underline" target="_blank">Terms</Link> and{" "}
+                <Link href="/privacy" className="font-medium text-copper hover:underline" target="_blank">Privacy Policy</Link>.
+              </span>
+            </label>
+          ) : null}
+
           {state.error ? (
             <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
               {state.error}

@@ -1,10 +1,11 @@
 "use client";
 
+import { cleanPhone } from "@/lib/phone";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles, Send, Loader2 } from "lucide-react";
 import { createTemplateSite } from "@/app/dashboard/actions";
-import { fillTemplate } from "@/lib/template-fill";
+import { fillMenu, fillTemplate } from "@/lib/template-fill";
 import { TEMPLATE_CATALOG } from "@/lib/template-site";
 
 const TYPES = [
@@ -47,6 +48,7 @@ export function AiOnboarding() {
   const [a, setA] = useState<Answers>({ type: "", template: "", name: "", about: "", phone: "", address: "", lang: "ar" });
   const [bubbles, setBubbles] = useState<Bubble[]>([{ from: "bot", text: STEPS[0].q }]);
   const [text, setText] = useState("");
+  const [perr, setPerr] = useState("");
   const [building, setBuilding] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -75,7 +77,8 @@ export function AiOnboarding() {
       (done, total) => setBuilding(`بكتب محتوى موقعك جوه القالب… ${done}/${total}`),
     );
     setBuilding("بجهّز موقعك…");
-    const res = await createTemplateSite({ templateKey: d.template, name: d.name, texts, images: {}, dir: d.lang === "ar" ? "rtl" : "ltr" });
+    const menu = await fillMenu({ templateKey: d.template, name: d.name, about: d.about, lang: d.lang });
+    const res = await createTemplateSite({ templateKey: d.template, name: d.name, texts, images: {}, dir: d.lang === "ar" ? "rtl" : "ltr", menu });
     if (!res.slug) {
       setError(res.error ?? "معرفتش أكمّل البناء. جرّب تاني.");
       setBuilding(null);
@@ -91,7 +94,12 @@ export function AiOnboarding() {
     if (!step || !t) return;
     if (step.id === "name") advance({ name: t.slice(0, 80) }, t);
     else if (step.id === "story") advance({ about: t.slice(0, 600) }, t);
-    else if (step.id === "phone") advance({ phone: t.slice(0, 30) }, t);
+    else if (step.id === "phone") {
+      const n = cleanPhone(t);
+      if (!n) { setPerr("الرقم ده مش صحيح. اكتب رقم موبايل زي 01001234567 أو +201001234567."); return; }
+      setPerr("");
+      advance({ phone: n }, t);
+    }
     else if (step.id === "address") advance({ address: t.slice(0, 160) }, t);
   };
   const textStep = step && ["name", "story", "phone", "address"].includes(step.id);
@@ -144,6 +152,7 @@ export function AiOnboarding() {
               <Chip label="English" onClick={() => advance({ lang: "en" }, "English")} />
             </div>
           ) : null}
+          {textStep && perr && step.id === "phone" ? <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{perr}</p> : null}
           {textStep ? (
             <form onSubmit={(e) => { e.preventDefault(); submitText(); }} className="flex items-end gap-2">
               {step.id === "story"

@@ -67,3 +67,13 @@ describe("brand split across elements", () => {
     }
   });
 });
+
+describe("template credits", () => {
+  it("removes photo and template credits from every template", async () => {
+    const { TEMPLATE_CATALOG, renderTemplate } = await import("./template-site");
+    for (const t of TEMPLATE_CATALOG) {
+      const h = renderTemplate(t.key, { siteName: "النور" }).replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
+      expect(h, t.key).not.toMatch(/Free HTML Templates|>Unsplash<|Photos:/);
+    }
+  });
+});
