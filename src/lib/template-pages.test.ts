@@ -28,7 +28,7 @@ describe("extra pages", () => {
   });
   it("every business gets presets", () => {
     expect(presetsFor("restaurant").length).toBeGreaterThan(3);
-    expect(presetsFor("unknown").length).toBe(3);
+    expect(presetsFor("unknown").map((p) => p.title)).toEqual(["About us", "Contact", "Gallery", "FAQ"]);
   });
 });
 
@@ -75,5 +75,23 @@ describe("element moves", () => {
     expect(r.props.moves).toEqual({ t1: { x: 0, y: -20 } });
     expect(applyTplOps(r.props, [{ op: "move_reset" } as TplOp], n.texts.length, n.images.length).props.moves).toBeUndefined();
     expect(templatePrompt(n.texts, r.props)).toContain('"op":"move"');
+  });
+});
+
+describe("gallery and form", () => {
+  it("groups consecutive images into a gallery and keeps a lone image plain", async () => {
+    const { bodyHtml } = await import("./template-pages");
+    expect(bodyHtml("![a](https://i.com/a.png)\n![b](https://i.com/b.png)")).toContain('class="gal"');
+    expect(bodyHtml("![a](https://i.com/a.png)")).not.toContain("gal");
+    expect(bodyHtml("![a](https://i.com/a.png)\ntext\n![b](https://i.com/b.png)")).not.toContain("gal");
+  });
+  it("@form renders an escaped contact form with a honeypot", async () => {
+    const { bodyHtml } = await import("./template-pages");
+    const h = bodyHtml('@form الاسم, رقم التليفون, الرسالة | ابعت');
+    expect(h).toContain("formspree.io");
+    expect(h).toContain('type="tel"');
+    expect(h).toContain("<textarea");
+    expect(h).toContain('name="website"');
+    expect(bodyHtml("@form <b>x</b> | <i>y</i>")).not.toContain("<b>");
   });
 });

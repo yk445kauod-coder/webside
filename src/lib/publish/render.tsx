@@ -129,7 +129,7 @@ export function renderSite(
         files.push({ path: `sites/${slug}/${dirPath}menu/index.html`, content: mp });
       }
       for (const x of extras) {
-        const doc = renderExtraPage({ ...tpl.props, pages: extras }, x, siteName, `/${slug}/`);
+        const doc = wireForms(renderExtraPage({ ...tpl.props, pages: extras }, x, siteName, `/${slug}/`), `${origin}/api/forms/${slug}`);
         total += Buffer.byteLength(doc);
         files.push({ path: `sites/${slug}/${x.path}/index.html`, content: doc });
       }
