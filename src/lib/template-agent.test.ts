@@ -94,3 +94,33 @@ describe("harness tolerance", () => {
     expect(r.rejected[1]).toMatch(/unknown op/);
   });
 });
+
+describe("full-builder ops", () => {
+  const base = { id: "t", templateKey: "cafe", texts: {}, images: {}, dir: "ltr" as const };
+  it("adds, edits and removes blocks", async () => {
+    const { applyTplOps } = await import("./template-agent");
+    let r = applyTplOps(base, [{ op: "block_add", body: "## Offers\n- Two for one" }], 10, 4);
+    expect(r.props.blocks).toEqual(["## Offers\n- Two for one"]);
+    r = applyTplOps(r.props, [{ op: "block_set", n: 0, body: "## New" }], 10, 4);
+    expect(r.props.blocks).toEqual(["## New"]);
+    r = applyTplOps(r.props, [{ op: "block_remove", n: 0 }], 10, 4);
+    expect(r.props.blocks).toBeUndefined();
+  });
+  it("changes a real link and rejects javascript:", async () => {
+    const { applyTplOps } = await import("./template-agent");
+    const { listLinks, renderTemplate } = await import("./template-site");
+    const l = listLinks("cafe")[0];
+    expect(l).toBeTruthy();
+    const ok = applyTplOps(base, [{ op: "link", from: l, to: "tel:+201000000000" }], 10, 4);
+    expect(ok.applied).toBe(1);
+    expect(renderTemplate("cafe", ok.props)).toContain('href="tel:+201000000000"');
+    expect(applyTplOps(base, [{ op: "link", from: l, to: "javascript:alert(1)" }], 10, 4).applied).toBe(0);
+    expect(applyTplOps(base, [{ op: "link", from: "https://evil.example", to: "tel:1" }], 10, 4).applied).toBe(0);
+  });
+  it("renders blocks before the footer", async () => {
+    const { renderTemplate } = await import("./template-site");
+    const html = renderTemplate("cafe", { blocks: ["## Hello block"] });
+    expect(html.indexOf("Hello block")).toBeGreaterThan(0);
+    expect(html.indexOf("Hello block")).toBeLessThan(html.toLowerCase().indexOf("<footer"));
+  });
+});

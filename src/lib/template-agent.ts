@@ -4,7 +4,7 @@ import { changeSection, listSections, normalizeTheme, sampleMenuSection, themeVa
 import { ICON_IDS, resolveIcon } from "./icon-library";
 import { moveKeyOk, normalizeMoves } from "./template-moves";
 import { normalizePages } from "./template-pages";
-import { prepareTemplate } from "./template-site";
+import { listLinks, listSlots, MAX_BLOCKS, normalizeBlocks, normalizeLinks, prepareTemplate } from "./template-site";
 import { TEMPLATE_HTML } from "./template-html";
 import type { TemplateProps } from "./template-site";
 
@@ -21,9 +21,13 @@ export type TplOp =
   | { op: "page_add"; title: string; body?: string; path?: string }
   | { op: "page_set"; path: string; title?: string; body?: string }
   | { op: "page_remove"; path: string }
-  | { op: "section"; i: number; action: "hide" | "show" | "up" | "down" };
+  | { op: "section"; i: number; action: "hide" | "show" | "up" | "down" }
+  | { op: "link"; from: string; to: string }
+  | { op: "block_add"; body: string }
+  | { op: "block_set"; n: number; body: string }
+  | { op: "block_remove"; n: number };
 
-const MAX_SNIPPETS = 260;
+const MAX_SNIPPETS = 450;
 
 /** Prompt for the template agent: what it can do, the current text slots, fonts and menu. */
 const sectionsOf = (key: string) => listSections(prepareTemplate(TEMPLATE_HTML[key] ?? ""));
@@ -32,11 +36,14 @@ const sectionsOf = (key: string) => listSections(prepareTemplate(TEMPLATE_HTML[k
 export function templatePrompt(texts: string[], p: TemplateProps): string {
   const slots = texts
     .slice(0, MAX_SNIPPETS)
-    .map((t, i) => `${i}|${(p.texts[i] ?? t).replace(/\s+/g, " ").slice(0, 80)}`)
+    .map((t, i) => `${i}|${(p.texts[i] ?? t).replace(/\s+/g, " ").slice(0, 110)}`)
     .join("\n");
   const hidden = new Set(p.sections?.hidden ?? []);
   const secs = sectionsOf(p.templateKey).map((s) => `${s.i}|${hidden.has(s.i) ? "[HIDDEN] " : ""}${s.label}`).join("\n");
   const cols = themeVars(p.templateKey).map((v) => `${v.name}=${p.theme?.[v.name] ?? v.value}`).join(", ");
+  const imgs = listSlots(p.templateKey).images.slice(0, 40).map((u, i) => `${i}|${(p.images[i] ?? u).replace(/^https?:\/\/(www\.)?/, "").slice(0, 70)}`).join("\n");
+  const links = listLinks(p.templateKey).map((h) => `${h}${p.links?.[h] ? " -> " + p.links[h] : ""}`).join("\n");
+  const blocks = (p.blocks ?? []).map((b, n) => `${n}|${b.replace(/\s+/g, " ").slice(0, 60)}`).join("\n");
   return `You are the site manager of a ready-made website and you act for its owner. Be decisive: do what was asked with ops, never ask permission, never refuse a reasonable design/content change.
 Reply ONLY with JSON: {"reply":"one or two short sentences in the owner's language saying what you changed","ops":[...]}.
 Allowed ops:
@@ -49,14 +56,20 @@ Allowed ops:
 {"op":"page_set","path":"<existing path>","title":"…","body":"…"}  edit an existing page (send the whole new body)
 {"op":"page_remove","path":"<existing path>"}
 {"op":"font","heading":"<font>","body":"<font>"}  fonts from: ${FONTS.map((f) => f.name).join(", ")}
-{"op":"css","css":"<css rules>"}  extra CSS for anything else (spacing, sizes, radius, shadows). Replaces the previous custom CSS, so repeat the rules you want to keep. No @import, no scripts.
+{"op":"css","css":"<css rules>"}  extra CSS for anything else: shapes, radius (e.g. "button,.btn{border-radius:999px}"), shadows, spacing, sizes, borders, gradients, backgrounds, animations. Target sections with the tag#id.class shown in the Sections list. Replaces the previous custom CSS, so repeat the rules you want to keep. No @import, no scripts.
 {"op":"image","i":<slot>,"url":"https://…"}  (or "icon:<id>" for a free open-source illustration/icon; ids: ${ICON_IDS.join(" ")})
+{"op":"link","from":"<link exactly as listed under Links>","to":"tel:+20… | https://wa.me/20… | mailto:… | https://…"}  change where a template button/link goes (call, WhatsApp, booking, email)
+{"op":"block_add","body":"…"}  add a brand-new content block (section) before the footer, max ${MAX_BLOCKS}, written in the same page-body format as pages (headings, lists, images, buttons, "? Q | A" FAQ, "@form Name, Phone, Message | Send" contact form). Use it to add anything the template lacks: offers, FAQ, gallery, contact form, team, pricing list, testimonials the owner gives you.
+{"op":"block_set","n":<block>,"body":"…"} / {"op":"block_remove","n":<block>}  edit or delete an added block
 {"op":"menu_add","category":"…","name":"…","price":"…","desc":"…"}  adds a menu item (max 40 per reply)
 {"op":"menu_remove","name":"…"}
 Rules: only use slot/section numbers listed below; keep the owner's language; never break the page. The site has its own menu section (items: ${menuCount(p.menu)}); when the owner has menu items and the template also shows a sample menu/products section, hide the template's sample one so the menu is not shown twice.
 Current fonts: ${p.fonts?.heading ?? "template default"} / ${p.fonts?.body ?? "template default"}. Current custom CSS: ${(p.css ?? "").slice(0, 400) || "none"}.
 Extra pages (path|title|start of body):\n${(p.pages ?? []).map((x) => `${x.path}|${x.title}|${x.body.replace(/\s+/g, " ").slice(0, 60)}`).join("\n") || "none yet"}
-Sections (number|name):
+Images (number|current source; replace with the owner's URL or an icon id):\n${imgs || "none"}
+Links (change with the link op):\n${links || "none"}
+Added blocks (number|start):\n${blocks || "none"}
+Sections (number|tag#id.class: heading):
 ${secs}
 Text slots (number|current text):
 ${slots}`;
@@ -107,6 +120,13 @@ function whyRejected(o: TplOp, slotCount: number, imageCount: number, p: Templat
       return `no menu item named ${String(x.name)}`;
     case "menu_add":
       return "menu item needs a name";
+    case "link":
+      return "link: 'from' must be one of the listed links and 'to' a safe tel:/mailto:/https: target";
+    case "block_add":
+      return `block was not added (limit of ${MAX_BLOCKS}, or empty body)`;
+    case "block_set":
+    case "block_remove":
+      return `no block number ${String(x.n)}`;
     case "move_reset":
       return null;
     default:
@@ -185,6 +205,18 @@ export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, i
       if (next) { cur = { ...cur, pages: next }; applied++; }
     } else if (o.op === "page_remove" && typeof o.path === "string" && cur.pages?.some((x) => x.path === o.path)) {
       cur = { ...cur, pages: normalizePages(cur.pages.filter((x) => x.path !== o.path)) };
+      applied++;
+    } else if (o.op === "link" && typeof o.from === "string" && typeof o.to === "string" && listLinks(cur.templateKey).includes(o.from)) {
+      const next = normalizeLinks({ ...(cur.links ?? {}), [o.from]: o.to });
+      if (next && next[o.from]) { cur = { ...cur, links: next }; applied++; }
+    } else if (o.op === "block_add" && typeof o.body === "string" && o.body.trim() && (cur.blocks?.length ?? 0) < MAX_BLOCKS) {
+      cur = { ...cur, blocks: normalizeBlocks([...(cur.blocks ?? []), o.body]) };
+      applied++;
+    } else if (o.op === "block_set" && Number.isInteger(o.n) && cur.blocks?.[o.n] !== undefined && typeof o.body === "string" && o.body.trim()) {
+      cur = { ...cur, blocks: normalizeBlocks(cur.blocks.map((b, n) => (n === o.n ? (o.body as string) : b))) };
+      applied++;
+    } else if (o.op === "block_remove" && Number.isInteger(o.n) && cur.blocks?.[o.n] !== undefined) {
+      cur = { ...cur, blocks: normalizeBlocks(cur.blocks.filter((_, n) => n !== o.n)) };
       applied++;
     } else if (o.op === "menu_remove" && cur.menu && typeof o.name === "string") {
       const nm = o.name.trim();

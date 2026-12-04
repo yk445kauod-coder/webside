@@ -57,3 +57,13 @@ describe("example prose", () => {
     expect(exampleLeft(slots, { 1: "خبزنا طازج" })).toEqual([]);
   });
 });
+
+describe("brand split across elements", () => {
+  it("replaces every piece of the example name", async () => {
+    const { renderTemplate } = await import("./template-site");
+    for (const [k, w] of [["autorepair", "Torque"], ["travel", "Far"], ["restaurant", "Osteria"], ["hotel", "PALMERA"]] as const) {
+      const html = renderTemplate(k, { siteName: "النور", dir: "rtl" }).replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
+      expect(html.toLowerCase(), k).not.toContain(w.toLowerCase());
+    }
+  });
+});

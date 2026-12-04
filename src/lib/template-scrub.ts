@@ -62,10 +62,27 @@ export const FAKE_REVIEWS: Record<string, string> = { shop: "#reviews", agency: 
 export function scrubTexts(slots: string[], overrides: Record<string, string> | undefined, brand: string, siteName: string, rtl = true): Record<string, string> {
   const out: Record<string, string> = { ...(overrides ?? {}) };
   const nm = siteName.trim();
+  const rx = brand ? new RegExp(brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi") : null;
+  // A brand set in several elements ("Torque" + "Street", "Far" + "&" + "Wide"): the first piece becomes the name, the rest are blanked.
+  const norm = (x: string) => x.replace(/&amp;/g, "&").trim().toLowerCase();
+  const parts = brand ? brand.replace(/&amp;/g, "&").split(/\s+/).map((x) => x.toLowerCase()) : [];
+  const split = new Set<number>();
+  if (nm && parts.length > 1) {
+    for (let i = 0; i < slots.length; i++) {
+      let k = 0;
+      while (k < parts.length && i + k < slots.length && norm(slots[i + k]) === parts[k]) k++;
+      if (k >= 2) {
+        out[String(i)] ??= nm;
+        split.add(i);
+        for (let j = 1; j < k; j++) { out[String(i + j)] ??= ""; split.add(i + j); }
+        i += k - 1;
+      }
+    }
+  }
   slots.forEach((t, i) => {
-    if (out[String(i)] !== undefined) return;
+    if (out[String(i)] !== undefined || split.has(i)) return;
     let v = t;
-    if (brand && nm) v = v.split(brand).join(nm);
+    if (rx && nm) v = v.replace(rx, () => nm);
     if (/^\d[\d.,]*$/.test(t.trim()) && /^[$€£]$/.test((slots[i - 1] ?? "").trim())) v = "—"; // symbol and amount sit in separate elements
     v = v.replace(EMAIL, "—").replace(PHONE, "—").replace(MONEY, "—");
     // Example paragraphs and sentences describe someone else's business: until the owner (or the AI) writes their own, show a prompt, never the example.

@@ -76,9 +76,10 @@ export function listSections(html: string): SectionInfo[] {
   return segs.map((g, i) => {
     const h = html.slice(g.start, g.end);
     const id = /\bid="([^"]{1,30})"/i.exec(h.slice(0, 300))?.[1];
+    const cls = /\bclass="([^"]{1,40})"/i.exec(h.slice(0, 200))?.[1]?.trim().split(/\s+/)[0];
     const head = /<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/i.exec(h);
     const t = textOf(head ? head[1] : h).slice(0, 40);
-    return { i, group: g.group, label: `${g.tag}${id ? "#" + id : ""}: ${t}` };
+    return { i, group: g.group, label: `${g.tag}${id ? "#" + id : ""}${cls ? "." + cls : ""}: ${t}` };
   });
 }
 
@@ -173,6 +174,6 @@ const SAMPLE_MENU_ID: Record<string, string> = { restaurant: "menu-sec", cafe: "
 export function sampleMenuSection(key: string, info: SectionInfo[]): number | null {
   const id = SAMPLE_MENU_ID[key];
   if (!id) return null;
-  const hit = info.find((x) => new RegExp(`^[a-z]+#${id}:`).test(x.label));
+  const hit = info.find((x) => new RegExp(`^[a-z]+#${id}(\\.\\S+)?:`).test(x.label));
   return hit ? hit.i : null;
 }
