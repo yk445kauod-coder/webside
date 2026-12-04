@@ -1,6 +1,7 @@
 import { askAgent } from "@/lib/ai-agent";
 import { listSlots } from "@/lib/template-site";
 import { isExampleProse } from "@/lib/template-scrub";
+import { menuCount, normalizeMenu, type TemplateMenu } from "@/lib/template-extras";
 
 export interface FillInput {
   templateKey: string;
@@ -68,4 +69,38 @@ export async function fillTemplate(i: FillInput, onProgress?: (done: number, tot
     for (let k = 0; k < left.length; k += 10) await run(left.slice(k, k + 10));
   }
   return out;
+}
+
+/** Templates whose example content includes a food menu the AI should replace with the business's own. */
+export const MENU_FILL_KEYS = ["restaurant", "cafe", "bakery"];
+
+/**
+ * Builds a starter menu from what the owner said they sell. Prices are left empty on purpose (the AI must not invent them);
+ * the owner fills them in the menu tab. Returns undefined when the AI gave nothing usable.
+ */
+export async function fillMenu(i: Pick<FillInput, "templateKey" | "name" | "about" | "lang">): Promise<TemplateMenu | undefined> {
+  if (!MENU_FILL_KEYS.includes(i.templateKey) || !(i.about ?? "").trim()) return undefined;
+  const language = i.lang === "ar" ? "Arabic" : "English";
+  try {
+    const raw = await askAgent([
+      {
+        role: "user",
+        content:
+          `Business: ${i.name}\nWhat they serve: ${i.about}\n\nWrite a starter menu for this business in ${language}, using ONLY the kinds of dishes and drinks they described (add the obvious companions of those dishes, nothing foreign to their cuisine). ` +
+          `3 to 5 categories, 3 to 6 items each, each item with a short name and a one-line description. Do NOT include prices. ` +
+          `Reply with ONLY JSON: {"title":"<menu title>","categories":[{"name":"…","items":[{"name":"…","desc":"…"}]}]}`,
+      },
+    ]);
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) return undefined;
+    const j = JSON.parse(m[0]) as { title?: string; categories?: { name?: string; items?: { name?: string; desc?: string }[] }[] };
+    const menu = normalizeMenu({
+      title: j.title ?? "",
+      currency: i.lang === "ar" ? "ج.م" : "EGP",
+      categories: (j.categories ?? []).map((c) => ({ name: c.name ?? "", items: (c.items ?? []).map((x) => ({ name: x.name ?? "", desc: x.desc ?? "", price: "" })) })),
+    });
+    return menuCount(menu) >= 3 ? menu : undefined;
+  } catch {
+    return undefined;
+  }
 }

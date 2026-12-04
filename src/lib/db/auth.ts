@@ -82,7 +82,9 @@ export const auth = {
     const jar = await cookies();
     const token = jar.get(SESSION_COOKIE)?.value;
     if (token) await (await getDb()).run("DELETE FROM sessions WHERE id = ?", [await sha256(token)]);
-    jar.set(SESSION_COOKIE, "", { path: "/", maxAge: 0, domain: process.env.NEXT_PUBLIC_COOKIE_HOST || undefined });
+    const domain = process.env.NEXT_PUBLIC_COOKIE_HOST || undefined;
+    jar.set(SESSION_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0), domain });
+    if (domain) jar.set(SESSION_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0) });
     return { error: null };
   },
 };

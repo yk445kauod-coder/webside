@@ -17,10 +17,13 @@ const signUpSchema = z.object({
   displayName: z.string().trim().min(1).max(60).optional(),
 });
 
+
 const signInSchema = z.object({
   email: z.email("Enter a valid email address."),
   password: z.string().min(1, "Enter your password.").max(128),
 });
+
+const BUSY = "The service is busy right now. Please try again in a moment.";
 
 export type AuthState = {
   error?: string;
@@ -42,13 +45,19 @@ export async function signUp(
     displayName: formData.get("displayName") || undefined,
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
+  if (formData.get("consent") !== "on") return { error: "Please accept the Terms and Privacy Policy to create an account." };
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: { data: { display_name: parsed.data.displayName } },
-  });
+  let data, error;
+  try {
+    const supabase = await createClient();
+    ({ data, error } = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: { data: { display_name: parsed.data.displayName } },
+    }));
+  } catch {
+    return { error: BUSY };
+  }
   if (error) return { error: error.message };
 
   // With email confirmation enabled there is no session yet. Redirecting to
@@ -73,8 +82,13 @@ export async function signIn(
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  let error;
+  try {
+    const supabase = await createClient();
+    ({ error } = await supabase.auth.signInWithPassword(parsed.data));
+  } catch {
+    return { error: BUSY };
+  }
   if (error) {
     // Don't echo provider internals; keep the message about the credentials.
     return {

@@ -11,6 +11,8 @@ import { getTemplate, blankPages } from "@/lib/templates";
 import { slugify } from "@/lib/utils";
 import { getStaticTemplate } from "@/puck/templates";
 import { isTemplateKey, makeTemplateBlock } from "@/lib/template-site";
+import { normalizeMenu } from "@/lib/template-extras";
+import { listSections, sampleMenuSection } from "@/lib/template-sections";
 
 const createSiteSchema = z.object({
   name: z.string().trim().min(1, "Give your site a name.").max(80),
@@ -185,6 +187,14 @@ export async function createSiteFromTemplate(
   });
 }
 
+/** A real menu replaces the template's own sample menu, which is hidden. */
+function menuExtra(key: string, raw: unknown) {
+  const menu = normalizeMenu(raw);
+  if (!menu) return {};
+  const sample = sampleMenuSection(key, listSections(key));
+  return { menu, ...(sample !== null ? { sections: { hidden: [sample], order: [] } } : {}) };
+}
+
 const templateSiteSchema = z.object({
   templateKey: z.string().refine(isTemplateKey, "That template does not exist."),
   name: z.string().trim().min(1, "Give your site a name.").max(80),
@@ -194,6 +204,7 @@ const templateSiteSchema = z.object({
     .refine((o) => Object.keys(o).length <= 1500, "Too many edits."),
   images: z.record(z.string().regex(/^\d{1,4}$/), z.string().max(2048)).default({}),
   dir: z.enum(["ltr", "rtl"]).default("ltr"),
+  menu: z.unknown().optional(),
 });
 
 /** Creates a site whose home page is a whole ready-made template, with the customer's own words already in it. */
@@ -203,7 +214,7 @@ export async function createTemplateSite(input: z.input<typeof templateSiteSchem
   const user = await getSessionUser();
   if (!user) return { error: "You need to sign in." };
   const d = parsed.data;
-  const checked = parseBlocks([makeTemplateBlock(d.templateKey, d.texts, d.images, d.dir)]);
+  const checked = parseBlocks([makeTemplateBlock(d.templateKey, d.texts, d.images, d.dir, menuExtra(d.templateKey, d.menu))]);
   if (!checked.ok) return { error: checked.error };
   return persistSite({
     ownerId: user.id,
