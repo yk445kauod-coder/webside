@@ -11,10 +11,12 @@ const TYPES = [
   { id: "restaurant", label: "مطعم / كافيه", tpl: ["restaurant", "cafe", "bakery"] },
   { id: "shop", label: "متجر", tpl: ["shop", "jewellery"] },
   { id: "salon", label: "صالون / عناية", tpl: ["salon"] },
-  { id: "clinic", label: "عيادة / طب", tpl: ["clinic"] },
+  { id: "clinic", label: "عيادة / طب", tpl: ["clinic", "dental"] },
   { id: "gym", label: "جيم / رياضة", tpl: ["gym"] },
-  { id: "business", label: "شركة / خدمات", tpl: ["agency", "clinic", "portfolio"] },
-  { id: "portfolio", label: "معرض أعمال / شخصي", tpl: ["portfolio", "agency"] },
+  { id: "realestate", label: "عقارات / سياحة / فنادق", tpl: ["realestate", "hotel", "travel"] },
+  { id: "wedding", label: "أفراح / مناسبات", tpl: ["wedding"] },
+  { id: "business", label: "شركة / خدمات", tpl: ["agency", "law", "cleaning", "autorepair", "school"] },
+  { id: "portfolio", label: "معرض أعمال / شخصي", tpl: ["portfolio", "photographer", "agency"] },
 ] as const;
 
 type StepId = "type" | "template" | "name" | "story" | "phone" | "address" | "lang";

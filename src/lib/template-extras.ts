@@ -74,6 +74,16 @@ export const FONT_VARS: Record<string, [string, string]> = {
   gym: ["--h", "--b"],
   salon: ["--h", "--b"],
   shop: ["--serif", "--sans"],
+  dental: ["--h", "--b"],
+  law: ["--h", "--b"],
+  realestate: ["--h", "--b"],
+  hotel: ["--h", "--b"],
+  school: ["--h", "--b"],
+  wedding: ["--s", "--b"],
+  autorepair: ["--h", "--b"],
+  cleaning: ["--h", "--b"],
+  photographer: ["--s", "--b"],
+  travel: ["--h", "--b"],
 };
 
 export function styleTags(fonts: TemplateFonts, css: string, key?: string): string {
