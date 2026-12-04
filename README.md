@@ -165,3 +165,7 @@ blocks in the editor, and `prefers-reduced-motion` support.
 - [`docs/REVIEW.md`](docs/REVIEW.md) – what was reviewed and changed, with a before/after
   evaluation and the remaining roadmap.
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) – brand, colour, type, motion, accessibility.
+
+---
+
+Built by [Egytronic](https://egytronic.pages.dev/) — Youssef Khamis Ibrahim
