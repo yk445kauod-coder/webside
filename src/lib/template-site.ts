@@ -1,8 +1,8 @@
 import { TEMPLATE_HTML } from "./template-html";
-import { safeImageSrc } from "./safe-url";
+import { safeHref, safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
 import { movesStyle, normalizeMoves, type MoveMap } from "./template-moves";
-import { normalizePages, pageDoc, pagesNavHtml, type ExtraPage } from "./template-pages";
+import { bodyHtml, normalizePages, pageDoc, pagesNavHtml, type ExtraPage } from "./template-pages";
 import { exampleBrand, FAKE_REVIEWS, scrubMeta, scrubTexts } from "./template-scrub";
 import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
 
@@ -57,7 +57,42 @@ export interface TemplateProps {
   pages?: ExtraPage[];
   /** Elements the owner moved away from the template's own position. */
   moves?: MoveMap;
+  /** Link targets changed by the owner/AI: original href -> new href (phone, WhatsApp, booking...). */
+  links?: Record<string, string>;
+  /** Extra content blocks the owner/AI added to the page (page-body syntax), shown before the footer. */
+  blocks?: string[];
 }
+
+export const MAX_BLOCKS = 8;
+
+export function normalizeLinks(v: unknown): Record<string, string> | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const o: Record<string, string> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 60)) {
+    if (typeof x !== "string" || !k || k.length > 300) continue;
+    const h = safeHref(x.trim());
+    if (h && h !== "#") o[k] = h;
+  }
+  return Object.keys(o).length ? o : undefined;
+}
+
+export function normalizeBlocks(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const b = v.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.slice(0, 4000)).slice(0, MAX_BLOCKS);
+  return b.length ? b : undefined;
+}
+
+/** The template's own link targets (tel:, mailto:, WhatsApp, external), in first-seen order. */
+export function listLinks(key: string): string[] {
+  const out: string[] = [];
+  for (const m of prepareTemplate(TEMPLATE_HTML[key] ?? "").matchAll(/<a\b[^>]*?\bhref="([^"#][^"]*)"/gi)) {
+    const h = m[1].replace(/&amp;/g, "&");
+    if (/^(tel:|mailto:|https?:|sms:)/i.test(h) && !out.includes(h)) out.push(h);
+  }
+  return out.slice(0, 40);
+}
+
+const BLOCK_CSS = `<style id="ws-blk-css">.ws-blk{padding:56px 20px}.ws-blk-in{max-width:820px;margin:0 auto;line-height:1.7}.ws-blk-in h2{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:0 0 14px}.ws-blk-in h3{font-size:clamp(20px,3.5vw,28px);margin:24px 0 8px}.ws-blk-in p{margin:0 0 14px}.ws-blk-in ul{padding-inline-start:22px;margin:0 0 14px}.ws-blk-in img{max-width:100%;height:auto;border-radius:14px;display:block;margin:12px 0}.ws-blk-in hr{border:0;border-top:1px solid currentColor;opacity:.2;margin:22px 0}.ws-blk-in details{border-bottom:1px solid #8884;padding:12px 0}.ws-blk-in summary{cursor:pointer;font-weight:700;min-height:28px}.ws-blk-in .gal{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.ws-blk-in .gal img{margin:0;aspect-ratio:1;object-fit:cover;width:100%}.ws-blk-in .frm{display:grid;gap:10px;max-width:520px}.ws-blk-in .frm input,.ws-blk-in .frm textarea{font:inherit;padding:12px 14px;border:1px solid #8886;border-radius:12px;background:#fff;color:#111;min-height:44px}.ws-blk-in .frm textarea{min-height:110px}.ws-blk-in a.btn,.ws-blk-in .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:4px 6px 4px 0}</style>`;
 
 // Tokens: comments, whole <script>/<style> elements, tags, and text. Text and image URLs are the
 // "slots" a customer can change; everything else (markup, CSS, scripts, fonts) stays byte-for-byte.
@@ -179,7 +214,7 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
  */
 export function renderTemplate(
   key: string,
-  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; orderUrl?: string; pages?: ExtraPage[]; pagesBase?: string; moves?: MoveMap } = {},
+  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; orderUrl?: string; pages?: ExtraPage[]; pagesBase?: string; moves?: MoveMap; links?: Record<string, string>; blocks?: string[] } = {},
   edit = false,
 ): string {
   const src = TEMPLATE_HTML[key];
@@ -196,11 +231,18 @@ export function renderTemplate(
     const brand = exampleBrand(src);
     if (brand) out = out.split(brand).join(escAttr(p.siteName.trim().slice(0, 80))).split(brand.replace(/&/g, "&amp;")).join(escAttr(p.siteName.trim().slice(0, 80)));
   }
+  const lk = normalizeLinks(p.links);
+  if (lk) for (const [from, to] of Object.entries(lk)) out = out.split(`href="${from}"`).join(`href="${escAttr(to)}"`).split(`href="${from.replace(/&/g, "&amp;")}"`).join(`href="${escAttr(to)}"`);
   out = applySections(out, p.sections);
   if (p.dir === "rtl") out = out.replace(/<html\b[^>]*>/i, '<html lang="ar" dir="rtl">');
   const hideRev = p.siteName && FAKE_REVIEWS[key] ? `<style id="ws-norev">${FAKE_REVIEWS[key]}{display:none!important}</style>` : "";
   const head = hideRev + BASE_CSS + themeStyle(normalizeTheme(p.theme, key)) + styleTags(normalizeFonts(p.fonts), sanitizeCss(p.css), key) + movesStyle(normalizeMoves(p.moves));
   if (head) out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, () => head + "</head>") : head + out;
+  const blocks = normalizeBlocks(p.blocks);
+  if (blocks) {
+    const html = BLOCK_CSS + blocks.map((b, n) => `<section class="ws-blk" id="ws-blk-${n + 1}"><div class="ws-blk-in">${bodyHtml(b)}</div></section>`).join("");
+    out = /<footer\b/i.test(out) ? out.replace(/<footer\b/i, (m) => html + m) : /<\/body>/i.test(out) ? out.replace(/<\/body>/i, () => html + "</body>") : out + html;
+  }
   const menu = normalizeMenu(p.menu);
   if (menu) {
     const d = p.dir === "rtl" ? "rtl" : "ltr";
@@ -253,6 +295,8 @@ export function getTemplateBlock(blocks: unknown): { props: TemplateProps } | nu
         theme: normalizeTheme(p.theme, p.templateKey),
         pages: normalizePages(p.pages),
         moves: normalizeMoves(p.moves),
+        links: normalizeLinks(p.links),
+        blocks: normalizeBlocks(p.blocks),
       },
     };
   }
@@ -264,7 +308,7 @@ export function makeTemplateBlock(
   texts: Record<string, string>,
   images: Record<string, string>,
   dir: "ltr" | "rtl",
-  extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; pages?: ExtraPage[]; moves?: MoveMap } = {},
+  extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; pages?: ExtraPage[]; moves?: MoveMap; links?: Record<string, string>; blocks?: string[] } = {},
 ) {
   return { type: TEMPLATE_SITE, props: { id: `tpl-${Math.random().toString(36).slice(2, 9)}`, templateKey, texts, images, dir, ...extra } };
 }
