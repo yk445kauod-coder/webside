@@ -50,7 +50,7 @@ export const dynamic = "force-dynamic";
 export default async function LandingPage() {
   const pricing = await loadPricing();
   const PRICING = SITE_PLANS.map((plan) => ({ plan, ...pricing.plans[plan] }));
-  const minMonthly = Math.min(...PRICING.map((p) => p.monthly));
+  const minMonthly = Math.min(...PRICING.map((p) => p.hosting));
   const fmt = (n: number) => n.toLocaleString("en-US");
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -214,10 +214,10 @@ export default async function LandingPage() {
                     <span className={"text-sm " + (p.featured ? "text-white/70" : "text-muted")}>EGP setup</span>
                   </p>
                   <p className={"mt-1 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>
-                    then {p.monthly} EGP / month
+                    then {p.hosting} EGP / month
                   </p>
                   <p className={"mt-1 text-sm font-medium " + (p.featured ? "text-[#FF9B7F]" : "text-[#C8472C]")}>
-                    That is about {Math.round((p.monthly / 30) * 10) / 10} EGP a day
+                    That is about {Math.round((p.hosting / 30) * 10) / 10} EGP a day
                   </p>
                   {pricing.annualFreeMonths > 0 ? (
                     <p className={"mt-1 text-xs " + (p.featured ? "text-white/60" : "text-muted")}>
