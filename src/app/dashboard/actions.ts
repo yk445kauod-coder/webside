@@ -12,6 +12,8 @@ import { slugify } from "@/lib/utils";
 import { getStaticTemplate } from "@/puck/templates";
 import { isTemplateKey, makeTemplateBlock } from "@/lib/template-site";
 import { normalizeMenu } from "@/lib/template-extras";
+import { loadPricing } from "@/lib/platform";
+import { isSitePlan } from "@/lib/limits";
 import { listSections, sampleMenuSection } from "@/lib/template-sections";
 
 const createSiteSchema = z.object({
@@ -63,6 +65,12 @@ async function persistSite(args: {
   pages: PageDraft[];
 }): Promise<CreateSiteState> {
   const supabase = await createClient();
+  // Plan cap: the owner's best plan decides how many sites they may hold (5 / 10 / 20 by default).
+  const owned = await supabase.from("sites").select("plan").eq("owner_id", args.ownerId);
+  const rows = (owned.data ?? []) as { plan: string }[];
+  const pr = await loadPricing();
+  const cap = Math.max(pr.plans.menu.sites, ...rows.filter((r) => isSitePlan(r.plan)).map((r) => pr.plans[r.plan as "menu"].sites));
+  if (rows.length >= cap) return { error: `وصلت للحد الأقصى لباقتك (${cap} مواقع). رقّي الباقة لإضافة المزيد.` };
   let site: { id: string; slug: string } | null = null;
   let siteError: { code?: string; message: string } | null = null;
   for (let i = 0; i < 6 && !site; i++) {

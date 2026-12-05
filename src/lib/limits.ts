@@ -15,11 +15,17 @@ export const PLAN_LIMITS: Record<
   dynamic: { label: "Dynamic Catalog", pages: 5, blocksPerPage: 120, menuItemsPerPage: 800 },
 };
 
-/** Prices in EGP: one-time setup, then a monthly hosting fee. Mirrors plan_setup_price_egp() / plan_monthly_price_egp() in migration 00009. */
-export const PLAN_PRICING_EGP: Record<SitePlan, { setup: number; monthly: number; from?: boolean }> = {
-  menu: { setup: 499, monthly: 49 },
-  business: { setup: 999, monthly: 79 },
-  dynamic: { setup: 1999, monthly: 149, from: true },
+/** How many sites one plan may hold. The plan price covers use, building and publishing, not the count. */
+export const PLAN_SITE_CAP: Record<SitePlan, number> = { menu: 5, business: 10, dynamic: 20 };
+
+/**
+ * Prices in EGP. `setup` is paid once and unlocks building and export.
+ * `hosting` is charged only for publishing: every month a site stays live, and once for each republish after an edit.
+ */
+export const PLAN_PRICING_EGP: Record<SitePlan, { setup: number; hosting: number; from?: boolean }> = {
+  menu: { setup: 699, hosting: 50 },
+  business: { setup: 1999, hosting: 100 },
+  dynamic: { setup: 3999, hosting: 150, from: true },
 };
 export const EDIT_FEE_EGP = 50;
 export const ADDON_PRICES_EGP = { domain: 250, migration: 600 } as const;

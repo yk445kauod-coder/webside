@@ -1,3 +1,4 @@
+import { hostingPercent } from "@/lib/pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -24,7 +25,7 @@ export default async function PricingPage() {
                 <span className="ws-display text-4xl">{c.setup.toLocaleString("en-US")}</span>
                 <span className="text-sm opacity-70">EGP setup</span>
               </p>
-              <p className="mt-1 text-sm opacity-70">then {c.monthly} EGP / month</p>
+              <p className="mt-1 text-sm opacity-70">Paid once. Hosting only if you publish: {hostingPercent(c)}% of the plan a month (exact amount shown at payment). Up to {c.sites} sites.</p>
               <ul className="mt-6 flex flex-1 flex-col gap-2.5 text-sm">
                 {[`Up to ${c.pages} pages`, `Up to ${c.menuItemsPerPage} menu items per page`, ...c.features].map((f) => (
                   <li key={f} className="flex gap-2">

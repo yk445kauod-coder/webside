@@ -20,7 +20,7 @@ export interface SubRow {
   created_at: string;
 }
 
-export const monthlyPrice = (plan: SitePlan) => PLAN_PRICING_EGP[plan].monthly;
+export const monthlyPrice = (plan: SitePlan) => PLAN_PRICING_EGP[plan].hosting;
 
 export function addDays(iso: string, days: number): string {
   return new Date(new Date(iso).getTime() + days * 86400000).toISOString();

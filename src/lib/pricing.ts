@@ -1,10 +1,11 @@
 // Prices, plan limits and fees. The defaults below are only the starting point: the platform owner
 // edits them from SUDO (settings key "pricing") and every page reads the stored values.
-import { PLAN_LIMITS, PLAN_PRICING_EGP, EDIT_FEE_EGP, ADDON_PRICES_EGP, SITE_PLANS, type SitePlan } from "@/lib/limits";
+import { PLAN_LIMITS, PLAN_SITE_CAP, PLAN_PRICING_EGP, EDIT_FEE_EGP, ADDON_PRICES_EGP, SITE_PLANS, type SitePlan } from "@/lib/limits";
 
 export interface PlanCfg {
   setup: number;
-  monthly: number;
+  hosting: number;
+  sites: number;
   pages: number;
   blocksPerPage: number;
   menuItemsPerPage: number;
@@ -39,7 +40,8 @@ export const DEFAULT_PRICING: Pricing = {
       p,
       {
         setup: PLAN_PRICING_EGP[p].setup,
-        monthly: PLAN_PRICING_EGP[p].monthly,
+        hosting: PLAN_PRICING_EGP[p].hosting,
+        sites: PLAN_SITE_CAP[p],
         pages: PLAN_LIMITS[p].pages,
         blocksPerPage: PLAN_LIMITS[p].blocksPerPage,
         menuItemsPerPage: PLAN_LIMITS[p].menuItemsPerPage,
@@ -73,7 +75,8 @@ export function normalizePricing(v: unknown): Pricing {
     const feats = Array.isArray(r.features) ? r.features.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 160)).filter(Boolean).slice(0, 8) : d.features;
     plans[p] = {
       setup: int(r.setup, 0, 1_000_000, d.setup),
-      monthly: int(r.monthly, 0, 100_000, d.monthly),
+      hosting: int(r.hosting, 0, 100_000, d.hosting),
+      sites: int(r.sites, 1, 1000, d.sites),
       pages: int(r.pages, 1, 100, d.pages),
       blocksPerPage: int(r.blocksPerPage, 1, 1000, d.blocksPerPage),
       menuItemsPerPage: int(r.menuItemsPerPage, 1, 5000, d.menuItemsPerPage),
@@ -92,8 +95,11 @@ export function normalizePricing(v: unknown): Pricing {
   };
 }
 
+/** Marketing view of the hosting fee: a share of the plan price. The exact EGP number is always shown at payment. */
+export const hostingPercent = (c: Pick<PlanCfg, "setup" | "hosting">) => (c.setup > 0 ? Math.max(1, Math.round((c.hosting / c.setup) * 100)) : 0);
+
 /** What the owner pays for one request: the first approved subscription of a site also carries the setup fee. */
 export function amountFor(pr: Pricing, plan: SitePlan, firstEver: boolean): number {
   const p = pr.plans[plan];
-  return p.monthly + (firstEver ? p.setup : 0);
+  return p.hosting + (firstEver ? p.setup : 0);
 }

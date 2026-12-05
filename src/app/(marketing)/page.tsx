@@ -1,3 +1,4 @@
+import { hostingPercent } from "@/lib/pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -50,7 +51,6 @@ export const dynamic = "force-dynamic";
 export default async function LandingPage() {
   const pricing = await loadPricing();
   const PRICING = SITE_PLANS.map((plan) => ({ plan, ...pricing.plans[plan] }));
-  const minMonthly = Math.min(...PRICING.map((p) => p.monthly));
   const fmt = (n: number) => n.toLocaleString("en-US");
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -190,9 +190,9 @@ export default async function LandingPage() {
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
             <p className="ws-eyebrow mb-3">Simple pricing, in EGP</p>
             <h2 id="pricing-title" className="ws-h1 text-balance">
-              Build free. Pay when you go live.
+              Pay once to build. Pay for hosting only if you publish.
             </h2>
-            <p className="mt-4 text-muted">One setup fee, then from {minMonthly} EGP a month. Custom domain +{pricing.domainFee}, moving an existing site +{pricing.migrationFee}.</p>
+            <p className="mt-4 text-muted">One plan fee unlocks building and export; hosting is optional. Custom domain +{pricing.domainFee}, moving an existing site +{pricing.migrationFee}.</p>
           </Reveal>
           <ul className="grid gap-5 md:grid-cols-3">
             {PRICING.map((p, i) => (
@@ -214,11 +214,9 @@ export default async function LandingPage() {
                     <span className={"text-sm " + (p.featured ? "text-white/70" : "text-muted")}>EGP setup</span>
                   </p>
                   <p className={"mt-1 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>
-                    then {p.monthly} EGP / month
+                    Hosting only if you publish: {hostingPercent(p)}% of the plan a month
                   </p>
-                  <p className={"mt-1 text-sm font-medium " + (p.featured ? "text-[#FF9B7F]" : "text-[#C8472C]")}>
-                    That is about {Math.round((p.monthly / 30) * 10) / 10} EGP a day
-                  </p>
+                  <p className={"mt-1 text-sm font-medium " + (p.featured ? "text-[#FF9B7F]" : "text-[#C8472C]")}>Up to {p.sites} sites</p>
                   {pricing.annualFreeMonths > 0 ? (
                     <p className={"mt-1 text-xs " + (p.featured ? "text-white/60" : "text-muted")}>
                       Pay for a year upfront and get {pricing.annualFreeMonths} months free.

@@ -6,17 +6,17 @@ import { normalizeIntegrations } from "@/lib/integrations";
 describe("pricing", () => {
   it("falls back to defaults for junk", () => {
     expect(normalizePricing(null)).toEqual(DEFAULT_PRICING);
-    expect(normalizePricing("x").plans.menu.monthly).toBe(DEFAULT_PRICING.plans.menu.monthly);
+    expect(normalizePricing("x").plans.menu.hosting).toBe(DEFAULT_PRICING.plans.menu.hosting);
   });
   it("clamps and accepts numeric strings", () => {
-    const p = normalizePricing({ plans: { menu: { monthly: "120", setup: -5, pages: 9999 } }, annualFreeMonths: 99 });
-    expect(p.plans.menu.monthly).toBe(120);
+    const p = normalizePricing({ plans: { menu: { hosting: "120", setup: -5, pages: 9999 } }, annualFreeMonths: 99 });
+    expect(p.plans.menu.hosting).toBe(120);
     expect(p.plans.menu.setup).toBe(0);
     expect(p.plans.menu.pages).toBe(100);
     expect(p.annualFreeMonths).toBe(11);
   });
   it("first payment carries setup", () => {
-    const p = normalizePricing({ plans: { menu: { setup: 500, monthly: 50 } } });
+    const p = normalizePricing({ plans: { menu: { setup: 500, hosting: 50 } } });
     expect(amountFor(p, "menu", true)).toBe(550);
     expect(amountFor(p, "menu", false)).toBe(50);
   });
