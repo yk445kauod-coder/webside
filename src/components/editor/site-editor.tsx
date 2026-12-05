@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/lang";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createPage,
@@ -55,6 +56,7 @@ interface Props {
 type Dialogs = "none" | "preview" | "versions" | "submit" | "delete-page";
 
 export function SiteEditor({ site, pages, submissions, revisions, publications, editFee: EDIT_FEE_EGP }: Props) {
+  const t = useT();
   const [tabs, setTabs] = useState<PageDraft[]>(() =>
     pages.map((p) => ({ id: p.id, key: p.key, title: p.title, path: p.path, blocks: p.blocks })),
   );
@@ -484,38 +486,36 @@ export function SiteEditor({ site, pages, submissions, revisions, publications, 
 
       {dialog === "submit" ? (
         <Dialog
-          title="Request publish"
+          title={t("Request publish")}
           onClose={closeDialog}
           footer={
             <>
               <Button variant="outline" onClick={closeDialog}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button onClick={handleSubmit} loading={busy} disabled={!hasContent}>
-                Send publish request
+                {t("Send publish request")}
               </Button>
             </>
           }
         >
           <p className="text-sm leading-relaxed text-muted">
-            This freezes the current version and sends it to our team. We review this exact version and
-            publish it at {siteAddress(site.slug)}. Later edits don&apos;t change what we see until you
-            send a new request.
+            {t("This freezes the current version and sends it to our team. We review this exact version and publish it at")} {siteAddress(site.slug)}. {t("Later edits don't change what we see until you send a new request.")}
           </p>
           <p className="rounded-lg bg-black/5 px-3 py-2 text-sm text-muted">
             أول نشر مشمول في الباقة. أي طلب نشر بعد اعتماد موقعك بيتحسب {EDIT_FEE_EGP} جنيه، وبتسدده عن طريق InstaPay وفريقنا بيأكده.
           </p>
           {!hasContent ? (
             <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
-              Add some content before sending your request.
+              {t("Add some content before sending your request.")}
             </p>
           ) : null}
           <Field
             textarea
             autoFocus
-            label="Note to the reviewer"
-            hint="Optional"
-            placeholder="What should they pay attention to?"
+            label={t("Note to the reviewer")}
+            hint={t("Optional")}
+            placeholder={t("What should they pay attention to?")}
             value={submitNote}
             maxLength={LIMITS.note}
             onChange={setSubmitNote}

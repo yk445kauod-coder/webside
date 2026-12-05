@@ -1,11 +1,13 @@
+import { getT } from "@/lib/lang";
 import type { Metadata } from "next";
 import { PageShell, LegalSection } from "@/components/marketing/legal-shell";
 
 export const metadata: Metadata = { title: "Privacy policy · WebSide" };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const t = await getT();
   return (
-    <PageShell title="Privacy policy" intro="إيه البيانات اللي بنجمعها وبنستخدمها ليه. آخر تحديث: ديسمبر 2026.">
+    <PageShell title={t("Privacy policy")} intro="إيه البيانات اللي بنجمعها وبنستخدمها ليه. آخر تحديث: ديسمبر 2026.">
       <div dir="rtl">
         <LegalSection title="اللي بنجمعه">
           <p>البريد الإلكتروني واسمك واسم الموقع، وكلمة السر (بنخزّنها مشفّرة بشكل لا يمكن عكسه). ومحتوى مواقعك، وإثباتات التحويل اللي بترفعها للاشتراك.</p>
