@@ -60,3 +60,8 @@ export const STATUS_AR: Record<SubStatus | "expired", string> = {
   cancelled: "ملغي",
   expired: "منتهي",
 };
+
+/** Export is part of the one-time plan fee: allowed when billing is off, or once any payment was approved for the site. */
+export function canExport(enforced: boolean, subs: Pick<SubRow, "status">[]): boolean {
+  return !enforced || subs.some((s) => s.status === "active");
+}

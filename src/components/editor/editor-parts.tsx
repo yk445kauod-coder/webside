@@ -78,6 +78,20 @@ export function EditorTopBar({
           <span className="sm:hidden">✉</span>
           <span className="hidden sm:inline">Messages</span>
         </Link>
+        <details className="relative">
+          <summary aria-label="Export" className="inline-flex h-9 cursor-pointer list-none items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
+            <span className="sm:hidden">⬇</span>
+            <span className="hidden sm:inline">Export</span>
+          </summary>
+          <div className="absolute end-0 top-10 z-50 w-56 rounded-xl border border-line bg-surface p-1 shadow-lg">
+            <a className="block rounded-lg px-3 py-2 text-sm hover:bg-canvas" href={`/api/sites/${site.slug}/export?format=html`} download>
+              ملف HTML واحد (الصفحة الرئيسية)
+            </a>
+            <a className="block rounded-lg px-3 py-2 text-sm hover:bg-canvas" href={`/api/sites/${site.slug}/export?format=zip`} download>
+              مجلد ZIP: HTML + CSS + JS
+            </a>
+          </div>
+        </details>
         <Button size="sm" variant="outline" onClick={onPreview} aria-label="Preview">
           <Eye className="h-4 w-4 sm:hidden" aria-hidden="true" />
           <span className="hidden sm:inline">Preview</span>
