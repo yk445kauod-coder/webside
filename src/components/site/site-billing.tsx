@@ -76,14 +76,14 @@ export function SiteBilling({ site, pricing, methods }: { site: BillingSite; pri
               >
                 <span className="block font-semibold">{PLAN_LIMITS[p].label}</span>
                 <span className="text-muted">
-                  {pricing.plans[p].monthly} ج/شهر · {pricing.plans[p].pages} صفحات
+                  {pricing.plans[p].hosting} ج/شهر استضافة · {pricing.plans[p].pages} صفحات
                 </span>
               </button>
             ))}
           </div>
           <p className="text-sm leading-7">
             المطلوب: <b>{due} جنيه</b>
-            {firstEver && pricing.plans[plan].setup > 0 ? <span className="text-muted"> (تأسيس {pricing.plans[plan].setup} + أول شهر {pricing.plans[plan].monthly})</span> : null}
+            {firstEver && pricing.plans[plan].setup > 0 ? <span className="text-muted"> (تأسيس {pricing.plans[plan].setup} + أول شهر استضافة {pricing.plans[plan].hosting})</span> : null}
           </p>
           {methods.length ? (
             <div className="flex flex-col gap-2">

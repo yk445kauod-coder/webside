@@ -68,7 +68,7 @@ describe("D1 data layer", () => {
     const S = new DbClient({ db, user: { id: "s", email: "boss@x.com" } });
     const site = (await A.from("sites").insert({ name: "S", slug: "s1" }).select().single()).data;
     const forged = await A.from("subscriptions").insert({ site_id: site.id, plan: "business", status: "active", amount_egp: 1, period_end: "2099-01-01T00:00:00Z", payment_reference: "r1" }).select().single();
-    expect(forged.data).toMatchObject({ status: "pending", amount_egp: 999 + 79, period_end: null });
+    expect(forged.data).toMatchObject({ status: "pending", amount_egp: 1999 + 100, period_end: null });
     expect((await A.from("subscriptions").insert({ site_id: site.id, plan: "menu", payment_reference: "r2" })).error?.message).toMatch(/already waiting/);
     expect((await A.from("subscriptions").insert({ site_id: site.id, plan: "bogus", payment_reference: "r" })).error).not.toBeNull();
     expect((await A.from("subscriptions").update({ status: "active" }).eq("id", forged.data.id).select("id")).data).toHaveLength(0);
@@ -78,7 +78,7 @@ describe("D1 data layer", () => {
     expect(new Date(ok.data.period_end).getTime()).toBeGreaterThan(Date.now() + 29 * 86400000);
     expect((await A.from("sites").select("plan").eq("id", site.id).single()).data.plan).toBe("business");
     // owner-edited pricing drives later amounts (no setup fee once a subscription was approved) and limits
-    await db.run("INSERT OR REPLACE INTO settings(key,value,is_public) VALUES('pricing',?,1)", [JSON.stringify({ plans: { business: { monthly: 123, pages: 1 } } })]);
+    await db.run("INSERT OR REPLACE INTO settings(key,value,is_public) VALUES('pricing',?,1)", [JSON.stringify({ plans: { business: { hosting: 123, pages: 1 } } })]);
     const next = await A.from("subscriptions").insert({ site_id: site.id, plan: "business", amount_egp: 0, payment_reference: "r9" }).select().single();
     expect(next.data.amount_egp).toBe(123);
     await db.run("DELETE FROM settings WHERE key='pricing'");
