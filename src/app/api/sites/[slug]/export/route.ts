@@ -4,6 +4,8 @@ import { getSessionUser } from "@/lib/auth";
 import { renderSite } from "@/lib/publish/render";
 import { canExport, type SubRow } from "@/lib/billing";
 import { folderExport, singleHtml } from "@/lib/export-site";
+import { getDb } from "@/lib/db/runtime";
+import { injectIntegrations, integrationScriptFor } from "@/lib/site-integrations";
 import { zipStore } from "@/lib/zip";
 import type { SiteSnapshot } from "@/lib/types/blocks";
 
@@ -38,9 +40,11 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   const rendered = renderSite(site.slug, site.name, snapshot, origin);
   if ("error" in rendered) return text(400, rendered.error);
 
+  const files = injectIntegrations(rendered.files, await integrationScriptFor(await getDb(), site.id as string, site.slug, origin));
+
   // Pages built from blocks link the shared stylesheet; bundle it so the export works offline.
   let css = "";
-  if (rendered.files.some((f) => f.content.includes("/_site/site.css"))) {
+  if (files.some((f) => f.content.includes("/_site/site.css"))) {
     try {
       const r = await fetch(new URL("/_site/site.css", req.url));
       if (r.ok) css = await r.text();
@@ -48,11 +52,11 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   }
 
   if (format === "html") {
-    return new NextResponse(singleHtml(rendered.files, site.slug, css), {
+    return new NextResponse(singleHtml(files, site.slug, css), {
       headers: { "content-type": "text/html; charset=utf-8", "content-disposition": `attachment; filename="${site.slug}.html"` },
     });
   }
-  const zip = zipStore(folderExport(rendered.files, site.slug, css).map((f) => ({ path: f.path, data: f.content })));
+  const zip = zipStore(folderExport(files, site.slug, css).map((f) => ({ path: f.path, data: f.content })));
   return new NextResponse(zip as unknown as BodyInit, {
     headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${site.slug}.zip"` },
   });

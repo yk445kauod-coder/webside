@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/schemas";
 import { commitSite } from "@/lib/publish/github";
 import { renderSite } from "@/lib/publish/render";
+import { getDb } from "@/lib/db/runtime";
+import { injectIntegrations, integrationScriptFor } from "@/lib/site-integrations";
 import { validatePublishSlug } from "@/lib/publish/slug";
 import type { SiteSnapshot } from "@/lib/types/blocks";
 
@@ -39,7 +41,7 @@ export async function POST(request: NextRequest) {
   if (!sub || sub.status !== "approved") return fail("Only approved submissions can be published.");
 
   const [{ data: site }, { data: rev }] = await Promise.all([
-    supabase.from("sites").select("name, slug").eq("id", sub.site_id).maybeSingle(),
+    supabase.from("sites").select("id, name, slug").eq("id", sub.site_id).maybeSingle(),
     supabase.from("revisions").select("pages").eq("id", sub.revision_id).maybeSingle(),
   ]);
   if (!site || !rev) return fail("Unknown submission.");
@@ -51,7 +53,11 @@ export async function POST(request: NextRequest) {
   const rendered = renderSite(site.slug, site.name, rev.pages as SiteSnapshot, base);
   if ("error" in rendered) return fail(rendered.error);
 
-  const committed = await commitSite(site.slug, rendered.files, `publish: ${site.slug}`);
+  // Dynamic plan: bake the owner's public integration config + helper into every page.
+  const script = await integrationScriptFor(await getDb(), sub.site_id as string, site.slug, base);
+  const files = injectIntegrations(rendered.files, script);
+
+  const committed = await commitSite(site.slug, files, `publish: ${site.slug}`);
   if (!committed.ok) return fail(committed.error, 502);
 
   const url = `${base}/${site.slug}/`;

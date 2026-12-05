@@ -78,6 +78,10 @@ export function EditorTopBar({
           <span className="sm:hidden">✉</span>
           <span className="hidden sm:inline">Messages</span>
         </Link>
+        <Link href={`/dashboard/sites/${site.slug}/integrations`} aria-label="Integrations" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
+          <span className="sm:hidden">🔌</span>
+          <span className="hidden sm:inline">Integrations</span>
+        </Link>
         <details className="relative">
           <summary aria-label="Export" className="inline-flex h-9 cursor-pointer list-none items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
             <span className="sm:hidden">⬇</span>
