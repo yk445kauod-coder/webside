@@ -1,16 +1,544 @@
 import type { Metadata } from "next";
 
-// Home page: the approved landing design, served as one static document.
-// The markup, styles and the small language toggle script are kept exactly as designed.
+// Home page: the bilingual WebSide landing, served as one static document.
+// Prices and plan facts come from the repo (src/lib/limits.ts, migration 00009, terms and pricing pages).
+// Arabic is the default; the header button switches to English and remembers the choice.
 // The root layout provides <html>, <body> and the app fonts.
-const LANDING_MARKUP = "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap\">\n<style>\n/* Layout: a black stage with one hot orange band; everything else is white type on black, set in IBM Plex. */\n:root {\n  --bg: #000000;\n  --surface: #0b0b0b;\n  --surface-2: #141414;\n  --ink: #ffffff;\n  --muted: #b8b8b8;\n  --line: #262626;\n  --line-2: #3a3a3a;\n  --accent: #FF6A00;\n  --accent-hover: #ff8236;\n  --on-accent: #000000;\n  --radius: 16px;\n  --gut: clamp(20px, 5vw, 48px);\n  --font-en: \"IBM Plex Sans\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif;\n  --font-ar: \"IBM Plex Sans Arabic\", \"IBM Plex Sans\", \"Segoe UI\", Tahoma, Arial, sans-serif;\n}\n* , *::before, *::after { box-sizing: border-box; }\nhtml {\n  font-size: clamp(16px, calc(14px + .25vw), 18px);\n  scroll-behavior: smooth;\n  -webkit-text-size-adjust: 100%;\n}\nbody {\n  margin: 0;\n  background: var(--bg);\n  color: var(--ink);\n  font-family: var(--font-en);\n  line-height: 1.6;\n  -webkit-font-smoothing: antialiased;\n  overflow-x: hidden;\n}\nhtml[data-lang=\"ar\"] body { font-family: var(--font-ar); line-height: 1.85; }\nimg, svg { display: block; max-width: 100%; }\na { color: inherit; }\np { margin: 0; }\nh1, h2, h3 { margin: 0; font-weight: 700; text-wrap: balance; }\nul, ol { margin: 0; padding: 0; list-style: none; }\n\n/* Language: only the active language is shown. */\nhtml[data-lang=\"ar\"] [lang=\"en\"] { display: none !important; }\nhtml[data-lang=\"en\"] [lang=\"ar\"] { display: none !important; }\nhtml[data-lang=\"en\"] h1, html[data-lang=\"en\"] h2, html[data-lang=\"en\"] h3 { letter-spacing: -.02em; }\nhtml[data-lang=\"ar\"] h1, html[data-lang=\"ar\"] h2, html[data-lang=\"ar\"] h3 { line-height: 1.3; }\n\n:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }\n\n.skip {\n  position: absolute; inset-inline-start: 12px; top: -60px; z-index: 100;\n  background: var(--accent); color: var(--on-accent); padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 600;\n}\n.skip:focus { top: 12px; }\n.wrap { width: min(100% - 2 * var(--gut), 1200px); margin-inline: auto; min-width: 0; }\n.sec { padding-block: clamp(72px, 10vw, 136px); }\n.sec + .sec { border-top: 1px solid var(--line); }\n\n/* Type */\n.eyebrow { color: var(--accent); font-weight: 600; font-size: .85rem; margin-bottom: 1rem; }\nhtml[data-lang=\"en\"] .eyebrow { text-transform: uppercase; letter-spacing: .12em; }\n.h2 { font-size: clamp(2rem, 1.2rem + 2.8vw, 3.4rem); line-height: 1.12; }\nhtml[data-lang=\"ar\"] .h2 { line-height: 1.3; }\n.sec-head { max-width: 760px; margin-bottom: clamp(40px, 6vw, 64px); }\n.sec-head p.lead { margin-top: 1.1rem; color: var(--muted); font-size: 1.1rem; }\n\n/* Buttons */\n.btn {\n  display: inline-flex; align-items: center; justify-content: center; gap: .6rem;\n  min-height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid transparent;\n  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;\n  transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;\n}\n.btn:active { transform: translateY(1px); }\n.btn-primary { background: var(--accent); color: var(--on-accent); }\n.btn-primary:hover { background: var(--accent-hover); }\n.btn-ghost { border-color: var(--line-2); color: var(--ink); background: transparent; }\n.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }\n.btn-sm { min-height: 40px; padding: 0 16px; font-size: .95rem; }\n.arrow { width: 18px; height: 18px; flex: none; }\n[dir=\"rtl\"] .arrow { transform: scaleX(-1); }\n\n/* Header */\n.site-head { position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,.92); border-bottom: 1px solid var(--line); }\n.bar { display: flex; align-items: center; gap: 16px; min-height: 72px; }\n.brand { text-decoration: none; font-weight: 700; font-size: 1.5rem; letter-spacing: -.02em; direction: ltr; unicode-bidi: isolate; }\n.brand .side { color: var(--accent); }\n.nav { display: none; gap: 26px; margin-inline-start: 32px; }\n.nav a, .foot-links a { text-decoration: none; color: var(--muted); font-size: .95rem; transition: color .2s ease; }\n.nav a:hover, .foot-links a:hover { color: var(--ink); }\n.head-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; }\n.lang-btn {\n  min-height: 40px; min-width: 72px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2);\n  background: transparent; color: var(--ink); font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;\n}\n.lang-btn:hover { border-color: var(--accent); color: var(--accent); }\n.head-cta { display: none; }\n.m-nav { position: relative; }\n.m-nav summary {\n  list-style: none; cursor: pointer; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center;\n  border: 1px solid var(--line-2); border-radius: 10px; font-size: .95rem; font-weight: 600;\n}\n.m-nav summary::-webkit-details-marker { display: none; }\n.m-nav[open] summary { border-color: var(--accent); color: var(--accent); }\n.m-panel {\n  position: absolute; inset-inline-end: 0; top: calc(100% + 10px); width: min(300px, 86vw); padding: 14px;\n  background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 14px; display: grid; gap: 4px;\n}\n.m-panel a { display: block; padding: 12px 12px; border-radius: 10px; text-decoration: none; color: var(--ink); }\n.m-panel a:hover { background: var(--line); }\n.m-panel .btn { margin-top: 8px; width: 100%; }\n.m-panel .btn-primary { color: var(--on-accent); }\n\n/* Hero */\n.hero { position: relative; overflow: hidden; padding-top: clamp(48px, 8vw, 104px); padding-bottom: clamp(72px, 9vw, 128px); }\n.hero::before {\n  content: \"\"; position: absolute; inset: 0; pointer-events: none;\n  background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);\n  background-size: 56px 56px;\n  -webkit-mask-image: radial-gradient(ellipse at 75% 0%, #000 25%, transparent 72%);\n          mask-image: radial-gradient(ellipse at 75% 0%, #000 25%, transparent 72%);\n}\n.hero::after {\n  content: \"\"; position: absolute; width: 620px; height: 620px; border-radius: 50%; pointer-events: none;\n  background: radial-gradient(circle, rgba(255,106,0,.22), transparent 62%);\n  inset-inline-end: -200px; top: -220px;\n}\n.hero-grid { position: relative; z-index: 1; display: grid; gap: 56px; align-items: center; }\n.tagline { font-weight: 600; color: var(--accent); letter-spacing: .02em; font-size: 1rem; margin-bottom: 1.25rem; direction: ltr; }\n.hero h1 { font-size: clamp(2.5rem, 1.3rem + 4.4vw, 5.4rem); line-height: 1.02; letter-spacing: -.03em; }\nhtml[data-lang=\"ar\"] .hero h1 { line-height: 1.22; letter-spacing: 0; }\n.lead-text { margin-top: 1.5rem; color: var(--muted); font-size: clamp(1.05rem, .95rem + .4vw, 1.25rem); max-width: 34em; }\n.cta-row { margin-top: 2.25rem; display: flex; flex-wrap: wrap; gap: 12px; }\n.hero-note { margin-top: 1.5rem; color: var(--muted); font-size: .95rem; }\n.hero-note strong { color: var(--ink); font-weight: 600; }\n\n/* Builder mock (decorative) */\n.mock { border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface); overflow: hidden; box-shadow: 0 40px 90px rgba(255,106,0,.12); min-width: 0; }\n.mock-top { display: flex; gap: 7px; padding: 14px 16px; border-bottom: 1px solid var(--line); }\n.mock-top i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }\n.mock-body { display: grid; gap: 0; }\n.mock-steps { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; border-bottom: 1px solid var(--line); }\n.mock-steps li {\n  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 999px;\n  border: 1px solid var(--line-2); color: var(--muted); font-size: .85rem; font-weight: 500;\n}\n.mock-steps li .dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 700; border: 1px solid var(--line-2); }\n.mock-steps li.done { color: var(--ink); }\n.mock-steps li.done .dot { background: var(--ink); color: #000; border-color: var(--ink); }\n.mock-steps li.now { border-color: var(--accent); color: var(--accent); }\n.mock-steps li.now .dot { background: var(--accent); color: #000; border-color: var(--accent); }\n.mock-prev { padding: 20px; display: grid; gap: 18px; }\n.sk-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.sk-logo { width: 84px; height: 12px; border-radius: 4px; background: var(--ink); }\n.sk-links { display: flex; gap: 8px; }\n.sk-links i { display: block; width: 28px; height: 7px; border-radius: 4px; background: var(--line-2); }\n.sk-hero { display: grid; gap: 10px; padding: 22px 18px; border-radius: 12px; background: #050505; border: 1px solid var(--line); }\n.sk-h { height: 18px; width: 78%; border-radius: 5px; background: var(--ink); }\n.sk-h.short { width: 52%; background: var(--accent); }\n.sk-p { height: 8px; width: 92%; border-radius: 4px; background: #3a3a3a; }\n.sk-p.short { width: 64%; }\n.sk-btn { margin-top: 6px; width: 120px; height: 34px; border-radius: 9px; background: var(--accent); }\n.sk-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }\n.sk-cards span { height: 58px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-2); }\n.sk-cards span:first-child { border-color: var(--accent); }\n\n/* Types strip */\n.types { border-block: 1px solid var(--line); padding-block: 28px; background: #050505; }\n.types-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }\n.types-label { color: var(--muted); font-size: .95rem; margin-inline-end: 8px; }\n.chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); font-size: .95rem; font-weight: 500; }\n\n/* Feature cards */\n.grid-3 { display: grid; gap: 18px; grid-template-columns: 1fr; }\n.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(24px, 3vw, 32px); min-width: 0; }\n.ico {\n  width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: var(--accent);\n  border: 1px solid rgba(255,106,0,.35); background: rgba(255,106,0,.08); margin-bottom: 22px;\n}\n.ico svg { width: 24px; height: 24px; }\n.card h3 { font-size: 1.25rem; line-height: 1.35; }\n.card p { margin-top: .6rem; color: var(--muted); font-size: .98rem; }\n\n/* Menu band */\n.menu-grid { display: grid; gap: 48px; align-items: center; }\n.checks { margin-top: 28px; display: grid; gap: 14px; }\n.checks li { display: flex; gap: 12px; align-items: flex-start; }\n.checks svg { width: 20px; height: 20px; color: var(--accent); flex: none; margin-top: .3em; }\n.checks span { color: var(--ink); }\n.menu-card { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius); padding: 26px; min-width: 0; }\n.mc-cat { color: var(--accent); font-weight: 700; padding-bottom: 14px; border-bottom: 1px solid var(--line-2); margin-bottom: 6px; }\n.mc-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }\n.mc-row:last-of-type { border-bottom: 0; }\n.mc-name { font-weight: 500; }\n.mc-price { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }\n.mc-badge { display: inline-block; margin-inline-start: 8px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); font-size: .8rem; font-weight: 600; }\n.mc-note { margin-top: 14px; color: var(--muted); font-size: .85rem; }\n.views { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }\n.views span { font-size: .85rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); }\n\n/* Steps */\n.steps { display: grid; gap: 18px; grid-template-columns: 1fr; counter-reset: none; }\n.step { border-top: 2px solid var(--line-2); padding-top: 26px; min-width: 0; }\n.step .num { font-size: 1rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }\n.step h3 { margin-top: 14px; font-size: clamp(1.4rem, 1.1rem + 1vw, 1.8rem); line-height: 1.25; }\n.step p { margin-top: .8rem; color: var(--muted); }\n\n/* Pricing */\n.price-note { margin-top: -20px; margin-bottom: 40px; color: var(--muted); font-size: .95rem; }\n.plans { display: grid; gap: 18px; grid-template-columns: 1fr; }\n.plan { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(26px, 3vw, 36px); min-width: 0; }\n.plan h3 { font-size: 1.4rem; }\n.plan .desc { margin-top: .5rem; color: var(--muted); font-size: .98rem; min-height: 3.2em; }\n.price { margin-top: 26px; padding-block: 18px; border-block: 1px solid var(--line); display: grid; gap: 14px; }\n.price-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }\n.price-row .label { color: var(--muted); font-size: .95rem; }\n.ph { display: inline-block; padding: 2px 10px; border: 1px dashed var(--accent); border-radius: 8px; color: var(--accent); font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums; }\n.plan .plan-list { margin: 24px 0 28px; display: grid; gap: 12px; flex: 1; }\n.plan .plan-list li { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: .98rem; }\n.plan .plan-list svg { width: 18px; height: 18px; color: var(--accent); flex: none; margin-top: .35em; }\n.plan .btn { width: 100%; }\n.addons { margin-top: 36px; display: grid; gap: 12px; grid-template-columns: 1fr; }\n.addon { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); flex-wrap: wrap; }\n.addon span:first-child { color: var(--ink); }\n\n/* FAQ */\n.faq { display: grid; gap: 12px; max-width: 860px; }\n.faq details { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }\n.faq summary {\n  list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px;\n  min-height: 64px; padding: 18px 22px; font-weight: 600; font-size: 1.05rem;\n}\n.faq summary::-webkit-details-marker { display: none; }\n.faq summary::after {\n  content: \"+\"; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;\n  border: 1px solid var(--line-2); color: var(--accent); font-size: 1.25rem; line-height: 1; font-weight: 500;\n}\n.faq details[open] summary::after { content: \"–\"; border-color: var(--accent); }\n.faq details[open] summary { color: var(--accent); }\n.faq .ans { padding: 0 22px 22px; color: var(--muted); }\n\n/* CTA band (the one hot element) */\n.cta { background: var(--accent); color: var(--on-accent); padding-block: clamp(72px, 9vw, 120px); text-align: center; }\n.cta .h2 { font-size: clamp(2.2rem, 1.2rem + 3.6vw, 4.2rem); line-height: 1.08; letter-spacing: -.02em; }\nhtml[data-lang=\"ar\"] .cta .h2 { line-height: 1.3; letter-spacing: 0; }\n.cta p { margin: 1.25rem auto 0; max-width: 34em; font-size: 1.15rem; }\n.cta .btn { margin-top: 2.25rem; background: #000; color: #fff; min-height: 56px; padding-inline: 30px; font-size: 1.05rem; }\n.cta .btn:hover { background: #1a1a1a; }\n.cta :focus-visible { outline-color: #000; }\n\n/* Footer */\n.site-foot { padding-block: 48px 56px; border-top: 1px solid var(--line); }\n.foot { display: grid; gap: 28px; }\n.foot p.small { color: var(--muted); font-size: .92rem; margin-top: .5rem; }\n.foot-links { display: flex; flex-wrap: wrap; gap: 14px 24px; }\n.foot-credit { color: var(--muted); font-size: .92rem; }\n.foot-credit a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }\n.foot-credit a:hover { color: var(--accent); }\n\n/* Wider screens */\n@media (min-width: 640px) {\n  .grid-3 { grid-template-columns: repeat(2, 1fr); }\n  .plans { grid-template-columns: repeat(2, 1fr); }\n  .addons { grid-template-columns: repeat(2, 1fr); }\n  .sk-cards span { height: 74px; }\n  .mock-steps { padding: 18px 20px; }\n}\n@media (min-width: 900px) {\n  .nav { display: flex; }\n  .m-nav { display: none; }\n  .head-cta { display: inline-flex; }\n  .steps { grid-template-columns: repeat(3, 1fr); gap: 28px; }\n  .plans { grid-template-columns: repeat(3, 1fr); }\n  .menu-grid { grid-template-columns: 1.1fr .9fr; }\n  .hero-grid { grid-template-columns: 1.02fr .98fr; }\n}\n@media (min-width: 1000px) {\n  .grid-3 { grid-template-columns: repeat(3, 1fr); }\n}\n@media (max-width: 899px) {\n  .head-actions .btn-ghost { display: none; }\n}\n@media (max-width: 480px) {\n  .head-actions .lang-btn { min-width: 64px; padding: 0 10px; }\n  .foot { gap: 22px; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  html { scroll-behavior: auto; }\n  .btn { transition: none; }\n}\n</style>\n<a class=\"skip\" href=\"#main\"><span lang=\"ar\">تخطي للمحتوى</span><span lang=\"en\">Skip to content</span></a>\n\n<header class=\"site-head\">\n  <div class=\"wrap bar\">\n    <a class=\"brand\" href=\"#top\" aria-label=\"WebSide\"><span>Web</span><span class=\"side\">Side</span></a>\n    <nav class=\"nav\" aria-label=\"Main\">\n      <a href=\"#features\"><span lang=\"ar\">المميزات</span><span lang=\"en\">Features</span></a>\n      <a href=\"#menu\"><span lang=\"ar\">المنيو</span><span lang=\"en\">Menus</span></a>\n      <a href=\"#how\"><span lang=\"ar\">إزاي بيشتغل</span><span lang=\"en\">How it works</span></a>\n      <a href=\"#pricing\"><span lang=\"ar\">الأسعار</span><span lang=\"en\">Pricing</span></a>\n      <a href=\"#faq\"><span lang=\"ar\">أسئلة شائعة</span><span lang=\"en\">FAQ</span></a>\n    </nav>\n    <div class=\"head-actions\">\n      <button class=\"lang-btn\" id=\"lang-toggle\" type=\"button\" aria-label=\"Switch language to English\">English</button>\n      <a class=\"btn btn-ghost btn-sm\" href=\"/login\"><span lang=\"ar\">تسجيل الدخول</span><span lang=\"en\">Sign in</span></a>\n      <a class=\"btn btn-primary btn-sm head-cta\" href=\"/signup\"><span lang=\"ar\">ابدأ موقعك</span><span lang=\"en\">Start your site</span></a>\n      <details class=\"m-nav\">\n        <summary><span lang=\"ar\">القائمة</span><span lang=\"en\">Menu</span></summary>\n        <div class=\"m-panel\">\n          <a href=\"#features\"><span lang=\"ar\">المميزات</span><span lang=\"en\">Features</span></a>\n          <a href=\"#menu\"><span lang=\"ar\">المنيو</span><span lang=\"en\">Menus</span></a>\n          <a href=\"#how\"><span lang=\"ar\">إزاي بيشتغل</span><span lang=\"en\">How it works</span></a>\n          <a href=\"#pricing\"><span lang=\"ar\">الأسعار</span><span lang=\"en\">Pricing</span></a>\n          <a href=\"#faq\"><span lang=\"ar\">أسئلة شائعة</span><span lang=\"en\">FAQ</span></a>\n          <a href=\"/login\"><span lang=\"ar\">تسجيل الدخول</span><span lang=\"en\">Sign in</span></a>\n          <a class=\"btn btn-primary\" href=\"/signup\"><span lang=\"ar\">ابدأ موقعك</span><span lang=\"en\">Start your site</span></a>\n        </div>\n      </details>\n    </div>\n  </div>\n</header>\n\n<main id=\"main\">\n\n<!-- Hero -->\n<section class=\"hero\" id=\"top\" aria-labelledby=\"hero-title\">\n  <div class=\"wrap hero-grid\">\n    <div class=\"hero-copy\">\n      <p class=\"tagline rv\">Your web. Your side.</p>\n      <h1 id=\"hero-title\" class=\"rv\" style=\"--d:1\">\n        <span lang=\"ar\">ابنِ موقعك بإجابة على أسئلة بسيطة</span>\n        <span lang=\"en\">Build a website by answering questions</span>\n      </h1>\n      <p class=\"lead-text rv\" style=\"--d:2\">\n        <span lang=\"ar\">WebSide بيوصلك لموقع احترافي لشغلك أو مشروعك من غير ما تبدأ من صفحة فاضية. بتجاوب سؤال سؤال، وتشوف الموقع بيتكوّن قدامك، وبعدين تبعته للمراجعة.</span>\n        <span lang=\"en\">WebSide takes you to a professional site for your business or project, with no blank page. Answer one question at a time, watch the site take shape, then send it for review.</span>\n      </p>\n      <div class=\"cta-row rv\" style=\"--d:3\">\n        <a class=\"btn btn-primary\" href=\"/signup\">\n          <span lang=\"ar\">ابدأ موقعك</span><span lang=\"en\">Start your site</span>\n          <svg class=\"arrow\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>\n        </a>\n        <a class=\"btn btn-ghost\" href=\"#pricing\"><span lang=\"ar\">شوف الأسعار</span><span lang=\"en\">See pricing</span></a>\n      </div>\n      <p class=\"hero-note rv\" style=\"--d:4\">\n        <strong><span lang=\"ar\">لو بتقدر ترد على رسالة، تقدر تعمل موقع.</span><span lang=\"en\">If you can answer a message, you can build a website.</span></strong>\n      </p>\n    </div>\n\n    <div class=\"mock rv\" style=\"--d:3\" aria-hidden=\"true\">\n      <div class=\"mock-top\"><i></i><i></i><i></i></div>\n      <div class=\"mock-body\">\n        <ol class=\"mock-steps\">\n          <li class=\"done\"><span class=\"dot\">✓</span><span lang=\"ar\">نوع الموقع</span><span lang=\"en\">Type</span></li>\n          <li class=\"done\"><span class=\"dot\">✓</span><span lang=\"ar\">الاسم</span><span lang=\"en\">Name</span></li>\n          <li class=\"now\"><span class=\"dot\">3</span><span lang=\"ar\">الشكل</span><span lang=\"en\">Look</span></li>\n          <li><span class=\"dot\">4</span><span lang=\"ar\">التفاصيل</span><span lang=\"en\">Details</span></li>\n          <li><span class=\"dot\">5</span><span lang=\"ar\">الأقسام</span><span lang=\"en\">Sections</span></li>\n          <li><span class=\"dot\">6</span><span lang=\"ar\">الإطلاق</span><span lang=\"en\">Launch</span></li>\n        </ol>\n        <div class=\"mock-prev\">\n          <div class=\"sk-nav\"><span class=\"sk-logo\"></span><span class=\"sk-links\"><i></i><i></i><i></i></span></div>\n          <div class=\"sk-hero\">\n            <span class=\"sk-h\"></span><span class=\"sk-h short\"></span>\n            <span class=\"sk-p\"></span><span class=\"sk-p short\"></span>\n            <span class=\"sk-btn\"></span>\n          </div>\n          <div class=\"sk-cards\"><span></span><span></span><span></span></div>\n        </div>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- Types -->\n<section class=\"types\" aria-labelledby=\"types-label\">\n  <div class=\"wrap types-inner\">\n    <p class=\"types-label\" id=\"types-label\"><span lang=\"ar\">مناسب لـ</span><span lang=\"en\">Built for</span></p>\n    <ul class=\"types-inner\" style=\"gap:10px\" role=\"list\">\n      <li class=\"chip\"><span lang=\"ar\">الشركات والمشروعات</span><span lang=\"en\">Businesses</span></li>\n      <li class=\"chip\"><span lang=\"ar\">الأعمال والمعارض</span><span lang=\"en\">Portfolios</span></li>\n      <li class=\"chip\"><span lang=\"ar\">المتاجر الإلكترونية</span><span lang=\"en\">Online shops</span></li>\n      <li class=\"chip\"><span lang=\"ar\">المطاعم والكافيهات</span><span lang=\"en\">Restaurants</span></li>\n      <li class=\"chip\"><span lang=\"ar\">المناسبات والأفراح</span><span lang=\"en\">Events &amp; weddings</span></li>\n      <li class=\"chip\"><span lang=\"ar\">المدونات الشخصية</span><span lang=\"en\">Personal blogs</span></li>\n      <li class=\"chip\"><span lang=\"ar\">الاستوديوهات</span><span lang=\"en\">Studios</span></li>\n      <li class=\"chip\"><span lang=\"ar\">المجتمعات</span><span lang=\"en\">Communities</span></li>\n    </ul>\n  </div>\n</section>\n\n<!-- Features -->\n<section class=\"sec\" id=\"features\" aria-labelledby=\"features-title\">\n  <div class=\"wrap\">\n    <div class=\"sec-head rv\">\n      <p class=\"eyebrow\"><span lang=\"ar\">المميزات</span><span lang=\"en\">Features</span></p>\n      <h2 class=\"h2\" id=\"features-title\"><span lang=\"ar\">كل اللي محتاجه، من غير زحمة</span><span lang=\"en\">Everything you need. Nothing you don’t.</span></h2>\n    </div>\n    <div class=\"grid-3\">\n      <article class=\"card rv\">\n        <div class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"><path d=\"M4 5h16v11H9l-5 4V5z\"/></svg></div>\n        <h3><span lang=\"ar\">مساعد بيسألك خطوة خطوة</span><span lang=\"en\">A guide, not a blank page</span></h3>\n        <p><span lang=\"ar\">سؤال واحد في المرة، ومعاه اقتراحات جاهزة تبدأ بيها. مش محتاج تفكر في كل حاجة مرة واحدة.</span><span lang=\"en\">One question at a time, with smart suggestions to start from. No need to plan everything at once.</span></p>\n      </article>\n      <article class=\"card rv\" style=\"--d:1\">\n        <div class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"1.5\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"5\" rx=\"1.5\"/><rect x=\"13\" y=\"11\" width=\"8\" height=\"10\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"8\" height=\"7\" rx=\"1.5\"/></svg></div>\n        <h3><span lang=\"ar\">محرر بالبلوكات وشايف النتيجة فورًا</span><span lang=\"en\">A block editor with a live preview</span></h3>\n        <p><span lang=\"ar\">ضيف عناوين وصور وأزرار وأسئلة شائعة وأقسام للتواصل والمعرض. كل تغيير بيظهر في المعاينة قدامك.</span><span lang=\"en\">Add headings, images, buttons, FAQs, contact sections and galleries. Every change shows up in the live preview.</span></p>\n      </article>\n      <article class=\"card rv\" style=\"--d:2\">\n        <div class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"8\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"7.5\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/><path d=\"M12 21c-1.4 0-2-1-1.3-2.3.6-1.2-.1-2.7 1.3-2.7h1.6c2.6 0 4.4-1.8 4.4-4.4 0-3.3-3.6-5.6-7-5.6\"/></svg></div>\n        <h3><span lang=\"ar\">لون واحد يغيّر شكل الموقع كله</span><span lang=\"en\">Colour in one tap</span></h3>\n        <p><span lang=\"ar\">اختار لوحة ألوان ومزاج، والموقع كله بيتلون على طول.</span><span lang=\"en\">Pick a palette and a mood. The whole site follows.</span></p>\n      </article>\n      <article class=\"card rv\" style=\"--d:1\">\n        <div class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18\"/></svg></div>\n        <h3><span lang=\"ar\">عربي وإنجليزي بالاتجاه الصح</span><span lang=\"en\">Arabic and English, in the right direction</span></h3>\n        <p><span lang=\"ar\">لو المحتوى أغلبه عربي، الموقع بيتظبط من اليمين لليسار لوحده.</span><span lang=\"en\">If the content is mostly Arabic, the site switches to right-to-left on its own.</span></p>\n      </article>\n      <article class=\"card rv\" style=\"--d:2\">\n        <div class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"4\" width=\"14\" height=\"10\" rx=\"1.5\"/><rect x=\"17\" y=\"9\" width=\"5\" height=\"11\" rx=\"1\"/></svg></div>\n        <h3><span lang=\"ar\">شكله تمام على الموبايل والكمبيوتر</span><span lang=\"en\">Looks right on every screen</span></h3>\n        <p><span lang=\"ar\">موبايل وتابلت وشاشات كبيرة، والتصميم بيتعدل لوحده.</span><span lang=\"en\">Phones, tablets and big screens, handled for you.</span></p>\n      </article>\n      <article class=\"card rv\" style=\"--d:3\">\n        <div class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"><path d=\"M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z\"/><path d=\"M8.5 12l2.5 2.5 4.5-5\"/></svg></div>\n        <h3><span lang=\"ar\">كل نسخة بتبعتها بتتراجع زي ما هي</span><span lang=\"en\">Checked before it goes live</span></h3>\n        <p><span lang=\"ar\">كل نسخة بتبعتها بتتحفظ زي ما هي، والفريق بيراجعها بالظبط. بعدها يوافق عليها أو يبعتلك ملاحظات.</span><span lang=\"en\">Every version you submit is frozen and reviewed exactly as you made it. It is approved, or sent back with notes.</span></p>\n      </article>\n    </div>\n  </div>\n</section>\n\n<!-- Menus -->\n<section class=\"sec\" id=\"menu\" aria-labelledby=\"menu-title\">\n  <div class=\"wrap menu-grid\">\n    <div class=\"rv\">\n      <p class=\"eyebrow\"><span lang=\"ar\">للمطاعم والكافيهات</span><span lang=\"en\">For restaurants and cafés</span></p>\n      <h2 class=\"h2\" id=\"menu-title\"><span lang=\"ar\">منيو تعدله في دقيقة، ويتعرض بالشكل اللي يناسبك</span><span lang=\"en\">A menu you can update in a minute, shown the way you like</span></h2>\n      <ul class=\"checks\">\n        <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">أقسام وأصناف وأسعار وصور، وشارات، وتوفر الأصناف</span><span lang=\"en\">Categories, items, prices and photos, with badges and availability</span></li>\n        <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">أسماء بالعربي والإنجليزي</span><span lang=\"en\">Names in Arabic and English</span></li>\n        <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">عرض قائمة، أو شبكة بالصور، أو قائمة أسعار مختصرة، أو تبويبات</span><span lang=\"en\">A list, a photo grid, a compact price list or category tabs</span></li>\n        <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">عرض مناسب للكيو آر على الموبايل، وتصدير بصيغة JSON أو CSV</span><span lang=\"en\">A QR-first mobile view, and export as JSON or CSV</span></li>\n      </ul>\n    </div>\n    <div class=\"menu-card rv\" style=\"--d:1\" aria-hidden=\"true\">\n      <p class=\"mc-cat\"><span lang=\"ar\">قسم المشروبات</span><span lang=\"en\">Drinks</span></p>\n      <div class=\"mc-row\"><span class=\"mc-name\"><span lang=\"ar\">[اسم الصنف]</span><span lang=\"en\">[Item name]</span></span><span class=\"mc-price\">[السعر]</span></div>\n      <div class=\"mc-row\"><span class=\"mc-name\"><span lang=\"ar\">[اسم الصنف]</span><span lang=\"en\">[Item name]</span><span class=\"mc-badge\"><span lang=\"ar\">جديد</span><span lang=\"en\">New</span></span></span><span class=\"mc-price\">[السعر]</span></div>\n      <div class=\"mc-row\"><span class=\"mc-name\"><span lang=\"ar\">[اسم الصنف]</span><span lang=\"en\">[Item name]</span></span><span class=\"mc-price\">[السعر]</span></div>\n      <p class=\"mc-note\"><span lang=\"ar\">مثال توضيحي. الأسماء والأسعار مكان مؤقت.</span><span lang=\"en\">Illustrative example. Names and prices are placeholders.</span></p>\n      <div class=\"views\">\n        <span><span lang=\"ar\">قائمة</span><span lang=\"en\">List</span></span>\n        <span><span lang=\"ar\">شبكة بالصور</span><span lang=\"en\">Photo grid</span></span>\n        <span><span lang=\"ar\">تبويبات</span><span lang=\"en\">Tabs</span></span>\n        <span><span lang=\"ar\">كيو آر</span><span lang=\"en\">QR</span></span>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- How it works -->\n<section class=\"sec\" id=\"how\" aria-labelledby=\"how-title\">\n  <div class=\"wrap\">\n    <div class=\"sec-head rv\">\n      <p class=\"eyebrow\"><span lang=\"ar\">إزاي بيشتغل</span><span lang=\"en\">How it works</span></p>\n      <h2 class=\"h2\" id=\"how-title\"><span lang=\"ar\">أسهل من إنك تبعت رسالة</span><span lang=\"en\">Easier than sending a message</span></h2>\n    </div>\n    <ol class=\"steps\">\n      <li class=\"step rv\"><span class=\"num\">01</span>\n        <h3><span lang=\"ar\">قولنا بتعمل إيه</span><span lang=\"en\">Tell us what you do</span></h3>\n        <p><span lang=\"ar\">اختار نوع الموقع. بنجهزلك كلام بداية عشان متبقاش قدام صفحة فاضية.</span><span lang=\"en\">Pick the kind of site. We prepare smart starting words so you never face a blank page.</span></p>\n      </li>\n      <li class=\"step rv\" style=\"--d:1\"><span class=\"num\">02</span>\n        <h3><span lang=\"ar\">اختار الشكل</span><span lang=\"en\">Choose how it feels</span></h3>\n        <p><span lang=\"ar\">ألوان ومزاج وأقسام. كل اختيار بيظهر في المعاينة جنبك فورًا.</span><span lang=\"en\">Colours, mood, sections. Every tap updates a live preview right next to you.</span></p>\n      </li>\n      <li class=\"step rv\" style=\"--d:2\"><span class=\"num\">03</span>\n        <h3><span lang=\"ar\">أطلق موقعك</span><span lang=\"en\">Launch</span></h3>\n        <p><span lang=\"ar\">دوس زر واحد. موقعك بيتبنى ويتحفظ، وجاهز تعدله أو تبعته للمراجعة.</span><span lang=\"en\">Hit one button. Your site is built, saved and ready to polish or send for review.</span></p>\n      </li>\n    </ol>\n  </div>\n</section>\n\n<!-- Pricing -->\n<section class=\"sec\" id=\"pricing\" aria-labelledby=\"pricing-title\">\n  <div class=\"wrap\">\n    <div class=\"sec-head rv\">\n      <p class=\"eyebrow\"><span lang=\"ar\">الأسعار</span><span lang=\"en\">Pricing</span></p>\n      <h2 class=\"h2\" id=\"pricing-title\"><span lang=\"ar\">اختار الباقة اللي تناسب مشروعك</span><span lang=\"en\">Choose the plan that fits your project</span></h2>\n    </div>\n    <p class=\"price-note\"><span lang=\"ar\">الأرقام بين الأقواس مكان مؤقت لحد ما تتحدد الأسعار النهائية.</span><span lang=\"en\">Figures in brackets are placeholders until final prices are set.</span></p>\n\n    <div class=\"plans\">\n      <article class=\"plan rv\">\n        <h3><span lang=\"ar\">المنيو والكتالوج</span><span lang=\"en\">Menu &amp; Catalog</span></h3>\n        <p class=\"desc\"><span lang=\"ar\">موقع منيو أو كتالوج منتجات لمشروعك.</span><span lang=\"en\">A menu or product catalogue site for your business.</span></p>\n        <div class=\"price\">\n          <div class=\"price-row\"><span class=\"label\"><span lang=\"ar\">إعداد لمرة واحدة</span><span lang=\"en\">One-time setup</span></span><span class=\"ph\">[<span lang=\"ar\">سعر الإعداد</span><span lang=\"en\">setup price</span>]</span></div>\n          <div class=\"price-row\"><span class=\"label\"><span lang=\"ar\">الاشتراك الشهري</span><span lang=\"en\">Monthly</span></span><span class=\"ph\">[<span lang=\"ar\">سعر الاشتراك</span><span lang=\"en\">monthly price</span>]</span></div>\n        </div>\n        <ul class=\"plan-list\">\n          <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">حتى 3 صفحات</span><span lang=\"en\">Up to 3 pages</span></li>\n          <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">حتى 800 صنف في كل صفحة</span><span lang=\"en\">Up to 800 menu items per page</span></li>\n        </ul>\n        <a class=\"btn btn-ghost\" href=\"/signup\"><span lang=\"ar\">ابدأ بالباقة دي</span><span lang=\"en\">Start with this plan</span></a>\n      </article>\n\n      <article class=\"plan rv\" style=\"--d:1\">\n        <h3><span lang=\"ar\">موقع الشركة</span><span lang=\"en\">Business Website</span></h3>\n        <p class=\"desc\"><span lang=\"ar\">موقع لنشاطك التجاري، لحد 5 صفحات.</span><span lang=\"en\">A website for your business, up to 5 pages.</span></p>\n        <div class=\"price\">\n          <div class=\"price-row\"><span class=\"label\"><span lang=\"ar\">إعداد لمرة واحدة</span><span lang=\"en\">One-time setup</span></span><span class=\"ph\">[<span lang=\"ar\">سعر الإعداد</span><span lang=\"en\">setup price</span>]</span></div>\n          <div class=\"price-row\"><span class=\"label\"><span lang=\"ar\">الاشتراك الشهري</span><span lang=\"en\">Monthly</span></span><span class=\"ph\">[<span lang=\"ar\">سعر الاشتراك</span><span lang=\"en\">monthly price</span>]</span></div>\n        </div>\n        <ul class=\"plan-list\">\n          <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">حتى 5 صفحات</span><span lang=\"en\">Up to 5 pages</span></li>\n          <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">حتى 300 صنف منيو في كل صفحة</span><span lang=\"en\">Up to 300 menu items per page</span></li>\n          <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">عنوان خاص بيك</span><span lang=\"en\">Its own web address</span></li>\n        </ul>\n        <a class=\"btn btn-ghost\" href=\"/signup\"><span lang=\"ar\">ابدأ بالباقة دي</span><span lang=\"en\">Start with this plan</span></a>\n      </article>\n\n      <article class=\"plan rv\" style=\"--d:2\">\n        <h3><span lang=\"ar\">كتالوج ديناميكي</span><span lang=\"en\">Dynamic Catalog</span></h3>\n        <p class=\"desc\"><span lang=\"ar\">قاعدة بيانات وخلفية خاصة بمشروعك.</span><span lang=\"en\">A private database and backend for your project.</span></p>\n        <div class=\"price\">\n          <div class=\"price-row\"><span class=\"label\"><span lang=\"ar\">إعداد لمرة واحدة</span><span lang=\"en\">One-time setup</span></span><span class=\"ph\"><span lang=\"ar\">من [سعر الإعداد]</span><span lang=\"en\">from [setup price]</span></span></div>\n          <div class=\"price-row\"><span class=\"label\"><span lang=\"ar\">الاشتراك الشهري</span><span lang=\"en\">Monthly</span></span><span class=\"ph\">[<span lang=\"ar\">سعر الاشتراك</span><span lang=\"en\">monthly price</span>]</span></div>\n        </div>\n        <ul class=\"plan-list\">\n          <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">حتى 5 صفحات</span><span lang=\"en\">Up to 5 pages</span></li>\n          <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">حتى 800 صنف في كل صفحة</span><span lang=\"en\">Up to 800 menu items per page</span></li>\n          <li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><span lang=\"ar\">السعر حسب الخيارات اللي تختارها</span><span lang=\"en\">Price depends on the options you choose</span></li>\n        </ul>\n        <a class=\"btn btn-ghost\" href=\"/signup\"><span lang=\"ar\">ابدأ بالباقة دي</span><span lang=\"en\">Start with this plan</span></a>\n      </article>\n    </div>\n\n    <div class=\"addons\">\n      <div class=\"addon rv\"><span><span lang=\"ar\">ربط دومين خاص بيك</span><span lang=\"en\">Custom domain</span></span><span class=\"ph\">[<span lang=\"ar\">السعر</span><span lang=\"en\">price</span>]</span></div>\n      <div class=\"addon rv\" style=\"--d:1\"><span><span lang=\"ar\">نقل موقع موجود</span><span lang=\"en\">Moving an existing site</span></span><span class=\"ph\">[<span lang=\"ar\">السعر</span><span lang=\"en\">price</span>]</span></div>\n    </div>\n  </div>\n</section>\n\n<!-- FAQ -->\n<section class=\"sec\" id=\"faq\" aria-labelledby=\"faq-title\">\n  <div class=\"wrap\">\n    <div class=\"sec-head rv\">\n      <p class=\"eyebrow\"><span lang=\"ar\">أسئلة شائعة</span><span lang=\"en\">FAQ</span></p>\n      <h2 class=\"h2\" id=\"faq-title\"><span lang=\"ar\">الأسئلة اللي بتتسأل كتير</span><span lang=\"en\">Questions people ask most</span></h2>\n    </div>\n    <div class=\"faq\">\n      <details class=\"rv\">\n        <summary><span lang=\"ar\">محتاج أعرف كود؟</span><span lang=\"en\">Do I need to know how to code?</span></summary>\n        <div class=\"ans\"><span lang=\"ar\">لأ. كل حاجة بتتعمل بأسئلة وبلوكات جاهزة، من غير ما تكتب أي كود.</span><span lang=\"en\">No. Everything is built with questions and ready-made blocks. You don’t write any code.</span></div>\n      </details>\n      <details class=\"rv\">\n        <summary><span lang=\"ar\">ممكن أعمل موقع بالعربي؟</span><span lang=\"en\">Can I build a site in Arabic?</span></summary>\n        <div class=\"ans\"><span lang=\"ar\">أيوه. لو المحتوى أغلبه عربي، الموقع بيتظبط من اليمين لليسار لوحده، وممكن يكون بالعربي والإنجليزي.</span><span lang=\"en\">Yes. If the content is mostly Arabic, the site sets itself to right-to-left, and it can be in Arabic and English.</span></div>\n      </details>\n      <details class=\"rv\">\n        <summary><span lang=\"ar\">الموقع بيتنشر إزاي؟</span><span lang=\"en\">How does my site go live?</span></summary>\n        <div class=\"ans\"><span lang=\"ar\">بتبعت النسخة اللي عملتها للمراجعة، والفريق بيراجعها زي ما بعتها بالظبط. لما توافق عليها، الفريق بينشرها بإيده.</span><span lang=\"en\">You send the version you made for review, and the team reviews exactly what you sent. Once it is approved, the team publishes it by hand.</span></div>\n      </details>\n      <details class=\"rv\">\n        <summary><span lang=\"ar\">أقدر أعدل الموقع بعد ما ينشر؟</span><span lang=\"en\">Can I change my site after it goes live?</span></summary>\n        <div class=\"ans\"><span lang=\"ar\">أيوه، بس طلب التعديل بعد النشر ليه رسوم موضحة في قسم الأسعار.</span><span lang=\"en\">You can request an edit after it goes live. The fee for that is listed in the pricing section.</span></div>\n      </details>\n      <details class=\"rv\">\n        <summary><span lang=\"ar\">إيه اللي يحصل لو الاشتراك خلص؟</span><span lang=\"en\">What happens if my subscription ends?</span></summary>\n        <div class=\"ans\"><span lang=\"ar\">تقدر تصدّر موقعك، أو يتوقف نشره.</span><span lang=\"en\">You can export your site, or have it unpublished.</span></div>\n      </details>\n      <details class=\"rv\">\n        <summary><span lang=\"ar\">ممكن أستخدم دومين خاص بيا؟</span><span lang=\"en\">Can I use my own domain?</span></summary>\n        <div class=\"ans\"><span lang=\"ar\">أيوه. ربط الدومين إضافة لها سعرها المنفصل.</span><span lang=\"en\">Yes. A custom domain is an add-on with its own price.</span></div>\n      </details>\n    </div>\n  </div>\n</section>\n\n<!-- CTA -->\n<section class=\"cta\" aria-labelledby=\"cta-title\">\n  <div class=\"wrap\">\n    <h2 class=\"h2\" id=\"cta-title\"><span lang=\"ar\">جاهز تبني موقعك؟</span><span lang=\"en\">Ready to build your site?</span></h2>\n    <p><span lang=\"ar\">ابدأ بسؤال واحد، وشوف موقعك بيتكوّن قدامك.</span><span lang=\"en\">Start with one question and watch your site take shape.</span></p>\n    <a class=\"btn\" href=\"/signup\"><span lang=\"ar\">ابدأ موقعك</span><span lang=\"en\">Start your site</span>\n      <svg class=\"arrow\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>\n    </a>\n  </div>\n</section>\n\n</main>\n\n<footer class=\"site-foot\">\n  <div class=\"wrap foot\">\n    <div>\n      <a class=\"brand\" href=\"#top\" aria-label=\"WebSide\"><span>Web</span><span class=\"side\">Side</span></a>\n      <p class=\"small\"><span lang=\"ar\">الويب بتاعك. وانت في صفك.</span><span lang=\"en\">Your web. Your side.</span></p>\n    </div>\n    <nav class=\"foot-links\" aria-label=\"Footer\">\n      <a href=\"#pricing\"><span lang=\"ar\">الأسعار</span><span lang=\"en\">Pricing</span></a>\n      <a href=\"#faq\"><span lang=\"ar\">أسئلة شائعة</span><span lang=\"en\">FAQ</span></a>\n      <a href=\"/login\"><span lang=\"ar\">تسجيل الدخول</span><span lang=\"en\">Sign in</span></a>\n      <a href=\"/terms\"><span lang=\"ar\">الشروط</span><span lang=\"en\">Terms</span></a>\n      <a href=\"/privacy\"><span lang=\"ar\">الخصوصية</span><span lang=\"en\">Privacy</span></a>\n    </nav>\n    <p class=\"foot-credit\">\n      <span lang=\"ar\">© 2026 WebSide. صنع بواسطة <a href=\"https://egytronic.pages.dev/\" rel=\"noopener\">Egytronic</a>.</span>\n      <span lang=\"en\">© 2026 WebSide. Made by <a href=\"https://egytronic.pages.dev/\" rel=\"noopener\">Egytronic</a>.</span>\n    </p>\n  </div>\n</footer>\n\n<script>\n(function () {\n  var root = document.documentElement;\n  var btn = document.getElementById('lang-toggle');\n  var titles = { ar: 'WebSide — ابنِ موقعك بإجابة على أسئلة', en: 'WebSide — Build a website by answering questions' };\n\n  function setLang(l) {\n    root.setAttribute('data-lang', l);\n    root.lang = l;\n    root.dir = l === 'ar' ? 'rtl' : 'ltr';\n    document.title = titles[l];\n    btn.textContent = l === 'ar' ? 'English' : 'عربي';\n    btn.lang = l === 'ar' ? 'en' : 'ar';\n    btn.setAttribute('aria-label', l === 'ar' ? 'Switch language to English' : 'التبديل إلى العربية');\n  }\n\n  var q = new URLSearchParams(location.search).get('lang');\n  setLang(q === 'en' ? 'en' : 'ar');\n\n  btn.addEventListener('click', function () {\n    setLang(root.getAttribute('data-lang') === 'ar' ? 'en' : 'ar');\n  });\n\n  // Close the mobile menu after a link is chosen.\n  document.querySelectorAll('.m-panel a').forEach(function (a) {\n    a.addEventListener('click', function () {\n      var d = a.closest('details');\n      if (d) d.open = false;\n    });\n  });\n\n})();\n</script>\n";
+const LANDING_MARKUP = `<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<script>
+(function () {
+  var l = 'ar';
+  try { if (localStorage.getItem('ws-lang') === 'en') l = 'en'; } catch (e) {}
+  var r = document.documentElement;
+  r.setAttribute('data-lang', l);
+  r.lang = l;
+  r.dir = l === 'ar' ? 'rtl' : 'ltr';
+})();
+</script>
+<style>
+:root {
+  --bg: #000000;
+  --surface: #0c0c0c;
+  --surface-2: #151515;
+  --ink: #ffffff;
+  --muted: #bdbdbd;
+  --line: #262626;
+  --line-2: #3d3d3d;
+  --accent: #FF6A00;
+  --accent-hover: #ff8236;
+  --on-accent: #000000;
+  --radius: 18px;
+  --gut: clamp(20px, 5vw, 48px);
+  --font-en: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", "IBM Plex Sans", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: clamp(16px, calc(14px + .25vw), 18px); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-en); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+html[data-lang="ar"] body { font-family: var(--font-ar); line-height: 1.85; }
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; }
+p, h1, h2, h3, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
+p { overflow-wrap: anywhere; }
+
+/* Language: only the active language is shown. Before the script runs, Arabic is the default. */
+html:not([data-lang]) [lang="en"], html[data-lang="ar"] [lang="en"] { display: none !important; }
+html[data-lang="en"] [lang="ar"] { display: none !important; }
+html[data-lang="en"] .eyebrow { text-transform: uppercase; letter-spacing: .12em; }
+html[data-lang="en"] h1, html[data-lang="en"] h2 { letter-spacing: -.02em; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; inset-inline-start: 12px; top: -70px; z-index: 100; background: var(--accent); color: var(--on-accent); padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+.skip:focus { top: 12px; }
+.wrap { width: min(100% - 2 * var(--gut), 1180px); margin-inline: auto; min-width: 0; }
+.sec { padding-block: clamp(70px, 9vw, 120px); border-top: 1px solid var(--line); }
+.sec-head { max-width: 760px; margin-bottom: clamp(36px, 5vw, 56px); }
+.sec-head .lead { margin-top: 1rem; color: var(--muted); font-size: 1.08rem; }
+.eyebrow { color: var(--accent); font-weight: 600; font-size: .9rem; margin-bottom: .9rem; }
+.h2 { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem); line-height: 1.15; }
+html[data-lang="ar"] .h2 { line-height: 1.35; }
+.muted { color: var(--muted); }
+.accent { color: var(--accent); }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 50px; padding: 0 24px; border-radius: 12px; border: 1px solid transparent; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; text-align: center; transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { border-color: var(--line-2); color: var(--ink); background: transparent; }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-sm { min-height: 40px; padding: 0 16px; font-size: .95rem; }
+.btn-block { width: 100%; }
+
+/* Header */
+.site-head { position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+.bar { display: flex; align-items: center; gap: 14px; min-height: 72px; }
+.brand { text-decoration: none; font-weight: 700; font-size: 1.5rem; letter-spacing: -.02em; direction: ltr; unicode-bidi: isolate; }
+.brand .side { color: var(--accent); }
+.nav { display: none; gap: 26px; margin-inline-start: 36px; }
+.nav a, .foot-links a { text-decoration: none; color: var(--muted); font-size: .95rem; }
+.nav a:hover, .foot-links a:hover { color: var(--ink); }
+.head-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; }
+.lang-btn { min-height: 40px; min-width: 76px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; }
+.lang-btn:hover { border-color: var(--accent); color: var(--accent); }
+.head-cta { display: none; }
+.m-nav { position: relative; }
+.m-nav summary { list-style: none; cursor: pointer; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; border: 1px solid var(--line-2); border-radius: 10px; font-size: .95rem; font-weight: 600; }
+.m-nav summary::-webkit-details-marker { display: none; }
+.m-nav[open] summary { border-color: var(--accent); color: var(--accent); }
+.m-panel { position: absolute; inset-inline-end: 0; top: calc(100% + 10px); width: min(300px, 86vw); padding: 12px; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 14px; display: grid; gap: 2px; }
+.m-panel a { display: block; padding: 12px; border-radius: 10px; text-decoration: none; }
+.m-panel a:hover { background: #222; color: var(--accent); }
+@media (min-width: 900px) {
+  .nav { display: flex; }
+  .head-cta { display: inline-flex; }
+  .m-nav { display: none; }
+}
+
+/* Hero */
+.hero { padding-block: clamp(56px, 9vw, 120px) clamp(60px, 8vw, 100px); position: relative; }
+.hero::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 6px; background: var(--accent); }
+.hero h1 { font-size: clamp(2.3rem, 1.2rem + 4.8vw, 4.6rem); line-height: 1.08; max-width: 16ch; }
+html[data-lang="ar"] .hero h1 { line-height: 1.3; max-width: 18ch; }
+.hero .lead { margin-top: 1.4rem; color: var(--muted); font-size: clamp(1.05rem, .95rem + .5vw, 1.25rem); max-width: 60ch; }
+.hero-actions { margin-top: 2.2rem; display: flex; flex-wrap: wrap; gap: 12px; }
+.facts { margin-top: clamp(44px, 6vw, 72px); display: grid; gap: 14px; grid-template-columns: 1fr; }
+.fact { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: var(--surface); min-width: 0; }
+.fact strong { display: block; font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem); color: var(--accent); line-height: 1.2; }
+.fact span { display: block; margin-top: .4rem; color: var(--muted); font-size: .98rem; }
+@media (min-width: 720px) { .facts { grid-template-columns: repeat(3, 1fr); } }
+
+/* Cards */
+.grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: clamp(22px, 2.6vw, 30px); min-width: 0; }
+.card h3 { font-size: 1.18rem; }
+.card p { margin-top: .6rem; color: var(--muted); }
+.card .num { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 700; margin-bottom: 1rem; }
+@media (min-width: 720px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 980px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } .grid-4 { grid-template-columns: repeat(4, 1fr); } }
+
+/* Menu band */
+.split { display: grid; gap: 40px; align-items: start; }
+@media (min-width: 900px) { .split { grid-template-columns: 1fr 1fr; gap: 64px; } }
+.checks { display: grid; gap: 14px; margin-top: 1.6rem; }
+.checks li { display: flex; gap: 12px; align-items: flex-start; }
+.checks li::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: .6em; border-radius: 50%; background: var(--accent); }
+.checks b { font-weight: 600; }
+.menu-card { border: 1px solid var(--line-2); border-radius: 22px; background: var(--surface); padding: clamp(22px, 3vw, 34px); }
+.menu-card h3 { font-size: 1.4rem; color: var(--accent); border-bottom: 1px solid var(--line-2); padding-bottom: .6rem; }
+.menu-card ul { margin-top: 1rem; display: grid; gap: 14px; }
+.menu-card li { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.menu-card li .n { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.menu-card li .dots { flex: 1; min-width: 12px; border-bottom: 1px dotted var(--line-2); transform: translateY(-4px); }
+.menu-card li .p { font-weight: 600; white-space: nowrap; }
+.menu-card .sub { margin-top: 1.2rem; color: var(--muted); font-size: .95rem; }
+
+/* Steps */
+.steps { display: grid; gap: 16px; grid-template-columns: 1fr; counter-reset: step; }
+.step { position: relative; border-top: 3px solid var(--accent); padding-top: 22px; min-width: 0; }
+.step .k { color: var(--accent); font-weight: 700; font-size: .9rem; }
+.step h3 { font-size: 1.2rem; margin-top: .4rem; }
+.step p { margin-top: .6rem; color: var(--muted); }
+@media (min-width: 900px) { .steps { grid-template-columns: repeat(4, 1fr); gap: 24px; } }
+
+/* Pricing */
+.plans { display: grid; gap: 18px; grid-template-columns: 1fr; align-items: stretch; }
+@media (min-width: 960px) { .plans { grid-template-columns: repeat(3, 1fr); } }
+.plan { display: flex; flex-direction: column; border: 1px solid var(--line-2); border-radius: 22px; padding: clamp(24px, 3vw, 34px); background: var(--surface); min-width: 0; }
+.plan.featured { border: 2px solid var(--accent); background: #120800; }
+.plan .tag { align-self: flex-start; background: var(--accent); color: var(--on-accent); font-size: .8rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-bottom: 1rem; }
+.plan h3 { font-size: 1.35rem; }
+.plan .note { margin-top: .5rem; color: var(--muted); font-size: .98rem; min-height: 3.2em; }
+.price { margin-top: 1.4rem; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.price .from { color: var(--muted); font-size: .95rem; }
+.price .big { font-size: clamp(2.2rem, 1.6rem + 2vw, 3rem); font-weight: 700; line-height: 1; }
+.price .cur { color: var(--muted); font-size: .98rem; }
+.price-monthly { margin-top: .6rem; color: var(--muted); }
+.price-monthly b { color: var(--ink); font-weight: 600; }
+.plan ul.inc { margin-top: 1.4rem; display: grid; gap: 10px; flex: 1; }
+.plan ul.inc li { display: flex; gap: 10px; color: var(--ink); font-size: .98rem; }
+.plan ul.inc li::before { content: "✓"; flex: none; color: var(--accent); font-weight: 700; }
+.plan .btn { margin-top: 1.6rem; }
+.extras { margin-top: 28px; display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .extras { grid-template-columns: repeat(3, 1fr); } }
+.extra { border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--surface); min-width: 0; }
+.extra strong { display: block; font-size: 1.25rem; color: var(--accent); }
+.extra span { display: block; margin-top: .3rem; color: var(--muted); font-size: .98rem; }
+.pay-note { margin-top: 26px; color: var(--muted); font-size: .98rem; max-width: 80ch; }
+.pay-note + .pay-note { margin-top: 10px; }
+
+/* FAQ */
+.faq { max-width: 860px; display: grid; gap: 12px; }
+.faq details { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 0 22px; }
+.faq details[open] { border-color: var(--accent); }
+.faq summary { cursor: pointer; list-style: none; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 600; font-size: 1.05rem; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; color: var(--accent); font-size: 1.5rem; line-height: 1; }
+.faq details[open] summary::after { content: "−"; }
+.faq .ans { padding-bottom: 20px; color: var(--muted); }
+.faq summary:focus-visible { outline-offset: -3px; }
+
+/* Final CTA */
+.cta { border-top: 1px solid var(--line); padding-block: clamp(70px, 9vw, 110px); background: linear-gradient(180deg, #000 0%, #1a0b00 100%); text-align: center; }
+.cta h2 { font-size: clamp(2rem, 1.2rem + 3vw, 3.4rem); line-height: 1.15; max-width: 22ch; margin-inline: auto; }
+.cta p { margin: 1.1rem auto 0; color: var(--muted); max-width: 56ch; }
+.cta .hero-actions { justify-content: center; }
+
+/* Footer */
+.site-foot { border-top: 1px solid var(--line); padding-block: 40px 48px; }
+.foot { display: grid; gap: 26px; }
+@media (min-width: 900px) { .foot { grid-template-columns: 1fr auto; align-items: center; } }
+.foot-links { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.foot-credit { color: var(--muted); font-size: .9rem; }
+.foot-credit a { color: var(--accent); }
+.small { color: var(--muted); font-size: .95rem; margin-top: .5rem; }
+</style>
+
+<a class="skip" href="#main"><span lang="ar">تخطي للمحتوى</span><span lang="en">Skip to content</span></a>
+
+<header class="site-head" id="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="WebSide"><span>Web</span><span class="side">Side</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#features"><span lang="ar">المميزات</span><span lang="en">Features</span></a>
+      <a href="#menus"><span lang="ar">المنيو</span><span lang="en">Menus</span></a>
+      <a href="#how"><span lang="ar">إزاي بيشتغل</span><span lang="en">How it works</span></a>
+      <a href="#pricing"><span lang="ar">الأسعار</span><span lang="en">Pricing</span></a>
+      <a href="#faq"><span lang="ar">أسئلة شائعة</span><span lang="en">FAQ</span></a>
+    </nav>
+    <div class="head-actions">
+      <button class="lang-btn" id="lang-toggle" type="button"><span lang="ar">English</span><span lang="en">عربي</span></button>
+      <a class="btn btn-ghost btn-sm" href="/login"><span lang="ar">تسجيل الدخول</span><span lang="en">Sign in</span></a>
+      <a class="btn btn-primary btn-sm head-cta" href="/signup"><span lang="ar">ابدأ موقعك</span><span lang="en">Start your site</span></a>
+      <details class="m-nav">
+        <summary><span lang="ar">القائمة</span><span lang="en">Menu</span></summary>
+        <div class="m-panel">
+          <a href="#features"><span lang="ar">المميزات</span><span lang="en">Features</span></a>
+          <a href="#menus"><span lang="ar">المنيو</span><span lang="en">Menus</span></a>
+          <a href="#how"><span lang="ar">إزاي بيشتغل</span><span lang="en">How it works</span></a>
+          <a href="#pricing"><span lang="ar">الأسعار</span><span lang="en">Pricing</span></a>
+          <a href="#faq"><span lang="ar">أسئلة شائعة</span><span lang="en">FAQ</span></a>
+          <a href="/signup"><span lang="ar">ابدأ موقعك</span><span lang="en">Start your site</span></a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow"><span lang="ar">الويب بتاعك. وانت في صفك.</span><span lang="en">Your web. Your side.</span></p>
+    <h1>
+      <span lang="ar">موقعك بالعربي والإنجليزي، من غير ما تكتب كود</span>
+      <span lang="en">Your website in Arabic and English, without writing code</span>
+    </h1>
+    <p class="lead">
+      <span lang="ar">ابنِ موقعك أو منيو الكافيه أو المطعم بنفسك في محرر بالسحب والإفلات. شوف المعاينة قبل ما تنشر، واحفظ نسخ من الموقع، وبعدين ابعته للمراجعة. كل الأسعار بالجنيه المصري ومكتوبة تحت.</span>
+      <span lang="en">Build your site, or your café or restaurant menu, yourself in a drag-and-drop editor. Preview it before it goes live, save versions along the way, then send it for review. Every price in Egyptian pounds is listed below.</span>
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/signup"><span lang="ar">ابدأ موقعك</span><span lang="en">Start your site</span></a>
+      <a class="btn btn-ghost" href="#pricing"><span lang="ar">شوف الأسعار</span><span lang="en">See the prices</span></a>
+    </div>
+    <div class="facts">
+      <div class="fact">
+        <strong><span lang="ar">499 جنيه</span><span lang="en">EGP 499</span></strong>
+        <span lang="ar">إعداد مرة واحدة لمنيو الكافيه أو المحل</span>
+        <span lang="en">One-time setup for a café or shop menu</span>
+      </div>
+      <div class="fact">
+        <strong><span lang="ar">49 جنيه في الشهر</span><span lang="en">EGP 49 a month</span></strong>
+        <span lang="ar">الاشتراك الشهري لنفس الباقة</span>
+        <span lang="en">Monthly fee for the same plan</span>
+      </div>
+      <div class="fact">
+        <strong><span lang="ar">30 يوم</span><span lang="en">30 days</span></strong>
+        <span lang="ar">مدة كل اشتراك، ويبدأ بعد اعتماد الدفع</span>
+        <span lang="en">Length of each subscription, starting once payment is approved</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span lang="ar">المميزات</span><span lang="en">Features</span></p>
+      <h2 class="h2" id="features-title"><span lang="ar">كل اللي محتاجه عشان موقعك يبان كويس على النت</span><span lang="en">Everything you need to look good online</span></h2>
+    </div>
+    <div class="grid grid-3">
+      <article class="card">
+        <span class="num" aria-hidden="true">1</span>
+        <h3><span lang="ar">محرر بالسحب والإفلات</span><span lang="en">Drag-and-drop editor</span></h3>
+        <p><span lang="ar">ضيف عناوين ونصوص وصور وأزرار وأسئلة شائعة وأرقام ومعرض صور وفورم تواصل، ورتبهم زي ما تحب.</span><span lang="en">Add headings, text, images, buttons, FAQ, numbers, a photo gallery and a contact form, and arrange them however you like.</span></p>
+      </article>
+      <article class="card">
+        <span class="num" aria-hidden="true">2</span>
+        <h3><span lang="ar">معاينة قبل النشر</span><span lang="en">Preview before publishing</span></h3>
+        <p><span lang="ar">شوف الموقع زي ما هيظهر على الموبايل والكمبيوتر، واحفظ نسخة ثابتة كل ما تخلّص تعديل.</span><span lang="en">See the site the way it will look on phone and computer, and save a fixed version every time you finish an edit.</span></p>
+      </article>
+      <article class="card">
+        <span class="num" aria-hidden="true">3</span>
+        <h3><span lang="ar">عربي وإنجليزي في نفس الموقع</span><span lang="en">Arabic and English on the same site</span></h3>
+        <p><span lang="ar">خطوط عربية وإنجليزية، واتجاه الصفحة بيتظبط تلقائي (من اليمين لليسار للعربي). وفيه حوالي 125 خط تختار منهم.</span><span lang="en">Arabic and English fonts, with the page direction set automatically (right to left for Arabic). About 125 fonts to choose from.</span></p>
+      </article>
+      <article class="card">
+        <span class="num" aria-hidden="true">4</span>
+        <h3><span lang="ar">قوالب بداية حسب نشاطك</span><span lang="en">Starter templates for your business</span></h3>
+        <p><span lang="ar">أعمال، بورتفوليو، متجر، مطعم أو كافيه، فرح أو مناسبة، مدونة، وكالة، أو جمعية. وفيه 7 ألوان للموقع كله.</span><span lang="en">Business, portfolio, online shop, restaurant or café, event or wedding, personal or blog, agency, or nonprofit. Seven colour themes for the whole site.</span></p>
+      </article>
+      <article class="card">
+        <span class="num" aria-hidden="true">5</span>
+        <h3><span lang="ar">واتساب وQR وساعات العمل</span><span lang="en">WhatsApp, QR code and opening hours</span></h3>
+        <p><span lang="ar">زرار واتساب، وكود QR للمنيو، وساعات العمل ظاهرة للزباين في أول الصفحة.</span><span lang="en">A WhatsApp button, a QR code for your menu, and your opening hours shown to customers.</span></p>
+      </article>
+      <article class="card">
+        <span class="num" aria-hidden="true">6</span>
+        <h3><span lang="ar">مراجعة قبل النشر</span><span lang="en">Review before it goes live</span></h3>
+        <p><span lang="ar">لما تبعت الموقع للمراجعة، المراجعة بتكون على نفس النسخة اللي بعتها بالظبط.</span><span lang="en">When you send the site for review, the review is done on exactly the version you sent.</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="menus" aria-labelledby="menus-title">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow"><span lang="ar">المنيو والكتالوج</span><span lang="en">Menus and catalogues</span></p>
+      <h2 class="h2" id="menus-title"><span lang="ar">منيو الكافيه والمطعم جاهز من أول يوم</span><span lang="en">A café or restaurant menu, ready from day one</span></h2>
+      <p class="lead muted" style="margin-top:1rem"><span lang="ar">المنيو هو الأساس في WebSide. كل صنف ليه اسم وسعر وصورة، وتقدر تخفيه لو خلص، وترتب الأقسام زي ما تحب.</span><span lang="en">The menu is the core of WebSide. Each item has a name, price and photo, you can hide an item that is sold out, and you choose the order of the sections.</span></p>
+      <ul class="checks">
+        <li><span><span lang="ar"><b>أقسام وأصناف:</b> كل صنف ليه اسمه وسعره وصورته.</span><span lang="en"><b>Sections and items:</b> each item has its name, price and photo.</span></span></li>
+        <li><span><span lang="ar"><b>4 طرق لعرض المنيو:</b> قائمة، أو شبكة بالصور، أو قائمة أسعار مضغوطة بعمودين، أو تبويبات لكل قسم.</span><span lang="en"><b>4 ways to show it:</b> a list, a photo grid, a compact two-column price list, or tabs per section.</span></span></li>
+        <li><span><span lang="ar"><b>طلبات من المنيو:</b> الزباين يبعتوا طلبهم من المنيو المنشور، وتشوف الطلبات في لوحة التحكم وتصدّرها ملف CSV.</span><span lang="en"><b>Orders from the menu:</b> customers send their order from the published menu, you see it in your dashboard and can export it as a CSV file.</span></span></li>
+      </ul>
+    </div>
+    <aside class="menu-card" aria-label="">
+      <h3><span lang="ar">مثال على شكل المنيو</span><span lang="en">Example of a menu layout</span></h3>
+      <ul>
+        <li><span class="n"><span lang="ar">قسم القهوة</span><span lang="en">Coffee section</span></span><span class="dots"></span><span class="p"><span lang="ar">جنيه</span><span lang="en">EGP</span></span></li>
+      </ul>
+      <p class="sub"><span lang="ar">الأسماء والأسعار هنا للشكل بس. منيو موقعك هيتكتب بأصنافك وأسعارك انت.</span><span lang="en">Names and prices here are for illustration only. Your menu is filled in with your own items and prices.</span></p>
+    </aside>
+  </div>
+</section>
+
+<section class="sec" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span lang="ar">إزاي بيشتغل</span><span lang="en">How it works</span></p>
+      <h2 class="h2" id="how-title"><span lang="ar">أربع خطوات من الفكرة للموقع المنشور</span><span lang="en">Four steps from idea to published site</span></h2>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <span class="k">01</span>
+        <h3><span lang="ar">اختار نوع موقعك</span><span lang="en">Pick your type of site</span></h3>
+        <p><span lang="ar">ابدأ من قالب بداية يناسب نشاطك، وبعدين عدّل كل حاجة.</span><span lang="en">Start from a template that fits your business, then change anything you like.</span></p>
+      </li>
+      <li class="step">
+        <span class="k">02</span>
+        <h3><span lang="ar">عدّل وشوف المعاينة</span><span lang="en">Edit and preview</span></h3>
+        <p><span lang="ar">النصوص والصور والألوان والخطوط، وشوف الموقع قبل ما يتنشر.</span><span lang="en">Text, images, colours and fonts. Check the site before anything goes live.</span></p>
+      </li>
+      <li class="step">
+        <span class="k">03</span>
+        <h3><span lang="ar">احفظ واطلب المراجعة</span><span lang="en">Save and request review</span></h3>
+        <p><span lang="ar">النسخة اللي بتبعتها بتتحفظ كنسخة ثابتة، والمراجعة بتكون عليها.</span><span lang="en">The version you send is saved as a fixed copy, and the review is done on that copy.</span></p>
+      </li>
+      <li class="step">
+        <span class="k">04</span>
+        <h3><span lang="ar">الاعتماد والنشر</span><span lang="en">Approval and publishing</span></h3>
+        <p><span lang="ar">بعد ما الموقع يتعتمد، فريقنا بينشره على الرابط.</span><span lang="en">Once the site is approved, our team publishes it at its address.</span></p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="pricing" aria-labelledby="pricing-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span lang="ar">الأسعار</span><span lang="en">Pricing</span></p>
+      <h2 class="h2" id="pricing-title"><span lang="ar">الأسعار بالجنيه المصري</span><span lang="en">Prices in Egyptian pounds</span></h2>
+      <p class="lead"><span lang="ar">ابني موقعك مجاناً، وبتدفع لما تنشر. مبلغ الإعداد مرة واحدة، وبعده اشتراك شهري.</span><span lang="en">Build for free, and pay when you go live. A one-time setup fee, then a monthly fee.</span></p>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <h3><span lang="ar">منيو وكتالوج</span><span lang="en">Menu and Catalogue</span></h3>
+        <p class="note"><span lang="ar">للكافيهات والمطاعم والمحلات اللي عايزة منيو أو كتالوج على النت.</span><span lang="en">For cafés, restaurants and shops that need a menu or catalogue online.</span></p>
+        <p class="price"><span class="big">499</span><span class="cur"><span lang="ar">جنيه إعداد لمرة واحدة</span><span lang="en">EGP one-time setup</span></span></p>
+        <p class="price-monthly"><span lang="ar">بعدها <b>49 جنيه</b> في الشهر</span><span lang="en">Then <b>EGP 49</b> a month</span></p>
+        <ul class="inc">
+          <li><span lang="ar">لحد 3 صفحات</span><span lang="en">Up to 3 pages</span></li>
+          <li><span lang="ar">لحد 80 بلوك في الصفحة</span><span lang="en">Up to 80 blocks per page</span></li>
+          <li><span lang="ar">لحد 800 صنف في المنيو لكل صفحة</span><span lang="en">Up to 800 menu items per page</span></li>
+          <li><span lang="ar">واتساب، وكود QR، وساعات العمل</span><span lang="en">WhatsApp, QR code and opening hours</span></li>
+          <li><span lang="ar">طلبات من المنيو المنشور</span><span lang="en">Orders from the published menu</span></li>
+        </ul>
+        <a class="btn btn-ghost btn-block" href="/signup"><span lang="ar">ابدأ بالمنيو</span><span lang="en">Start with a menu</span></a>
+      </article>
+      <article class="plan featured">
+        <span class="tag"><span lang="ar">الأكثر اختياراً</span><span lang="en">Most chosen</span></span>
+        <h3><span lang="ar">موقع أعمال</span><span lang="en">Business Website</span></h3>
+        <p class="note"><span lang="ar">موقع صغير لنشاطك، وليه عنوان خاص بيه.</span><span lang="en">A small business website with its own address.</span></p>
+        <p class="price"><span class="big">999</span><span class="cur"><span lang="ar">جنيه إعداد لمرة واحدة</span><span lang="en">EGP one-time setup</span></span></p>
+        <p class="price-monthly"><span lang="ar">بعدها <b>79 جنيه</b> في الشهر</span><span lang="en">Then <b>EGP 79</b> a month</span></p>
+        <ul class="inc">
+          <li><span lang="ar">لحد 5 صفحات</span><span lang="en">Up to 5 pages</span></li>
+          <li><span lang="ar">لحد 120 بلوك في الصفحة</span><span lang="en">Up to 120 blocks per page</span></li>
+          <li><span lang="ar">لحد 300 صنف في المنيو لكل صفحة</span><span lang="en">Up to 300 menu items per page</span></li>
+          <li><span lang="ar">فورم تواصل، وأسئلة شائعة، ومعرض صور</span><span lang="en">Contact form, FAQ and photo gallery</span></li>
+          <li><span lang="ar">تحريك وتصميم إضافي يضيفه فريقنا</span><span lang="en">Motion graphics added by our team</span></li>
+        </ul>
+        <a class="btn btn-primary btn-block" href="/signup"><span lang="ar">ابدأ موقع الأعمال</span><span lang="en">Start a business site</span></a>
+      </article>
+      <article class="plan">
+        <h3><span lang="ar">كتالوج ديناميكي</span><span lang="en">Dynamic Catalogue</span></h3>
+        <p class="note"><span lang="ar">لما تحتاج طلبات وقاعدة بيانات ولوحة تحكم.</span><span lang="en">When you need orders, a database and an admin panel.</span></p>
+        <p class="price"><span class="from"><span lang="ar">من</span><span lang="en">from</span></span><span class="big">1,999</span><span class="cur"><span lang="ar">جنيه إعداد لمرة واحدة</span><span lang="en">EGP one-time setup</span></span></p>
+        <p class="price-monthly"><span lang="ar">بعدها <b>149 جنيه</b> في الشهر</span><span lang="en">Then <b>EGP 149</b> a month</span></p>
+        <ul class="inc">
+          <li><span lang="ar">لحد 5 صفحات، ولحد 800 صنف في المنيو لكل صفحة</span><span lang="en">Up to 5 pages, up to 800 menu items per page</span></li>
+          <li><span lang="ar">تعدل المنيو والطلبات بنفسك من لوحة تحكم</span><span lang="en">Edit your menu and orders yourself from a dashboard</span></li>
+          <li><span lang="ar">قاعدة بيانات خاصة بيك: تربط حسابك الخاص، أو نجهزها لك</span><span lang="en">A private backend: connect your own, or we set it up for you</span></li>
+          <li><span lang="ar">تصدير بياناتك في أي وقت</span><span lang="en">Export your data any time</span></li>
+        </ul>
+        <p class="muted" style="margin-top:1rem;font-size:.95rem"><span lang="ar">سعر الباك إند بيختلف حسب الخيارات، وتواصل معنا لو عايز تعرف السعر.</span><span lang="en">The backend price depends on the options you choose. Contact us for the exact price.</span></p>
+        <a class="btn btn-ghost btn-block" href="/signup"><span lang="ar">ابدأ الكتالوج الديناميكي</span><span lang="en">Start a dynamic catalogue</span></a>
+      </article>
+    </div>
+    <div class="extras" aria-label="">
+      <div class="extra"><strong>250 <span lang="ar" style="display:inline;margin:0">جنيه</span><span lang="en" style="display:inline;margin:0">EGP</span></strong><span lang="ar">دومين خاص بيك، إضافة اختيارية</span><span lang="en">Your own domain, optional add-on</span></div>
+      <div class="extra"><strong>600 <span lang="ar" style="display:inline;margin:0">جنيه</span><span lang="en" style="display:inline;margin:0">EGP</span></strong><span lang="ar">نقل موقع موجود عندك لينا</span><span lang="en">Moving an existing site to WebSide</span></div>
+      <div class="extra"><strong>50 <span lang="ar" style="display:inline;margin:0">جنيه</span><span lang="en" style="display:inline;margin:0">EGP</span></strong><span lang="ar">طلب تعديل لاحق على الموقع</span><span lang="en">A later edit request on your site</span></div>
+    </div>
+    <p class="pay-note"><span lang="ar">لو تدفع سنة مقدماً، بناخد منك سنة ونديك شهرين مجاناً.</span><span lang="en">If you pay for a year upfront, you get 2 months free.</span></p>
+    <p class="pay-note"><span lang="ar">الدفع حالياً يدوي: بتحوّل على الطريقة المعروضة في صفحة الاشتراكات (InstaPay أو محفظة أو تحويل بنكي)، والتفعيل بيتم بعد ما فريقنا يراجع التحويل.</span><span lang="en">Payment is manual for now: you transfer using the method shown on the subscription page (InstaPay, a mobile wallet or bank transfer), and activation happens after our team checks the transfer.</span></p>
+    <p class="pay-note"><a href="/pricing"><span lang="ar">صفحة الأسعار الكاملة</span><span lang="en">Full pricing page</span></a></p>
+  </div>
+</section>
+
+<section class="sec" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow"><span lang="ar">أسئلة شائعة</span><span lang="en">FAQ</span></p>
+      <h2 class="h2" id="faq-title"><span lang="ar">إجابات على أكتر الأسئلة</span><span lang="en">Answers to the most common questions</span></h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary><span lang="ar">هل محتاج أعرف كود؟</span><span lang="en">Do I need to know how to code?</span></summary>
+        <p class="ans"><span lang="ar">لأ. المحرر بالسحب والإفلات، وكل حاجة فيه بتتعدل من الشاشة.</span><span lang="en">No. The editor works by drag and drop, and everything is changed on screen.</span></p>
+      </details>
+      <details>
+        <summary><span lang="ar">هل أقدر أستخدم العربي والإنجليزي في نفس الموقع؟</span><span lang="en">Can I use Arabic and English on the same site?</span></summary>
+        <p class="ans"><span lang="ar">أيوه. الخطوط العربية والإنجليزية متاحة، والاتجاه بيتظبط حسب اللغة.</span><span lang="en">Yes. Arabic and English fonts are available, and the direction follows the language.</span></p>
+      </details>
+      <details>
+        <summary><span lang="ar">الموقع بيتنشر إمتى؟</span><span lang="en">When does my site go live?</span></summary>
+        <p class="ans"><span lang="ar">بعد ما تبعت النسخة للمراجعة وتتعتمد، فريقنا بينشره. الموقع مش بيتنشر من غير اعتماد.</span><span lang="en">After you send the version for review and it is approved, our team publishes it. A site is never published without approval.</span></p>
+      </details>
+      <details>
+        <summary><span lang="ar">بأدفع إزاي؟</span><span lang="en">How do I pay?</span></summary>
+        <p class="ans"><span lang="ar">الدفع حالياً بتحويل على الطريقة المعروضة في صفحة الاشتراكات، وبعدين التفعيل بيتم بعد مراجعة التحويل. الاشتراك مدته 30 يوم من تاريخ اعتماد التحويل.</span><span lang="en">For now you pay by transfer, using the method shown on the subscription page. Activation happens after we check the transfer. Each subscription lasts 30 days from the date the transfer is approved.</span></p>
+      </details>
+      <details>
+        <summary><span lang="ar">هل فيه استرداد للفلوس؟</span><span lang="en">Can I get a refund?</span></summary>
+        <p class="ans"><span lang="ar">بعد اعتماد الاشتراك وبدء المدة مفيش استرداد، إلا لو حصل خطأ من ناحيتنا. ابعتلنا وهنبص في الحالة.</span><span lang="en">Once a subscription is approved and its period has started, there is no refund, unless the mistake was on our side. Write to us and we will look at your case.</span></p>
+      </details>
+      <details>
+        <summary><span lang="ar">أقدر أوقف الموقع أو أمسحه؟</span><span lang="en">Can I delete my site or close my account?</span></summary>
+        <p class="ans"><span lang="ar">أيوه، تقدر تمسح موقعك أو حسابك في أي وقت. ولما الاشتراك ينتهي، تقدر تصدّر بياناتك أو توقف نشر الموقع.</span><span lang="en">Yes, you can delete your site or your account at any time. When a subscription ends, you can export your data or take the site offline.</span></p>
+      </details>
+      <details>
+        <summary><span lang="ar">المحتوى بتاعي ملكي؟</span><span lang="en">Do I own my content?</span></summary>
+        <p class="ans"><span lang="ar">أيوه. النصوص والصور اللي بتحطها في موقعك ملكك، وانت مسؤول إن عندك الحق تستخدمها.</span><span lang="en">Yes. The text and images you put on your site are yours, and you are responsible for having the right to use them.</span></p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="cta-title">
+  <div class="wrap">
+    <h2 id="cta-title"><span lang="ar">ابدأ موقعك النهارده</span><span lang="en">Start your site today</span></h2>
+    <p><span lang="ar">سجّل حساب، واختار قالب، وابدأ التعديل. مفيش حاجة هتتنشر من غير مراجعة واعتماد.</span><span lang="en">Create an account, pick a template and start editing. Nothing goes live without review and approval.</span></p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/signup"><span lang="ar">ابدأ موقعك</span><span lang="en">Start your site</span></a>
+      <a class="btn btn-ghost" href="/login"><span lang="ar">عندي حساب، ادخل</span><span lang="en">I have an account, sign in</span></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="#top" aria-label="WebSide"><span>Web</span><span class="side">Side</span></a>
+      <p class="small"><span lang="ar">الويب بتاعك. وانت في صفك.</span><span lang="en">Your web. Your side.</span></p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="#pricing"><span lang="ar">الأسعار</span><span lang="en">Pricing</span></a>
+      <a href="#faq"><span lang="ar">أسئلة شائعة</span><span lang="en">FAQ</span></a>
+      <a href="/login"><span lang="ar">تسجيل الدخول</span><span lang="en">Sign in</span></a>
+      <a href="/terms"><span lang="ar">الشروط</span><span lang="en">Terms</span></a>
+      <a href="/privacy"><span lang="ar">الخصوصية</span><span lang="en">Privacy</span></a>
+    </nav>
+    <p class="foot-credit">
+      <span lang="ar">© 2026 WebSide. صنع بواسطة <a href="https://egytronic.pages.dev/" rel="noopener">Egytronic</a>.</span>
+      <span lang="en">© 2026 WebSide. Made by <a href="https://egytronic.pages.dev/" rel="noopener">Egytronic</a>.</span>
+    </p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('lang-toggle');
+  var titles = { ar: 'WebSide — موقعك بالعربي والإنجليزي', en: 'WebSide — Your website in Arabic and English' };
+  var descs = {
+    ar: 'ابنِ موقعك أو منيو الكافيه والمطعم بنفسك. أسعار واضحة بالجنيه المصري.',
+    en: 'Build your site or your café or restaurant menu yourself. Clear prices in Egyptian pounds.'
+  };
+
+  function setLang(l, save) {
+    root.setAttribute('data-lang', l);
+    root.lang = l;
+    root.dir = l === 'ar' ? 'rtl' : 'ltr';
+    document.title = titles[l];
+    var d = document.querySelector('meta[name="description"]');
+    if (d) d.setAttribute('content', descs[l]);
+    btn.setAttribute('aria-label', l === 'ar' ? 'Switch to English' : 'التبديل إلى العربية');
+    if (save) { try { localStorage.setItem('ws-lang', l); } catch (e) {} }
+  }
+
+  var current = root.getAttribute('data-lang') === 'en' ? 'en' : 'ar';
+  setLang(current, false);
+
+  btn.addEventListener('click', function () {
+    setLang(root.getAttribute('data-lang') === 'en' ? 'ar' : 'en', true);
+  });
+
+  document.querySelectorAll('.m-panel a').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var d = a.closest('details');
+      if (d) d.open = false;
+    });
+  });
+})();
+</script>
+`;
 
 export const metadata: Metadata = {
-  title: { absolute: "WebSide — ابنِ موقعك بإجابة على أسئلة" },
-  description: "WebSide بيخليك تبني موقع احترافي لشغلك بالإجابة على أسئلة بسيطة، مع معاينة مباشرة ومنيو للمطاعم والكافيهات.",
+  title: { absolute: "WebSide — موقعك بالعربي والإنجليزي" },
+  description: "ابنِ موقعك أو منيو الكافيه والمطعم بنفسك. أسعار واضحة بالجنيه المصري. Build your site or menu yourself, with clear prices in EGP.",
   openGraph: {
     title: "WebSide — Your web. Your side.",
-    description: "ابنِ موقعك بإجابة على أسئلة بسيطة. Build a website by answering questions.",
+    description: "ابنِ موقعك بنفسك. Build your website yourself, in Arabic or English.",
     type: "website",
   },
 };
