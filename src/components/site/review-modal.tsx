@@ -12,6 +12,7 @@ import { Field } from "@/components/ui/field";
 import { isOpenStatus, submissionStatus } from "@/lib/submission-status";
 import { cn, formatDateTime } from "@/lib/utils";
 import { PLAN_LIMITS, SITE_PLANS, isSitePlan } from "@/lib/limits";
+import { publishViaRoute } from "@/lib/publish/client";
 import { deletePaymentProof, getPaymentProofUrl, recordPublication, reviewSubmission, setSitePlan, takeSubmission } from "@/app/sudo/actions";
 import type { SudoQueueItem } from "@/lib/queries/sudo";
 
@@ -48,6 +49,16 @@ export function ReviewModal({ item, onClose }: Props) {
     }
     router.refresh();
     onClose();
+  }
+
+  /** Approving a payment-backed version publishes it right away: no second step. */
+  async function approveAndPublish(): Promise<{ ok: boolean; error?: string }> {
+    const r = await reviewSubmission(submission.id, "approved", notes);
+    if (!r.ok) return r;
+    const p = await publishViaRoute(submission.id);
+    if (p.ok) return r;
+    router.refresh();
+    return { ok: false, error: `اتوافق عليه، بس النشر التلقائي فشل: ${p.error ?? "خطأ"}. اضغط Publish تاني.` };
   }
 
   return (
@@ -241,7 +252,7 @@ export function ReviewModal({ item, onClose }: Props) {
                   variant="success"
                   loading={busy === "approve"}
                   disabled={busy !== null}
-                  onClick={() => run("approve", () => reviewSubmission(submission.id, "approved", notes))}
+                  onClick={() => run("approve", approveAndPublish)}
                 >
                   Approve version
                 </Button>
@@ -317,18 +328,4 @@ export function ReviewModal({ item, onClose }: Props) {
       </div>
     </Dialog>
   );
-}
-
-async function publishViaRoute(submissionId: string): Promise<{ ok: boolean; error?: string }> {
-  try {
-    const res = await fetch("/sudo/publish", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ submissionId }),
-    });
-    const data = (await res.json()) as { ok: boolean; error?: string };
-    return data;
-  } catch {
-    return { ok: false, error: "Network error. Try again." };
-  }
 }

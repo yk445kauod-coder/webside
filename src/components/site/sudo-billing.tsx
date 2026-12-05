@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { publishViaRoute } from "@/lib/publish/client";
 import { reviewSubscription, setBillingEnforced } from "@/app/sudo/billing/actions";
 
 export function ReviewButtons({ id }: { id: string }) {
@@ -14,6 +15,10 @@ export function ReviewButtons({ id }: { id: string }) {
     setBusy(d);
     setErr(null);
     const r = await reviewSubscription(id, d, note);
+    if (r.ok && r.submissionId) {
+      const p = await publishViaRoute(r.submissionId);
+      if (!p.ok) setErr(`الدفع اتأكد، بس النشر التلقائي فشل: ${p.error ?? "خطأ"}. افتح الطلب واضغط Publish.`);
+    }
     setBusy(null);
     if (r.ok) router.refresh();
     else setErr(r.error ?? "Failed.");
