@@ -235,12 +235,12 @@ html[data-lang="ar"] .hero h1 { line-height: 1.3; max-width: 18ch; }
   <div class="wrap">
     <p class="eyebrow"><span lang="ar">الويب بتاعك. وانت في صفك.</span><span lang="en">Your web. Your side.</span></p>
     <h1>
-      <span lang="ar">موقع ومنيو لمحلك، بالعربي والإنجليزي</span>
-      <span lang="en">Website and menu for your restaurant or shop</span>
+      <span lang="ar">موقعك بالعربي والإنجليزي، من غير ما تكتب كود</span>
+      <span lang="en">Your website in Arabic and English, without writing code</span>
     </h1>
     <p class="lead">
-      <span lang="ar">اعمل موقع المطعم أو الكافيه أو المحل بنفسك في محرر بالسحب والإفلات، وشوف المعاينة قبل ما تنشره للناس.</span>
-      <span lang="en">Build your site or menu yourself in a drag-and-drop editor, and preview it before it goes live.</span>
+      <span lang="ar">ابنِ موقعك أو منيو الكافيه أو المطعم بنفسك في محرر بالسحب والإفلات. شوف المعاينة قبل ما تنشر، واحفظ نسخ من الموقع، وبعدين ابعته للمراجعة. كل الأسعار بالجنيه المصري ومكتوبة تحت.</span>
+      <span lang="en">Build your site, or your café or restaurant menu, yourself in a drag-and-drop editor. Preview it before it goes live, save versions along the way, then send it for review. Every price in Egyptian pounds is listed below.</span>
     </p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="/signup"><span lang="ar">ابدأ موقعك</span><span lang="en">Start your site</span></a>
