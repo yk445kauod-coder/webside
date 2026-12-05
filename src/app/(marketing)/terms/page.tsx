@@ -1,11 +1,13 @@
+import { getT } from "@/lib/lang";
 import type { Metadata } from "next";
 import { PageShell, LegalSection } from "@/components/marketing/legal-shell";
 
 export const metadata: Metadata = { title: "Terms of use · WebSide" };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const t = await getT();
   return (
-    <PageShell title="Terms of use" intro="الشروط دي بتحكم استخدامك لـ WebSide. آخر تحديث: ديسمبر 2026.">
+    <PageShell title={t("Terms of use")} intro="الشروط دي بتحكم استخدامك لـ WebSide. آخر تحديث: ديسمبر 2026.">
       <div dir="rtl">
         <LegalSection title="الخدمة">
           <p>WebSide منصة بتساعدك تبني موقع من قالب، تعدّله، وتنشره. الميزات والأسعار والحدود بتظهر في صفحة الأسعار وممكن تتغيّر، والتغيير مش بيمس فترة اشتراك مدفوعة شغالة.</p>

@@ -1,10 +1,12 @@
 "use client";
 
+import { useT } from "@/components/lang";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 export function SignOutButton({ tone = "light" }: { tone?: "light" | "dark" }) {
   const [busy, setBusy] = useState(false);
+  const t = useT();
 
   async function handleSignOut() {
     setBusy(true);
@@ -20,7 +22,7 @@ export function SignOutButton({ tone = "light" }: { tone?: "light" | "dark" }) {
     }
     if (!ok) {
       setBusy(false);
-      alert("Could not sign out. Please try again.");
+      alert(t("Could not sign out. Please try again."));
       return;
     }
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the cleared cookie is honoured
@@ -39,7 +41,7 @@ export function SignOutButton({ tone = "light" }: { tone?: "light" | "dark" }) {
           : "text-white/70 hover:bg-white/10 hover:text-white",
       )}
     >
-      {busy ? "Signing out…" : "Sign out"}
+      {busy ? t("Signing out…") : t("Sign out")}
     </button>
   );
 }

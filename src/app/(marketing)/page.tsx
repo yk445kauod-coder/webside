@@ -24,6 +24,8 @@ import { Hero } from "@/components/marketing/hero";
 import { Reveal } from "@/components/marketing/reveal";
 import { PLAN_LIMITS, SITE_PLANS } from "@/lib/limits";
 import { loadPricing } from "@/lib/platform";
+import { getT } from "@/lib/lang";
+import { LangSwitch } from "@/components/lang";
 
 export const metadata: Metadata = {
   title: "WebSide — Build a website by answering questions",
@@ -50,6 +52,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
   const pricing = await loadPricing();
+  const t = await getT();
   const PRICING = SITE_PLANS.map((plan) => ({ plan, ...pricing.plans[plan] }));
   const fmt = (n: number) => n.toLocaleString("en-US");
   return (
@@ -60,12 +63,13 @@ export default async function LandingPage() {
             <Wordmark variant="mono-white" className="text-2xl" />
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
-            <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-white/80 transition hover:text-white">
-              Sign in
+            <Link href="/login" className="whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-white/80 transition hover:text-white">
+              {t("Sign in")}
             </Link>
-            <Link href="/signup" className="ws-btn-grad inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold">
-              Start free
+            <Link href="/signup" className="ws-btn-grad inline-flex h-10 items-center whitespace-nowrap rounded-xl px-4 text-sm font-semibold">
+              {t("Start free")}
             </Link>
+            <LangSwitch className="text-white/80 hover:text-white" />
           </nav>
         </div>
       </header>
@@ -79,19 +83,19 @@ export default async function LandingPage() {
             {[...TYPES, ...TYPES].map(({ icon: Icon, label }, i) => (
               <span key={i} className="mr-4 inline-flex shrink-0 items-center gap-2.5 rounded-full border border-line bg-canvas px-5 py-2.5 text-sm font-semibold text-ink">
                 <Icon className="h-4 w-4 text-copper" />
-                {label}
+                {t(label)}
               </span>
             ))}
           </div>
-          <p className="sr-only">Build sites for businesses, portfolios, shops, restaurants, events, blogs, studios and communities.</p>
+          <p className="sr-only">{t("Build sites for businesses, portfolios, shops, restaurants, events, blogs, studios and communities.")}</p>
         </section>
 
         {/* How it works */}
         <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6" aria-labelledby="how">
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-            <p className="ws-eyebrow mb-3">Simple on purpose</p>
+            <p className="ws-eyebrow mb-3">{t("Simple on purpose")}</p>
             <h2 id="how" className="ws-h1 text-balance">
-              Easier than sending a message.
+              {t("Easier than sending a message.")}
             </h2>
           </Reveal>
           <ol className="grid gap-5 md:grid-cols-3">
@@ -107,8 +111,8 @@ export default async function LandingPage() {
                   <span className="relative mb-5 grid h-12 w-12 place-items-center rounded-2xl text-lg font-bold text-white" style={{ background: "var(--ws-grad)" }}>
                     {s.n}
                   </span>
-                  <h3 className="relative text-xl font-semibold tracking-tight">{s.t}</h3>
-                  <p className="relative mt-2 text-[15px] leading-relaxed text-muted">{s.d}</p>
+                  <h3 className="relative text-xl font-semibold tracking-tight">{t(s.t)}</h3>
+                  <p className="relative mt-2 text-[15px] leading-relaxed text-muted">{t(s.d)}</p>
                 </li>
               </Reveal>
             ))}
@@ -119,9 +123,9 @@ export default async function LandingPage() {
         <section className="border-y border-line bg-surface" aria-labelledby="why">
           <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
             <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-              <p className="ws-eyebrow mb-3">Made for everyone</p>
+              <p className="ws-eyebrow mb-3">{t("Made for everyone")}</p>
               <h2 id="why" className="ws-h1 text-balance">
-                Everything you need. Nothing you don&apos;t.
+                {t("Everything you need. Nothing you don't.")}
               </h2>
             </Reveal>
 
@@ -130,9 +134,9 @@ export default async function LandingPage() {
                 <article className="relative h-full overflow-hidden rounded-3xl p-8 text-white" style={{ background: "var(--ws-grad)" }}>
                   <div aria-hidden="true" className="ws-dots absolute inset-0 opacity-60" />
                   <WandSparkles className="relative mb-5 h-9 w-9" aria-hidden="true" />
-                  <h3 className="relative max-w-sm text-2xl font-semibold tracking-tight">A guide, not a blank page</h3>
+                  <h3 className="relative max-w-sm text-2xl font-semibold tracking-tight">{t("A guide, not a blank page")}</h3>
                   <p className="relative mt-2 max-w-md text-white/85">
-                    One question at a time, with smart suggestions. If you can answer a message, you can build a website.
+                    {t("One question at a time, with smart suggestions. If you can answer a message, you can build a website.")}
                   </p>
                   <div className="relative mt-7 flex flex-wrap gap-2" aria-hidden="true">
                     {["Type", "Name", "Look", "Details", "Sections", "Launch"].map((t, i) => (
@@ -152,8 +156,8 @@ export default async function LandingPage() {
                       <span key={c} className="h-9 w-9 rounded-full shadow-inner" style={{ background: c }} />
                     ))}
                   </div>
-                  <h3 className="text-xl font-semibold tracking-tight">Colour in one tap</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-muted">Pick a palette and a mood. The whole site follows.</p>
+                  <h3 className="text-xl font-semibold tracking-tight">{t("Colour in one tap")}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-muted">{t("Pick a palette and a mood. The whole site follows.")}</p>
                 </article>
               </Reveal>
 
@@ -164,8 +168,8 @@ export default async function LandingPage() {
                     <Tablet className="h-10 w-10" />
                     <Monitor className="h-12 w-12" />
                   </div>
-                  <h3 className="text-xl font-semibold tracking-tight">Looks right everywhere</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-muted">Phones, tablets and big screens, handled for you.</p>
+                  <h3 className="text-xl font-semibold tracking-tight">{t("Looks right everywhere")}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-muted">{t("Phones, tablets and big screens, handled for you.")}</p>
                 </article>
               </Reveal>
 
@@ -173,10 +177,9 @@ export default async function LandingPage() {
                 <article className="relative h-full overflow-hidden rounded-3xl bg-ink p-8 text-white">
                   <div aria-hidden="true" className="absolute -right-10 -top-10 h-56 w-56 rounded-full bg-copper/40 blur-3xl" />
                   <ShieldCheck className="relative mb-5 h-9 w-9 text-[#7FA6D1]" aria-hidden="true" />
-                  <h3 className="relative max-w-sm text-2xl font-semibold tracking-tight">Checked before it goes live</h3>
+                  <h3 className="relative max-w-sm text-2xl font-semibold tracking-tight">{t("Checked before it goes live")}</h3>
                   <p className="relative mt-2 max-w-md text-white/75">
-                    Every version you submit is frozen and reviewed exactly as you made it. What we approve is
-                    exactly what you built.
+                    {t("Every version you submit is frozen and reviewed exactly as you made it. What we approve is exactly what you built.")}
                   </p>
                 </article>
               </Reveal>
@@ -188,11 +191,11 @@ export default async function LandingPage() {
         {/* Pricing */}
         <section id="pricing" className="mx-auto max-w-6xl px-4 py-24 sm:px-6" aria-labelledby="pricing-title">
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-            <p className="ws-eyebrow mb-3">Simple pricing, in EGP</p>
+            <p className="ws-eyebrow mb-3">{t("Simple pricing, in EGP")}</p>
             <h2 id="pricing-title" className="ws-h1 text-balance">
-              Pay once to build. Pay for hosting only if you publish.
+              {t("Pay once to build. Pay for hosting only if you publish.")}
             </h2>
-            <p className="mt-4 text-muted">One plan fee unlocks building and export; hosting is optional. Custom domain +{pricing.domainFee}, moving an existing site +{pricing.migrationFee}.</p>
+            <p className="mt-4 text-muted">{t("One plan fee unlocks building and export; hosting is optional.")} {t("Custom domain")} +{pricing.domainFee}, {t("moving an existing site")} +{pricing.migrationFee}.</p>
           </Reveal>
           <ul className="grid gap-5 md:grid-cols-3">
             {PRICING.map((p, i) => (
@@ -206,27 +209,27 @@ export default async function LandingPage() {
                       : "border-line bg-surface text-ink shadow-ws-sm")
                   }
                 >
-                  <h3 className="text-lg font-semibold">{PLAN_LIMITS[p.plan].label}</h3>
-                  <p className={"mt-2 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>{p.note}</p>
+                  <h3 className="text-lg font-semibold">{t(PLAN_LIMITS[p.plan].label)}</h3>
+                  <p className={"mt-2 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>{t(p.note)}</p>
                   <p className="mt-6 flex items-baseline gap-2">
-                    {p.from ? <span className="text-sm text-muted">from</span> : null}
+                    {p.from ? <span className="text-sm text-muted">{t("from")}</span> : null}
                     <span className="ws-display text-4xl">{fmt(p.setup)}</span>
-                    <span className={"text-sm " + (p.featured ? "text-white/70" : "text-muted")}>EGP setup</span>
+                    <span className={"text-sm " + (p.featured ? "text-white/70" : "text-muted")}>{t("EGP setup")}</span>
                   </p>
                   <p className={"mt-1 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>
-                    Hosting only if you publish: {hostingPercent(p)}% of the plan a month
+                    {t("Hosting only if you publish:")} {hostingPercent(p)}% {t("of the plan a month")}
                   </p>
-                  <p className={"mt-1 text-sm font-medium " + (p.featured ? "text-[#FF9B7F]" : "text-[#C8472C]")}>Up to {p.sites} sites</p>
+                  <p className={"mt-1 text-sm font-medium " + (p.featured ? "text-[#FF9B7F]" : "text-[#C8472C]")}>{t("Up to")} {p.sites} {t("sites")}</p>
                   {pricing.annualFreeMonths > 0 ? (
                     <p className={"mt-1 text-xs " + (p.featured ? "text-white/60" : "text-muted")}>
-                      Pay for a year upfront and get {pricing.annualFreeMonths} months free.
+                      {t("Pay for a year of hosting upfront and get")} {pricing.annualFreeMonths} {t("months free.")}
                     </p>
                   ) : null}
                   <ul className="mt-6 flex flex-1 flex-col gap-2.5 text-sm">
                     {[
-                      `Up to ${p.pages} pages`,
-                      `Up to ${p.menuItemsPerPage} menu items per page`,
-                      ...p.features,
+                      `${t("Up to")} ${p.pages} ${t("pages")}`,
+                      `${t("Up to")} ${p.menuItemsPerPage} ${t("menu items per page")}`,
+                      ...p.features.map((x) => t(x)),
                     ].map((f) => (
                       <li key={f} className="flex gap-2">
                         <Check className={"mt-0.5 h-4 w-4 shrink-0 " + (p.featured ? "text-[#FF9B7F]" : "text-success")} aria-hidden="true" />
@@ -241,7 +244,7 @@ export default async function LandingPage() {
                       (p.featured ? "ws-btn-grad" : "border border-line bg-white text-ink hover:bg-ink-soft")
                     }
                   >
-                    Start free
+                    {t("Start free")}
                   </Link>
                 </div>
                 </Reveal>
@@ -258,17 +261,17 @@ export default async function LandingPage() {
           />
           <Reveal className="relative z-10 mx-auto max-w-3xl px-4 py-28 text-center sm:px-6">
             <h2 className="ws-display text-balance text-white">
-              Your Web, <span className="text-[#FD6B47]">Your Side.</span>
+              {t("Your Web,")} <span className="text-[#FD6B47]">{t("Your Side.")}</span>
             </h2>
             <p className="mx-auto mt-5 max-w-md text-lg text-white/70">
-              Free to start. No credit card. Just a few questions.
+              {t("Free to start. No credit card. Just a few questions.")}
             </p>
             <Link
               href="/signup"
               className="mt-9 inline-flex h-14 items-center gap-2 rounded-2xl bg-[#FD6B47] px-9 text-base font-semibold text-white shadow-[0_10px_30px_-8px_rgba(253,107,71,0.7)] transition hover:bg-[#f25a35]"
             >
-              Build my site free
-              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              {t("Build my site free")}
+              <ArrowRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </Reveal>
         </section>

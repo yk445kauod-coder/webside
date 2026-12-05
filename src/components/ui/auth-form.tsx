@@ -1,5 +1,6 @@
 "use client";
 
+import { useT, LangSwitch } from "@/components/lang";
 import { useActionState } from "react";
 import Link from "next/link";
 import { signIn, signUp, type AuthState } from "@/app/(auth)/actions";
@@ -12,6 +13,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const action = mode === "login" ? signIn : signUp;
   const [state, formAction, pending] = useActionState<AuthState, FormData>(action, {});
   const isLogin = mode === "login";
+  const t = useT();
 
   return (
     <main id="main" className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
@@ -26,20 +28,20 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </Link>
         <div className="relative z-10 max-w-md">
           <h2 className="ws-display text-balance !text-5xl text-white">
-            Build it by <span className="ws-gradient-text">answering questions.</span>
+            {t("Build it by")} <span className="ws-gradient-text">{t("answering questions.")}</span>
           </h2>
           <ul className="mt-8 space-y-3 text-white/80">
-            {["Guided, step by step", "Live preview as you go", "Free to start"].map((t) => (
-              <li key={t} className="flex items-center gap-3">
+            {["Guided, step by step", "Live preview as you go", "Free to start"].map((x) => (
+              <li key={x} className="flex items-center gap-3">
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-white/15">
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
-                {t}
+                {t(x)}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative z-10 text-sm text-white/50">Your web. Your side.</p>
+        <p className="relative z-10 text-sm text-white/50">{t("Your web. Your side.")}</p>
       </aside>
 
       {/* form */}
@@ -47,25 +49,26 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <Link href="/" aria-label="WebSide home" className="mb-8 lg:hidden">
           <Wordmark className="text-[28px]" />
         </Link>
+        <LangSwitch className="absolute end-4 top-4 border border-line bg-surface" />
 
       <div className="w-full max-w-sm rounded-3xl border border-line bg-surface p-6 shadow-ws sm:p-8">
-        <h1 className="ws-h2 mb-1">{isLogin ? "Welcome back" : "Create your account"}</h1>
+        <h1 className="ws-h2 mb-1">{isLogin ? t("Welcome back") : t("Create your account")}</h1>
         <p className="mb-6 text-sm text-muted">
-          {isLogin ? "Sign in to get back to your sites." : "Start building your web, your side."}
+          {isLogin ? t("Sign in to get back to your sites.") : t("Start building your web, your side.")}
         </p>
 
         <form action={formAction} className="flex flex-col gap-4">
           {!isLogin ? (
             <Field
-              label="Display name"
+              label={t("Display name")}
               name="displayName"
-              placeholder="You, your studio, your shop…"
+              placeholder={t("You, your studio, your shop…")}
               autoComplete="name"
               maxLength={60}
             />
           ) : null}
           <Field
-            label="Email"
+            label={t("Email")}
             name="email"
             type="email"
             placeholder="you@example.com"
@@ -74,12 +77,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             autoFocus
           />
           <Field
-            label="Password"
+            label={t("Password")}
             name="password"
             type="password"
             placeholder="••••••••"
             autoComplete={isLogin ? "current-password" : "new-password"}
-            hint={isLogin ? undefined : "At least 8 characters"}
+            hint={isLogin ? undefined : t("At least 8 characters")}
             minLength={isLogin ? undefined : 8}
             required
           />
@@ -88,9 +91,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <label className="flex min-h-11 items-start gap-3 text-sm text-muted">
               <input type="checkbox" name="consent" required className="mt-1 size-5 shrink-0 accent-[var(--color-copper,#c2410c)]" />
               <span>
-                I agree to the{" "}
-                <Link href="/terms" className="font-medium text-copper hover:underline" target="_blank">Terms</Link> and{" "}
-                <Link href="/privacy" className="font-medium text-copper hover:underline" target="_blank">Privacy Policy</Link>.
+                {t("I agree to the")}{" "}
+                <Link href="/terms" className="font-medium text-copper hover:underline" target="_blank">{t("Terms")}</Link> {t("and")}{" "}
+                <Link href="/privacy" className="font-medium text-copper hover:underline" target="_blank">{t("Privacy Policy")}</Link>.
               </span>
             </label>
           ) : null}
@@ -108,12 +111,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
           {isLogin ? (
             <Link href="/forgot-password" className="-mb-1 self-start py-2 text-sm text-copper hover:underline">
-              Forgot your password?
+              {t("Forgot your password?")}
             </Link>
           ) : null}
 
           <Button type="submit" size="lg" loading={pending} className="mt-1">
-            {isLogin ? "Sign in" : "Create account"}
+            {isLogin ? t("Sign in") : t("Create account")}
           </Button>
         </form>
       </div>
@@ -121,16 +124,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <p className="mt-6 text-sm text-muted">
         {isLogin ? (
           <>
-            New to WebSide?{" "}
+            {t("New to WebSide?")}{" "}
             <Link href="/signup" className="font-medium text-copper hover:underline">
-              Create an account
+              {t("Create an account")}
             </Link>
           </>
         ) : (
           <>
-            Already have an account?{" "}
+            {t("Already have an account?")}{" "}
             <Link href="/login" className="font-medium text-copper hover:underline">
-              Sign in
+              {t("Sign in")}
             </Link>
           </>
         )}

@@ -1,3 +1,6 @@
+import { getLang } from "@/lib/lang";
+import { tr } from "@/lib/i18n";
+import { LangProvider } from "@/components/lang";
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Fraunces, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -55,19 +58,22 @@ export const viewport: Viewport = {
   themeColor: "#E4502D",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const lang = await getLang();
   return (
-    <html lang="en" className={`${sans.variable} ${arabic.variable} ${display.variable} ${mono.variable} h-full antialiased`}>
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`${sans.variable} ${arabic.variable} ${display.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full">
+        <LangProvider lang={lang}>
         <a href="#main" className="ws-skip">
-          Skip to content
+          {tr(lang, "Skip to content")}
         </a>
         <webside-logo mode="splash" once="" />
         {children}
         <Script src="/webside-logo.js" strategy="afterInteractive" />
         <PwaRegister />
+        </LangProvider>
       </body>
     </html>
   );

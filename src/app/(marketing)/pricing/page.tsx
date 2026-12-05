@@ -1,6 +1,7 @@
 import { hostingPercent } from "@/lib/pricing";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getT } from "@/lib/lang";
 import { Check } from "lucide-react";
 import { PageShell } from "@/components/marketing/legal-shell";
 import { loadPricing } from "@/lib/platform";
@@ -11,23 +12,24 @@ export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {
   const pr = await loadPricing();
+  const t = await getT();
   return (
-    <PageShell wide title="Pricing" intro={`Build free. Pay when you go live. Custom domain +${pr.domainFee} EGP, moving an existing site +${pr.migrationFee} EGP, a later edit request ${pr.editFee} EGP.`}>
+    <PageShell wide title={t("Pricing")} intro={`${t("Pay once to unlock building and export. Hosting is optional.")} ${t("Custom domain")} +${pr.domainFee} ${t("EGP")}, ${t("moving an existing site")} +${pr.migrationFee} ${t("EGP")}.`}>
       <ul className="grid gap-5 md:grid-cols-3">
         {SITE_PLANS.map((p) => {
           const c = pr.plans[p];
           return (
             <li key={p} className={"flex flex-col rounded-3xl border p-7 " + (c.featured ? "border-transparent bg-ink text-white" : "border-line bg-surface")}>
-              <h2 className="text-lg font-semibold">{PLAN_LIMITS[p].label}</h2>
-              <p className={"mt-2 text-sm " + (c.featured ? "text-white/70" : "text-muted")}>{c.note}</p>
+              <h2 className="text-lg font-semibold">{t(PLAN_LIMITS[p].label)}</h2>
+              <p className={"mt-2 text-sm " + (c.featured ? "text-white/70" : "text-muted")}>{t(c.note)}</p>
               <p className="mt-6 flex items-baseline gap-2">
-                {c.from ? <span className="text-sm">from</span> : null}
+                {c.from ? <span className="text-sm">{t("from")}</span> : null}
                 <span className="ws-display text-4xl">{c.setup.toLocaleString("en-US")}</span>
-                <span className="text-sm opacity-70">EGP setup</span>
+                <span className="text-sm opacity-70">{t("EGP setup")}</span>
               </p>
-              <p className="mt-1 text-sm opacity-70">Paid once. Hosting only if you publish: {hostingPercent(c)}% of the plan a month (exact amount shown at payment). Up to {c.sites} sites.</p>
+              <p className="mt-1 text-sm opacity-70">{t("Hosting only if you publish:")} {hostingPercent(c)}% {t("of the plan a month")} ({t("exact amount shown at payment")}). {t("Up to")} {c.sites} {t("sites")}.</p>
               <ul className="mt-6 flex flex-1 flex-col gap-2.5 text-sm">
-                {[`Up to ${c.pages} pages`, `Up to ${c.menuItemsPerPage} menu items per page`, ...c.features].map((f) => (
+                {[`${t("Up to")} ${c.pages} ${t("pages")}`, `${t("Up to")} ${c.menuItemsPerPage} ${t("menu items per page")}`, ...c.features.map((x) => t(x))].map((f) => (
                   <li key={f} className="flex gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{f}</span>
@@ -35,13 +37,13 @@ export default async function PricingPage() {
                 ))}
               </ul>
               <Link href="/signup" className={"mt-8 inline-flex h-12 items-center justify-center rounded-xl px-5 text-sm font-semibold " + (c.featured ? "ws-btn-grad" : "border border-line bg-white text-ink")}>
-                Start free
+                {t("Start free")}
               </Link>
             </li>
           );
         })}
       </ul>
-      {pr.annualFreeMonths > 0 ? <p className="mt-6 text-sm text-muted">Pay for a year upfront and get {pr.annualFreeMonths} months free.</p> : null}
+      {pr.annualFreeMonths > 0 ? <p className="mt-6 text-sm text-muted">{t("Pay for a year of hosting upfront and get")} {pr.annualFreeMonths} {t("months free.")}</p> : null}
     </PageShell>
   );
 }
