@@ -2,7 +2,7 @@
 // because the published site is static HTML: anything placed in it is visible to every visitor.
 // Secrets (service-role keys, DB connection strings, Neon AI Gateway tokens, GitHub tokens) are refused.
 
-export type ProviderId = "supabase" | "firebase" | "neon" | "d1";
+export type ProviderId = "supabase" | "firebase" | "neon" | "d1" | "ai";
 
 export interface FieldDef {
   key: string;
@@ -18,6 +18,12 @@ export interface ProviderDef {
 }
 
 export const PROVIDERS: ProviderDef[] = [
+  {
+    id: "ai",
+    label: "Neon AI Gateway (توكن سري على السيرفر)",
+    desc: "الموقع بيكلّم الـ Gateway عن طريق بروكسي عندنا. التوكن بيتشفّر ومش بيظهر في الصفحة.",
+    fields: [{ key: "model", label: "الموديل", placeholder: "اختياري", optional: true }],
+  },
   {
     id: "d1",
     label: "Cloudflare D1 (مستضاف عندنا)",
@@ -110,6 +116,9 @@ export function validateConfig(provider: string, input: Record<string, unknown>)
       if (!httpsUrl(cfg[k]) || !/\.neon\.tech\b/.test(cfg[k])) return { error: `${k} لازم يكون رابط https من neon.tech.` };
     }
   }
+  if (provider === "ai") {
+    cfg.model = (cfg.model ?? "").slice(0, 80);
+  }
   if (provider === "d1") {
     const names = (cfg.collections ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     if (!names.length || names.length > 10) return { error: "أدخل من 1 إلى 10 مجموعات." };
@@ -140,6 +149,7 @@ function j(r){return r.text().then(function(t){var d;try{d=t?JSON.parse(t):null}
 function req(u,o){return fetch(u,o).then(j)}
 function tok(k){try{return sessionStorage.getItem('ws_'+k)||''}catch(e){return ''}}
 function put(k,v){try{sessionStorage.setItem('ws_'+k,v||'')}catch(e){}}
+if(C.ai){W.ai={chat:function(prompt){return req(O+'/api/sites/'+SLUG+'/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:prompt})}).then(function(d){return d.text})}}}
 if(C.d1){var cols=C.d1.collections.split(',');W.d1={collections:cols,list:function(c){return req(O+'/api/sites/'+SLUG+'/data/'+c)},add:function(c,row){return req(O+'/api/sites/'+SLUG+'/data/'+c,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(row)})}}}
 if(C.supabase){var S=C.supabase;var sb=function(p,o){o=o||{};var h={apikey:S.anonKey,Authorization:'Bearer '+(tok('sb')||S.anonKey),'Content-Type':'application/json'};for(var k in (o.headers||{}))h[k]=o.headers[k];o.headers=h;return req(S.url+p,o)};
 W.supabase={select:function(t,q){return sb('/rest/v1/'+t+'?select='+encodeURIComponent(q||'*'))},insert:function(t,row){return sb('/rest/v1/'+t,{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(row)})},
