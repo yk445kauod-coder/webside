@@ -31,3 +31,15 @@ describe("site integrations", () => {
     expect(out[0].content).toBe("<body>x<script>var a=1;</script></body>");
   });
 });
+
+import { clientScript as _cs, validateConfig as _vc } from "./site-integrations";
+describe("ai provider", () => {
+  it("exposes WebSide.ai without any token", () => {
+    const s = _cs([{ provider: "ai", config: { model: "m" }, enabled: true }], "x", "https://o");
+    expect(s).toContain("W.ai=");
+    expect(s).not.toContain("SECRET-TOKEN-123");
+  });
+  it("accepts model only", () => {
+    expect(_vc("ai", { model: "gpt" })).toEqual({ config: { model: "gpt" } });
+  });
+});

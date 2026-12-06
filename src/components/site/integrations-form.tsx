@@ -60,7 +60,7 @@ function Card({ slug, def, item }: { slug: string; def: (typeof PROVIDERS)[numbe
 export function IntegrationsForm({ slug, initial }: { slug: string; initial: StoredIntegration[] }) {
   return (
     <div className="mt-6 grid gap-4">
-      {PROVIDERS.map((p) => (
+      {PROVIDERS.filter((p) => p.id !== "ai").map((p) => (
         <Card key={p.id} slug={slug} def={p} item={initial.find((i) => i.provider === p.id)} />
       ))}
     </div>

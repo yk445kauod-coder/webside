@@ -13,12 +13,13 @@ export const dynamic = "force-dynamic";
 
 const text = (status: number, msg: string) => new NextResponse(msg, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
-/** GET /api/sites/<slug>/export?format=html|zip. Owner only. Always exports the latest saved pages. */
+/** GET /api/sites/<slug>/export?format=html|zip|json (json = file list, used by the browser-side GitHub push). Owner only. Always exports the latest saved pages. */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
   const user = await getSessionUser();
   if (!user) return text(401, "سجّل دخولك الأول.");
-  const format = req.nextUrl.searchParams.get("format") === "zip" ? "zip" : "html";
+  const fmt = req.nextUrl.searchParams.get("format");
+  const format = fmt === "zip" ? "zip" : fmt === "json" ? "json" : "html";
 
   const supabase = await createClient();
   const { data: site } = await supabase.from("sites").select("id, name, slug").eq("slug", slug).eq("owner_id", user.id).maybeSingle();
@@ -56,6 +57,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
       headers: { "content-type": "text/html; charset=utf-8", "content-disposition": `attachment; filename="${site.slug}.html"` },
     });
   }
+  if (format === "json") return NextResponse.json({ files: folderExport(files, site.slug, css) });
   const zip = zipStore(folderExport(files, site.slug, css).map((f) => ({ path: f.path, data: f.content })));
   return new NextResponse(zip as unknown as BodyInit, {
     headers: { "content-type": "application/zip", "content-disposition": `attachment; filename="${site.slug}.zip"` },

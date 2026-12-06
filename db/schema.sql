@@ -171,3 +171,11 @@ CREATE TABLE IF NOT EXISTS site_records (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS site_records_idx ON site_records(site_id, collection, created_at);
+
+CREATE TABLE IF NOT EXISTS site_secrets (
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  value_enc TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (site_id, name)
+);

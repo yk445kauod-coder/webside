@@ -4,6 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db/runtime";
 import { loadIntegrations } from "@/lib/site-integrations";
+import { AiGatewayCard } from "@/components/site/ai-gateway-card";
+import { secretsConfigured } from "@/lib/secrets";
+import { VaultPanel } from "@/components/site/vault-panel";
 import { IntegrationsForm } from "@/components/site/integrations-form";
 
 export const metadata: Metadata = { title: "التكاملات" };
@@ -25,7 +28,9 @@ export default async function IntegrationsPage({ params }: { params: Promise<{ s
         <p className="mt-6 rounded-xl border border-line bg-white p-6 text-muted">التكاملات (قواعد البيانات وتسجيل الدخول وتخزين الملفات) متاحة في باقة <b>الكتالوج الديناميك</b>. رقّي الباقة من صفحة الاشتراك.</p>
       ) : (
         <>
-          <p className="mt-2 text-sm text-muted">الموقع المنشور صفحات ثابتة، فكل اللي بتدخله هنا بيظهر لأي زائر. أدخل المفاتيح العامة بس. المفاتيح السرية (service role، سلاسل اتصال قواعد البيانات، توكن Neon AI Gateway، توكن GitHub) ممنوعة هنا ومحتاجة خادم وسيط.</p>
+          <p className="mt-2 text-sm text-muted">الموقع المنشور صفحات ثابتة، فكل اللي بتدخله هنا بيظهر لأي زائر. أدخل المفاتيح العامة بس. مفاتيح قواعد البيانات والتخزين هنا لازم تكون عامة. توكن Neon AI Gateway بيتخزن مشفّر على السيرفر والموقع بيستعمله عن طريق بروكسي. توكن GitHub في الخزنة الخاصة، مشفّر في متصفحك بس.</p>
+          <div className="mt-6"><VaultPanel slug={slug} /></div>
+          <div className="mt-4"><AiGatewayCard slug={slug} active={items.some((i) => i.provider === "ai" && i.enabled)} ready={secretsConfigured()} /></div>
           <IntegrationsForm slug={slug} initial={items} />
         </>
       )}
