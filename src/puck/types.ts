@@ -17,7 +17,7 @@ import { TextProps } from "./blocks/Text";
 import { SpaceProps } from "./blocks/Space";
 
 import { RootProps } from "./root";
-import type { MenuProps, ContactProps } from "./extra";
+import type { MenuProps, ContactProps, DataFormProps, DataListProps } from "./extra";
 
 export type { RootProps } from "./root";
 
@@ -41,6 +41,8 @@ export type Components = {
   Menu: MenuProps & { id: string };
   Contact: ContactProps & { id: string };
   Image: { id: string; src: string; alt: string; caption: string };
+  DataForm: DataFormProps;
+  DataList: DataListProps;
   Theme: { id: string; preset: string };
 };
 

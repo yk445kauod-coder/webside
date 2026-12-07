@@ -9,8 +9,10 @@ export type Op =
   | { op: "add"; type: string; props?: Record<string, string | number | boolean>; index?: number }
   | { op: "remove"; index: number }
   | { op: "move"; from: number; to: number }
-  | { op: "theme"; preset: string };
+  | { op: "theme"; preset: string }
+  | { op: "integration"; provider: "supabase" | "firebase" | "neon" | "d1"; config: Record<string, string> };
 
+export const DYNAMIC_ONLY = ["DataForm", "DataList"];
 const BLOCKS = ALLOWED_TYPES.filter((t) => !["TemplateSite", "Theme", "Menu", "Contact", "Image"].includes(t));
 let n = 0;
 const newId = () => `ai-${Date.now().toString(36)}-${(n++).toString(36)}`;
@@ -25,11 +27,13 @@ export function describePage(items: Item[]): string {
   }).join("\n") || "(empty page)";
 }
 
-export function systemPrompt(items: Item[]): string {
+export function systemPrompt(items: Item[], dynamic = false): string {
   return `You are the WebSide site editor. The owner chats with you to change their website. Reply in the owner's language (simple Egyptian Arabic by default).
 Answer with ONLY one JSON object: {"reply":"one short sentence saying what you did","ops":[...]}. No markdown.
 ops (max 6): {"op":"set","index":N,"props":{"title":"..."}} | {"op":"add","type":"<Block>","props":{...},"index":N} | {"op":"remove","index":N} | {"op":"move","from":N,"to":M} | {"op":"theme","preset":"<look>"}.
-Blocks: ${BLOCKS.join(", ")}. Text props are usually title, description, eyebrow, text, label. Looks (colors+font): ${Object.keys(PRESETS).join(", ")}.
+Blocks: ${BLOCKS.filter((b) => dynamic || !DYNAMIC_ONLY.includes(b)).join(", ")}. Text props are usually title, description, eyebrow, text, label. Looks (colors+font): ${Object.keys(PRESETS).join(", ")}.
+${dynamic ? `Backend (Dynamic plan sites only): block "DataForm" props {collection:"bookings",title,fields:"name:الاسم, phone:الموبايل, notes:ملاحظات",submitLabel,successText} saves visitor submissions into the site's own database; block "DataList" props {collection:"reviews",title,empty} shows saved records. collection = lowercase latin letters/digits/_ . Field keys are latin, labels any language. The backend turns on by itself when the page saves.
+To connect the owner's own services with PUBLIC keys they paste, add {"op":"integration","provider":"supabase","config":{"url":"https://x.supabase.co","anonKey":"..."}} | provider "firebase" config {apiKey,databaseURL,storageBucket,projectId,authDomain} | provider "neon" config {authUrl,dataApiUrl}. Only public keys. If the owner pastes a secret (service_role, sb_secret_, database URL, GitHub or gateway token), do NOT use it: tell them to put it in the Integrations page (vault / secure field).` : ""}
 If the request is a question or unclear, return ops [] and answer or ask in reply. Never invent prices, phones or addresses.
 Current page:
 ${describePage(items)}`;
@@ -59,7 +63,7 @@ const cleanProps = (p: unknown): Record<string, string | number | boolean> => {
 };
 
 /** Apply the agent's ops to a page. Pure; invalid ops are skipped. Returns the new items and how many ops applied. */
-export function applyOps(items: Item[], ops: Op[]): { items: Item[]; applied: number } {
+export function applyOps(items: Item[], ops: Op[], dynamic = false): { items: Item[]; applied: number } {
   let list = items.map((x) => ({ ...x, props: { ...x.props } }));
   let applied = 0;
   const ok = (i: unknown): i is number => Number.isInteger(i) && (i as number) >= 0 && (i as number) < list.length;
@@ -67,7 +71,7 @@ export function applyOps(items: Item[], ops: Op[]): { items: Item[]; applied: nu
     if (!o || typeof o !== "object") continue;
     if (o.op === "set" && ok(o.index)) {
       list[o.index] = { ...list[o.index], props: { ...list[o.index].props, ...cleanProps(o.props) } }; applied++;
-    } else if (o.op === "add" && (BLOCKS as readonly string[]).includes(o.type)) {
+    } else if (o.op === "add" && (BLOCKS as readonly string[]).includes(o.type) && (dynamic || !DYNAMIC_ONLY.includes(o.type))) {
       const item: Item = { type: o.type, props: { ...cleanProps(o.props), id: newId() } };
       const at = Number.isInteger(o.index) ? Math.min(Math.max(o.index as number, 0), list.length) : list.length;
       list = [...list.slice(0, at), item, ...list.slice(at)]; applied++;

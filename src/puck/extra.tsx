@@ -2,6 +2,7 @@ import type { ComponentConfig } from "@puckeditor/core";
 import { MenuView } from "@/components/preview/menu-view";
 import { ContactView } from "@/components/preview/contact-view";
 import { safeImageSrc } from "@/lib/safe-url";
+import { parseFields } from "@/lib/data-blocks";
 import type { ContactBlock, MenuBlock } from "@/lib/types/blocks";
 
 const wrap = { padding: "64px 20px", maxWidth: 1100, margin: "0 auto", minWidth: 0, overflow: "hidden" } as const;
@@ -97,6 +98,59 @@ export const ImageBlock: ComponentConfig<{ id: string; src: string; alt: string;
         )}
         {caption ? <figcaption style={{ textAlign: "center", marginTop: 8, opacity: 0.7 }}>{caption}</figcaption> : null}
       </figure>
+    );
+  },
+};
+
+export type DataFormProps = { id: string; collection: string; title: string; fields: string; submitLabel: string; successText: string };
+const inputStyle = { width: "100%", padding: "12px 14px", borderRadius: 12, border: "1px solid rgba(128,128,128,.35)", font: "inherit", background: "transparent", color: "inherit" } as const;
+
+/** Backend form: posts to the site's own D1 collection (Dynamic plan). The integration script binds it on the published page. */
+export const DataForm: ComponentConfig<DataFormProps> = {
+  label: "Data form (backend)",
+  fields: {
+    id: { type: "text", visible: false } as never,
+    collection: T("Collection name (a-z, e.g. bookings)"),
+    title: T("Title"),
+    fields: A("Fields: key:Label, key:Label (e.g. name:الاسم, phone:الموبايل, notes:ملاحظات)"),
+    submitLabel: T("Button text"),
+    successText: T("Success message"),
+  },
+  defaultProps: { id: "", collection: "bookings", title: "احجز دلوقتي", fields: "name:الاسم, phone:الموبايل, notes:ملاحظات", submitLabel: "إرسال", successText: "وصلنا طلبك، هنكلمك قريب." },
+  render: ({ id: _id, collection, title, fields, submitLabel, successText }) => {
+    void _id;
+    return (
+      <section style={wrap}>
+        <form data-ws-collection={collection} data-ws-ok={successText} style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 12 }}>
+          {title ? <h2 style={{ margin: 0 }}>{title}</h2> : null}
+          {parseFields(fields).map((f) => (
+            <label key={f.key} style={{ display: "grid", gap: 6 }}>
+              <span>{f.label}</span>
+              {f.kind === "textarea" ? <textarea name={f.key} rows={3} maxLength={2000} style={inputStyle} /> : <input name={f.key} type={f.kind} maxLength={2000} style={inputStyle} />}
+            </label>
+          ))}
+          <button type="submit" style={{ padding: "13px 18px", borderRadius: 12, border: 0, font: "inherit", fontWeight: 700, cursor: "pointer", background: "var(--site-color-primary, #111)", color: "var(--site-color-on-primary, #fff)" }}>{submitLabel}</button>
+          <p data-ws-msg role="status" style={{ margin: 0, minHeight: 20 }} />
+        </form>
+      </section>
+    );
+  },
+};
+
+export type DataListProps = { id: string; collection: string; title: string; empty: string };
+
+/** Shows records from a D1 collection (for example reviews). Reading is switched on automatically when the page is saved. */
+export const DataList: ComponentConfig<DataListProps> = {
+  label: "Data list (backend)",
+  fields: { id: { type: "text", visible: false } as never, collection: T("Collection name (a-z)"), title: T("Title"), empty: T("Text when empty") },
+  defaultProps: { id: "", collection: "reviews", title: "آراء العملاء", empty: "لسه مفيش بيانات." },
+  render: ({ id: _id, collection, title, empty }) => {
+    void _id;
+    return (
+      <section style={wrap}>
+        {title ? <h2 style={{ marginTop: 0 }}>{title}</h2> : null}
+        <div data-ws-list={collection} data-ws-empty={empty} style={{ display: "grid", gap: 12 }} />
+      </section>
     );
   },
 };

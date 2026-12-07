@@ -18,6 +18,7 @@ const AR: Record<string, string> = {
   Steps: "خطوات", FeatureSplit: "صورة ونص", Bento: "مربعات", Logos: "شعارات", Stats: "أرقام",
   Grid: "شبكة", Flex: "صف", Space: "مسافة", Heading: "عنوان", Text: "نص", Button: "زر",
   Menu: "قائمة / منيو", Contact: "تواصل", Image: "صورة", Theme: "الألوان والخط",
+  DataForm: "نموذج بيانات (باكند)", DataList: "قائمة بيانات (باكند)",
 };
 const CONFIG = {
   ...conf,
@@ -52,10 +53,13 @@ function TapToAdd({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+const AiCtx = createContext<{ slug?: string; dynamic?: boolean }>({});
+
 function AiPanel() {
+  const { slug, dynamic } = useContext(AiCtx);
   const content = usePuck((s) => s.appState.data.content) as unknown as Item[];
   const dispatch = usePuck((s) => s.dispatch);
-  return <AiEditChat items={content} onItems={(next) => dispatch({ type: "setData", data: { content: next as never } })} />;
+  return <AiEditChat slug={slug} dynamic={dynamic} items={content} onItems={(next) => dispatch({ type: "setData", data: { content: next as never } })} />;
 }
 
 const TABS: { id: Exclude<Tab, null>; label: string; Icon: typeof Plus }[] = [
@@ -116,7 +120,7 @@ function DesktopAi() {
  * ({type, props}); old WebSide blocks are converted on load so existing sites keep working.
  * Stored in pages.blocks, so autosave, revisions, SUDO review and publishing are unchanged.
  */
-export function PuckCanvas({ pageKey, blocks, onBlocks }: { pageKey: string; blocks: AnyBlock[]; onBlocks: (blocks: AnyBlock[]) => void }) {
+export function PuckCanvas({ pageKey, blocks, onBlocks, slug, dynamic }: { pageKey: string; blocks: AnyBlock[]; onBlocks: (blocks: AnyBlock[]) => void; slug?: string; dynamic?: boolean }) {
   // Only re-seed Puck when the page changes, never on our own edits.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const initial = useMemo(() => ({ root: { props: {} }, content: toItems(blocks as unknown[]) }), [pageKey]);
@@ -124,6 +128,7 @@ export function PuckCanvas({ pageKey, blocks, onBlocks }: { pageKey: string; blo
   const [tab, setTab] = useState<Tab>(null);
   return (
     <TabCtx.Provider value={setTab}>
+      <AiCtx.Provider value={{ slug, dynamic }}>
       <div className="ws-puck absolute inset-0">
         <Puck
           key={pageKey}
@@ -140,6 +145,7 @@ export function PuckCanvas({ pageKey, blocks, onBlocks }: { pageKey: string; blo
           {phone ? <PhoneShell tab={tab} setTab={setTab} /> : <><Puck.Layout /><DesktopAi /></>}
         </Puck>
       </div>
+      </AiCtx.Provider>
     </TabCtx.Provider>
   );
 }

@@ -447,6 +447,8 @@ export function SiteEditor({ site, pages, submissions, revisions, publications, 
             />
           ) : (
             <PuckCanvas
+            slug={site.slug}
+            dynamic={site.plan === "dynamic"}
             pageKey={`${active.key}:${designTick}`}
             blocks={blocks}
             onBlocks={(next) => patchBlocks(() => next)}
