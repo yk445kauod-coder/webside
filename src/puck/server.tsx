@@ -14,7 +14,7 @@ import { FeatureSplit } from "./blocks/FeatureSplit";
 import { Bento } from "./blocks/Bento";
 import { Text } from "./blocks/Text";
 import { Space } from "./blocks/Space";
-import { Menu, Contact, ImageBlock } from "./extra";
+import { Menu, Contact, ImageBlock, DataForm, DataList } from "./extra";
 import { Theme } from "./theme";
 import Root from "./root";
 import { UserConfig } from "./types";
@@ -55,7 +55,7 @@ const conf: UserConfig = {
     },
     other: {
       title: "Other",
-      components: ["Menu", "Contact", "Image", "Theme"],
+      components: ["Menu", "Contact", "Image", "Theme", "DataForm", "DataList"],
     },
   },
   components: {
@@ -77,6 +77,8 @@ const conf: UserConfig = {
     Space,
     Menu,
     Contact,
+    DataForm,
+    DataList,
     Image: ImageBlock,
     Theme,
   },

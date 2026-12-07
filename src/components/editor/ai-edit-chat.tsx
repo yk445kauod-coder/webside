@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, Loader2 } from "lucide-react";
 import { askAgent, type AgentMessage } from "@/lib/ai-agent";
 import { applyOps, parseReply, systemPrompt, type Item } from "@/lib/site-agent";
+import { saveIntegration } from "@/app/dashboard/sites/[slug]/integrations/actions";
 
 const HINTS = ["غيّر لون الموقع للأحمر الوردي", "ضيف قسم أسئلة شائعة", "اكتب عنوان أحسن للصفحة الرئيسية", "رتّب الأقسام: الاتصال في الآخر"];
 
 /** Chat with the site: the agent answers with JSON ops that are applied to the page the owner is editing. */
-export function AiEditChat({ items, onItems }: { items: Item[]; onItems: (next: Item[]) => void }) {
+export function AiEditChat({ items, onItems, slug, dynamic = false }: { items: Item[]; onItems: (next: Item[]) => void; slug?: string; dynamic?: boolean }) {
   const [msgs, setMsgs] = useState<(AgentMessage & { done?: number })[]>([
     { role: "assistant", content: "قولّي عايز تعدّل إيه في موقعك وأنا أنفّذه: نصوص، أقسام، ألوان، خطوط." },
   ]);
@@ -27,11 +28,20 @@ export function AiEditChat({ items, onItems }: { items: Item[]; onItems: (next: 
     try {
       const history = msgs.slice(1).map(({ role, content }) => ({ role, content }));
       // The page description goes in the same message so the agent always sees the current page.
-      const raw = await askAgent([...history, { role: "user", content: `${systemPrompt(latest.current)}\n\nOwner request: ${t}` }], undefined, "editor");
+      const raw = await askAgent([...history, { role: "user", content: `${systemPrompt(latest.current, dynamic)}\n\nOwner request: ${t}` }], undefined, "editor");
       const { reply, ops } = parseReply(raw);
-      const res = applyOps(latest.current, ops);
+      const res = applyOps(latest.current, ops, dynamic);
       if (res.applied) onItems(res.items);
-      setMsgs((m) => [...m, { role: "assistant", content: reply, done: res.applied }]);
+      // Public keys the owner pasted: connect them through the same validated action as the Integrations page.
+      let note = "";
+      let connected = 0;
+      for (const o of ops) {
+        if (o.op !== "integration" || !slug || !dynamic) continue;
+        const r = await saveIntegration(slug, o.provider, o.config ?? {}, true);
+        if (r.ok) connected++;
+        else note += ` (${o.provider}: ${r.error})`;
+      }
+      setMsgs((m) => [...m, { role: "assistant", content: reply + (connected ? ` اتربط ${connected} تكامل، أعد نشر الموقع.` : "") + note, done: res.applied + connected }]);
     } catch (e) {
       setErr((e as Error).message === "rate" ? "استنى لحظة وجرّب تاني." : "المساعد مش متاح دلوقتي. تقدر تعدّل بإيدك من الأدوات.");
     } finally {

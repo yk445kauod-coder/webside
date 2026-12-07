@@ -14,6 +14,8 @@ import {
   uuidSchema,
 } from "@/lib/schemas";
 import { slugify } from "@/lib/utils";
+import { getDb } from "@/lib/db/runtime";
+import { syncCollections } from "@/lib/data-blocks";
 import {
   canonicalJson,
   type AnyBlock,
@@ -62,6 +64,10 @@ export async function savePageBlocks(
   // Keep "last saved" on the dashboard honest.
   const savedAt = new Date().toISOString();
   await supabase.from("sites").update({ updated_at: savedAt }).eq("id", data[0].site_id);
+  // Backend blocks (DataForm / DataList) switch on their D1 collection automatically. Never blocks the save.
+  try {
+    await syncCollections(await getDb(), String(data[0].site_id), parsed.blocks);
+  } catch {}
 
   return { ok: true, savedAt };
 }
