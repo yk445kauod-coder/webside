@@ -16,10 +16,10 @@ export async function DashboardNav({
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-white/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/dashboard" aria-label="WebSide dashboard">
+        <Link href="/dashboard" aria-label="WebSide dashboard" className="shrink-0">
           <Wordmark compact />
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-1">
+        <nav aria-label="Main" className="flex min-w-0 items-center gap-0 sm:gap-1">
           <NavLink href="/dashboard">{t("My sites")}</NavLink>
           <NavLink href="/dashboard/billing">{t("Billing")}</NavLink>
           {isSudo ? <NavLink href="/sudo">SUDO</NavLink> : null}
