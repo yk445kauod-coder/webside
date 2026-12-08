@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Puck, createUsePuck } from "@puckeditor/core";
 import "@puckeditor/core/puck.css";
-import { LayoutList, Pencil, Plus, Sparkles, X } from "lucide-react";
+import { FileText, LayoutList, Monitor, MousePointerClick, Palette, Pencil, Plus, Redo2, Smartphone, Sparkles, Tablet, Undo2, X } from "lucide-react";
 import { conf } from "@/puck";
 import { toItems } from "@/puck/legacy";
 import { AiEditChat } from "@/components/editor/ai-edit-chat";
@@ -103,15 +103,81 @@ function PhoneShell({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   );
 }
 
-function DesktopAi() {
-  const [open, setOpen] = useState(false);
+type DTab = "add" | "layers" | "pages" | "design" | "ai";
+const DTABS: { id: DTab; label: string; Icon: typeof Plus }[] = [
+  { id: "add", label: "إضافة", Icon: Plus },
+  { id: "layers", label: "ترتيب", Icon: LayoutList },
+  { id: "pages", label: "الصفحات", Icon: FileText },
+  { id: "design", label: "التصميم", Icon: Palette },
+  { id: "ai", label: "مساعد AI", Icon: Sparkles },
+];
+const DEVICES = [
+  { id: "desktop", label: "كمبيوتر", width: "100%", Icon: Monitor },
+  { id: "tablet", label: "تابلت", width: "768px", Icon: Tablet },
+  { id: "phone", label: "موبايل", width: "390px", Icon: Smartphone },
+] as const;
+
+/** Desktop: tools on the start side, the page in the middle, the selected block's settings on the end side. */
+function DesktopShell({ pages, design }: { pages: ReactNode; design: ReactNode }) {
+  const [tab, setTab] = useState<DTab>("add");
+  const [dev, setDev] = useState<(typeof DEVICES)[number]["id"]>("desktop");
+  const selected = usePuck((s) => s.selectedItem);
+  const history = usePuck((s) => s.history);
+  const width = DEVICES.find((d) => d.id === dev)?.width ?? "100%";
+  const iconBtn = "grid size-9 place-items-center rounded-lg text-ink transition-colors hover:bg-ink-soft disabled:opacity-30";
   return (
-    <>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="fixed bottom-4 end-4 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-semibold text-canvas shadow-lg">
-        <Sparkles className="size-4 text-orange" aria-hidden /> مساعد AI
-      </button>
-      {open ? <div className="fixed bottom-20 end-4 z-40 flex h-[28rem] w-96 max-w-[calc(100vw-2rem)] flex-col rounded-2xl border border-line bg-canvas shadow-2xl"><AiPanel /></div> : null}
-    </>
+    <div dir="rtl" className="flex h-full bg-canvas">
+      <nav aria-label="أدوات المحرر" className="flex w-[72px] shrink-0 flex-col items-stretch gap-1 border-e border-line bg-surface p-1.5">
+        {DTABS.map(({ id, label, Icon }) => (
+          <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} title={label}
+            className={"flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[11px] font-semibold transition-colors " + (tab === id ? "bg-copper-soft text-copper" : "text-ink hover:bg-ink-soft")}>
+            <Icon className="size-5" aria-hidden />{label}
+          </button>
+        ))}
+      </nav>
+      <aside className="flex w-[300px] shrink-0 flex-col border-e border-line bg-surface">
+        <p className="border-b border-line px-4 py-3 text-sm font-bold">{DTABS.find((t) => t.id === tab)?.label}</p>
+        <div className="ws-phone-tool ws-scroll min-h-0 flex-1 overflow-y-auto">
+          {tab === "add" ? <Puck.Components /> : null}
+          {tab === "layers" ? <Puck.Outline /> : null}
+          {tab === "pages" ? pages : null}
+          {tab === "design" ? design : null}
+          {tab === "ai" ? <AiPanel /> : null}
+        </div>
+      </aside>
+      <main className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3">
+          <div className="flex items-center gap-1" role="group" aria-label="حجم المعاينة">
+            {DEVICES.map(({ id, label, Icon }) => (
+              <button key={id} type="button" onClick={() => setDev(id)} aria-pressed={dev === id} title={label}
+                className={"grid size-9 place-items-center rounded-lg transition-colors " + (dev === id ? "bg-ink text-canvas" : "text-ink hover:bg-ink-soft")}>
+                <Icon className="size-[18px]" aria-hidden />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
+            <button type="button" className={iconBtn} title="تراجع" aria-label="تراجع" disabled={!history.hasPast} onClick={() => history.back()}><Undo2 className="size-[18px] rtl:-scale-x-100" aria-hidden /></button>
+            <button type="button" className={iconBtn} title="إعادة" aria-label="إعادة" disabled={!history.hasFuture} onClick={() => history.forward()}><Redo2 className="size-[18px] rtl:-scale-x-100" aria-hidden /></button>
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto bg-[radial-gradient(circle,rgba(0,0,0,.06)_1px,transparent_1px)] [background-size:18px_18px] p-4">
+          <div style={{ width, maxWidth: "100%" }} className="mx-auto h-full min-h-[480px] overflow-hidden rounded-2xl border border-line bg-white shadow-ws transition-[width] duration-300">
+            <Puck.Preview />
+          </div>
+        </div>
+      </main>
+      <aside className="flex w-[320px] shrink-0 flex-col border-s border-line bg-surface">
+        <p className="flex items-center gap-2 border-b border-line px-4 py-3 text-sm font-bold"><Pencil className="size-4 text-muted" aria-hidden />خصائص العنصر</p>
+        <div className="ws-scroll min-h-0 flex-1 overflow-y-auto">
+          {selected ? <Puck.Fields /> : (
+            <div className="grid place-items-center gap-3 p-8 text-center text-sm text-muted">
+              <MousePointerClick className="size-8" aria-hidden />
+              اضغط على أي جزء في الصفحة عشان تعدّل نصه وألوانه وإعداداته هنا.
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
   );
 }
 
@@ -120,7 +186,7 @@ function DesktopAi() {
  * ({type, props}); old WebSide blocks are converted on load so existing sites keep working.
  * Stored in pages.blocks, so autosave, revisions, SUDO review and publishing are unchanged.
  */
-export function PuckCanvas({ pageKey, blocks, onBlocks, slug, dynamic }: { pageKey: string; blocks: AnyBlock[]; onBlocks: (blocks: AnyBlock[]) => void; slug?: string; dynamic?: boolean }) {
+export function PuckCanvas({ pageKey, blocks, onBlocks, slug, dynamic, pages, design }: { pageKey: string; blocks: AnyBlock[]; onBlocks: (blocks: AnyBlock[]) => void; slug?: string; dynamic?: boolean; pages?: ReactNode; design?: ReactNode }) {
   // Only re-seed Puck when the page changes, never on our own edits.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const initial = useMemo(() => ({ root: { props: {} }, content: toItems(blocks as unknown[]) }), [pageKey]);
@@ -142,7 +208,7 @@ export function PuckCanvas({ pageKey, blocks, onBlocks, slug, dynamic }: { pageK
             componentItem: ({ name, children }) => <TapToAdd name={name}>{children}</TapToAdd>,
           }}
         >
-          {phone ? <PhoneShell tab={tab} setTab={setTab} /> : <><Puck.Layout /><DesktopAi /></>}
+          {phone ? <PhoneShell tab={tab} setTab={setTab} /> : <DesktopShell pages={pages} design={design} />}
         </Puck>
       </div>
       </AiCtx.Provider>

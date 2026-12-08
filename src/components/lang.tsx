@@ -24,7 +24,7 @@ export function LangSwitch({ className = "" }: { className?: string }) {
     <button
       type="button"
       aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-      className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold ${className}`}
+      className={`inline-flex min-h-11 items-center rounded-xl px-2 text-sm sm:px-3 font-semibold ${className}`}
       onClick={() => {
         try {
           document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;

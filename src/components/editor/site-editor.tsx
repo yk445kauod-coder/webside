@@ -400,10 +400,12 @@ export function SiteEditor({ site, pages, submissions, revisions, publications, 
         {/* ---- Left rail: pages / blocks (drawer below lg) ---- */}
         <aside
           className={cn(
-            "w-72 shrink-0 flex-col border-r border-line bg-surface",
+            "w-72 shrink-0 flex-col border-e border-line bg-surface",
             railOpen
-              ? "fixed bottom-0 left-0 top-14 z-30 flex shadow-ws lg:static lg:shadow-none"
-              : "hidden lg:flex",
+              ? cn("fixed bottom-0 start-0 top-14 z-30 flex shadow-ws", tplBlock ? "lg:static lg:shadow-none" : "lg:hidden")
+              : tplBlock
+                ? "hidden lg:flex"
+                : "hidden",
           )}
         >
           <RailTabs value={panel} onChange={setPanel} />
@@ -450,6 +452,19 @@ export function SiteEditor({ site, pages, submissions, revisions, publications, 
             slug={site.slug}
             dynamic={site.plan === "dynamic"}
             pageKey={`${active.key}:${designTick}`}
+            pages={
+              <PageList
+                tabs={tabs}
+                activeKey={active.key}
+                onSelect={selectPage}
+                onAdd={addPage}
+                onDelete={(key) => {
+                  setPendingDelete(key);
+                  openDialog("delete-page");
+                }}
+              />
+            }
+            design={<DesignPanel tabs={tabs} onApply={applyDesign} />}
             blocks={blocks}
             onBlocks={(next) => patchBlocks(() => next)}
           />

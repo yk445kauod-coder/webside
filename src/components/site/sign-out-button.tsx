@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/lang";
 import { useState } from "react";
+import { LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function SignOutButton({ tone = "light" }: { tone?: "light" | "dark" }) {
@@ -35,13 +36,14 @@ export function SignOutButton({ tone = "light" }: { tone?: "light" | "dark" }) {
       onClick={handleSignOut}
       disabled={busy}
       className={cn(
-        "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-60",
+        "grid min-h-9 min-w-9 place-items-center rounded-lg px-2 py-1.5 text-sm font-medium transition-colors disabled:opacity-60 sm:px-3",
         tone === "light"
           ? "text-muted hover:bg-ink-soft hover:text-ink"
           : "text-white/70 hover:bg-white/10 hover:text-white",
       )}
     >
-      {busy ? t("Signing out…") : t("Sign out")}
+      <LogOut className="size-[18px] sm:hidden" aria-hidden />
+      <span className="sr-only sm:not-sr-only">{busy ? t("Signing out…") : t("Sign out")}</span>
     </button>
   );
 }

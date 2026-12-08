@@ -1,9 +1,9 @@
 "use client";
 
 import { getTemplateBlock, renderTemplate } from "@/lib/template-site";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Eye, History, Layers, Send } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Download, Eye, FileCode2, FolderArchive, History, Layers, Loader2, Mail, MoreHorizontal, Plug, Receipt, Send } from "lucide-react";
 import { PreviewCanvas } from "@/components/preview/preview-canvas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,27 @@ import type { SaveState } from "./use-autosave";
 /* ------------------------------------------------------------------ */
 /* Top bar + status strip                                               */
 /* ------------------------------------------------------------------ */
+
+const tbBtn =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange";
+const menuItem =
+  "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-start text-sm font-medium text-ink hover:bg-ink-soft";
+
+function Menu({ label, icon, children, className }: { label: string; icon: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <details className={cn("group relative", className)}>
+      <summary aria-label={label} title={label} className={cn(tbBtn, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+        {icon}
+      </summary>
+      <div
+        className="absolute end-0 top-12 z-50 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-ws"
+        onClick={(e) => (e.currentTarget.parentElement as HTMLDetailsElement).removeAttribute("open")}
+      >
+        {children}
+      </div>
+    </details>
+  );
+}
 
 export function EditorTopBar({
   site,
@@ -41,85 +62,69 @@ export function EditorTopBar({
   revisionCount: number;
   isOpenSubmission: boolean;
 }) {
+  const base = `/dashboard/sites/${site.slug}`;
+  const exportLinks = (
+    <>
+      <a className={menuItem} href={`/api/sites/${site.slug}/export?format=html`} download>
+        <FileCode2 className="size-4 text-muted" aria-hidden /> ملف HTML واحد
+      </a>
+      <a className={menuItem} href={`/api/sites/${site.slug}/export?format=zip`} download>
+        <FolderArchive className="size-4 text-muted" aria-hidden /> مجلد ZIP: HTML + CSS + JS
+      </a>
+    </>
+  );
   return (
-    <header className="flex h-14 shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-line bg-surface px-2 sm:px-4">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <button
-          type="button"
-          onClick={onToggleRail}
-          aria-label="Pages, blocks and design"
-          className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 text-sm font-semibold text-ink lg:hidden"
-        >
-          <Layers className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden min-[400px]:inline">Pages</span>
-        </button>
-        <Link
-          href="/dashboard"
-          aria-label="Back to dashboard"
-          className="grid size-11 shrink-0 place-items-center text-muted hover:text-ink"
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </Link>
-        <div className="hidden min-w-0 min-[420px]:block">
-          <p className="truncate text-sm font-semibold text-ink">{site.name}</p>
-          <p className="hidden truncate font-mono text-[11px] text-muted sm:block">/{site.slug}</p>
-        </div>
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 sm:px-4">
+      <button type="button" onClick={onToggleRail} aria-label="الصفحات والتصميم" title="الصفحات والتصميم" className={cn(tbBtn, "w-10 px-0 lg:hidden")}>
+        <Layers className="size-5" aria-hidden />
+      </button>
+      <Link href="/dashboard" aria-label="الرجوع للوحة التحكم" title="الرجوع للوحة التحكم" className={cn(tbBtn, "w-10 shrink-0 px-0")}>
+        <ArrowRight className="size-5 ltr:rotate-180" aria-hidden />
+      </Link>
+      <div className="min-w-0 flex-1 px-1">
+        <p className="truncate text-sm font-bold leading-tight text-ink">{site.name}</p>
+        <SaveIndicator state={saveState} error={saveError} onRetry={onRetrySave} />
       </div>
 
-      <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
-        <span className="max-[379px]:hidden"><SaveIndicator state={saveState} error={saveError} onRetry={onRetrySave} /></span>
-        <Link href={`/dashboard/sites/${site.slug}/orders`} aria-label="Orders" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
-          <span className="sm:hidden">🧾</span>
-          <span className="hidden sm:inline">Orders</span>
+      <div className="hidden items-center gap-1.5 md:flex">
+        <Link href={`${base}/orders`} aria-label="الطلبات" title="الطلبات" className={cn(tbBtn, "w-10 px-0")}>
+          <Receipt className="size-[18px]" aria-hidden />
         </Link>
-        <Link href={`/dashboard/sites/${site.slug}/messages`} aria-label="Messages" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
-          <span className="sm:hidden">✉</span>
-          <span className="hidden sm:inline">Messages</span>
+        <Link href={`${base}/messages`} aria-label="الرسائل" title="الرسائل" className={cn(tbBtn, "w-10 px-0")}>
+          <Mail className="size-[18px]" aria-hidden />
         </Link>
-        <Link href={`/dashboard/sites/${site.slug}/integrations`} aria-label="Integrations" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
-          <span className="sm:hidden">🔌</span>
-          <span className="hidden sm:inline">Integrations</span>
+        <Link href={`${base}/integrations`} aria-label="التكاملات" title="التكاملات (باكند ومفاتيح)" className={cn(tbBtn, "w-10 px-0")}>
+          <Plug className="size-[18px]" aria-hidden />
         </Link>
-        <details className="relative">
-          <summary aria-label="Export" className="inline-flex h-9 cursor-pointer list-none items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-ink hover:bg-canvas">
-            <span className="sm:hidden">⬇</span>
-            <span className="hidden sm:inline">Export</span>
-          </summary>
-          <div className="absolute end-0 top-10 z-50 w-56 rounded-xl border border-line bg-surface p-1 shadow-lg">
-            <a className="block rounded-lg px-3 py-2 text-sm hover:bg-canvas" href={`/api/sites/${site.slug}/export?format=html`} download>
-              ملف HTML واحد (الصفحة الرئيسية)
-            </a>
-            <a className="block rounded-lg px-3 py-2 text-sm hover:bg-canvas" href={`/api/sites/${site.slug}/export?format=zip`} download>
-              مجلد ZIP: HTML + CSS + JS
-            </a>
-          </div>
-        </details>
-        <Button size="sm" variant="outline" onClick={onPreview} aria-label="Preview">
-          <Eye className="h-4 w-4 sm:hidden" aria-hidden="true" />
-          <span className="hidden sm:inline">Preview</span>
-        </Button>
-        <Button size="sm" variant="outline" onClick={onRevision}>
-          <History className="h-4 w-4 sm:hidden" aria-hidden="true" />
-          <span className="rounded bg-ink-soft px-1.5 text-[11px] font-semibold">
-            {revisionCount}
-          </span>
-          <span className="hidden sm:inline">Versions</span>
-          <span className="sr-only sm:hidden">Versions</span>
-        </Button>
-        <Button size="sm" onClick={onSubmit} disabled={isOpenSubmission} className="shrink-0">
-          {isOpenSubmission ? (
-            "In review"
-          ) : (
-            <>
-              <Send className="h-4 w-4 sm:hidden" aria-hidden="true" />
-              <span className="sm:hidden">Publish</span>
-              <span className="hidden sm:inline">Request publish</span>
-            </>
-          )}
-        </Button>
+        <Menu label="تصدير الموقع" icon={<Download className="size-[18px]" aria-hidden />}>{exportLinks}</Menu>
+        <button type="button" onClick={onRevision} aria-label="النسخ المحفوظة" title="النسخ المحفوظة" className={cn(tbBtn, "px-2.5")}>
+          <History className="size-[18px]" aria-hidden />
+          <span className="rounded-md bg-ink-soft px-1.5 text-[11px] font-bold tabular-nums">{revisionCount}</span>
+        </button>
       </div>
+
+      <button type="button" onClick={onPreview} aria-label="معاينة" title="معاينة" className={cn(tbBtn, "w-10 px-0 sm:w-auto sm:px-3")}>
+        <Eye className="size-[18px]" aria-hidden />
+        <span className="hidden sm:inline">معاينة</span>
+      </button>
+
+      <Menu label="المزيد" icon={<MoreHorizontal className="size-5" aria-hidden />} className="md:hidden">
+        <Link className={menuItem} href={`${base}/orders`}><Receipt className="size-4 text-muted" aria-hidden /> الطلبات</Link>
+        <Link className={menuItem} href={`${base}/messages`}><Mail className="size-4 text-muted" aria-hidden /> الرسائل</Link>
+        <Link className={menuItem} href={`${base}/integrations`}><Plug className="size-4 text-muted" aria-hidden /> التكاملات</Link>
+        <button type="button" className={menuItem} onClick={onRevision}><History className="size-4 text-muted" aria-hidden /> النسخ المحفوظة ({revisionCount})</button>
+        {exportLinks}
+      </Menu>
+
+      <button
+        type="button"
+        onClick={onSubmit}
+        disabled={isOpenSubmission}
+        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:opacity-60"
+      >
+        <Send className="size-4 rtl:-scale-x-100" aria-hidden />
+        {isOpenSubmission ? "قيد المراجعة" : "نشر"}
+      </button>
     </header>
   );
 }
@@ -134,27 +139,22 @@ function SaveIndicator({
   onRetry: () => void;
 }) {
   return (
-    <span
-      role="status"
-      aria-live="polite"
-      className="hidden items-center gap-1.5 pr-1 text-xs text-muted sm:flex"
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "h-1.5 w-1.5 rounded-full",
-          state === "saving" && "animate-pulse bg-warning",
-          state === "saved" && "bg-success",
-          state === "error" && "bg-danger",
-        )}
-      />
-      {state === "saving" ? "Saving…" : null}
-      {state === "saved" ? "All changes saved" : null}
+    <span role="status" aria-live="polite" className="flex items-center gap-1 text-[11px] leading-tight text-muted">
+      {state === "saving" ? (
+        <>
+          <Loader2 className="size-3 animate-spin" aria-hidden /> جاري الحفظ…
+        </>
+      ) : null}
+      {state === "saved" ? (
+        <>
+          <Check className="size-3 text-success" aria-hidden /> تم الحفظ
+        </>
+      ) : null}
       {state === "error" ? (
-        <span title={error ?? undefined}>
-          Not saved ·{" "}
-          <button type="button" onClick={onRetry} className="font-medium text-copper hover:underline">
-            Retry
+        <span title={error ?? undefined} className="flex items-center gap-1 text-danger">
+          <AlertTriangle className="size-3" aria-hidden /> مش محفوظ ·
+          <button type="button" onClick={onRetry} className="font-semibold underline">
+            حاول تاني
           </button>
         </span>
       ) : null}
