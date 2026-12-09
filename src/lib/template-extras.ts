@@ -84,6 +84,11 @@ export const FONT_VARS: Record<string, [string, string]> = {
   cleaning: ["--h", "--b"],
   photographer: ["--s", "--b"],
   travel: ["--h", "--b"],
+  "biz-aurora": ["--h", "--b"],
+  "biz-orbit": ["--h", "--b"],
+  "biz-tonal": ["--h", "--b"],
+  "biz-shadcn": ["--h", "--b"],
+  "biz-atelier": ["--h", "--b"],
 };
 
 export function styleTags(fonts: TemplateFonts, css: string, key?: string): string {

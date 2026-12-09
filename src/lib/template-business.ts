@@ -48,8 +48,8 @@ const meta = (title: string, theme: string) =>
   `<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><meta name="description" content="${title}"><meta name="theme-color" content="${theme}">`;
 
 const AURORA = `<!DOCTYPE html><html lang="en"><head>${meta("Aurora Studio | Aurora", "#0B0B1A")}${JS_FLAG}<style>
-:root{--bg:#0B0B1A;--card:#16162C;--ink:#F4F4FF;--mute:#A5A5C8;--a1:#7C5CFF;--a2:#22D3EE;--ln:#2A2A4A}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+:root{--h:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;--b:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;--bg:#0B0B1A;--card:#16162C;--ink:#F4F4FF;--mute:#A5A5C8;--a1:#7C5CFF;--a2:#22D3EE;--ln:#2A2A4A}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--b)}
 a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
 header{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:rgba(11,11,26,.55);border-bottom:1px solid var(--ln)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}.logo{font-weight:800;letter-spacing:.02em}.logo i{display:inline-block;width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2));margin-inline-end:8px}
@@ -68,6 +68,7 @@ section.blk{padding:84px 0}h2{font-size:clamp(28px,4vw,44px);margin:0 0 12px}.le
 .cta{text-align:center;padding:60px 22px;border-radius:30px;background:radial-gradient(circle at 30% 0,rgba(124,92,255,.35),transparent 60%),var(--card);border:1px solid var(--ln)}
 footer{padding:38px 0;color:var(--mute);border-top:1px solid var(--ln);text-align:center;font-size:14px}
 @media(max-width:700px){nav{display:none}}
+h1,h2,h3,h4{font-family:var(--h)}
 ${REVEAL_CSS}</style></head><body>
 <header><div class="wrap"><a class="logo" href="#hero"><i></i>Aurora</a><nav><a href="#features">Features</a><a href="#process">Process</a><a href="#contact">Contact</a></nav><a class="btn" href="#contact">Get started</a></div></header>
 <section id="hero"><canvas id="gl"></canvas><div class="wrap"><span class="tag">New · Built for ambitious teams</span><h1>Ideas that glow in the dark</h1><p>We design and build digital products that feel alive. Smooth, fast and unmistakably yours.</p><div class="row"><a class="btn" href="#contact">Start a project</a><a class="btn ghost" href="#features">See what we do</a></div></div></section>
@@ -79,8 +80,8 @@ ${REVEAL_CSS}</style></head><body>
 ${threeScript("wire", "0x7c5cff")}${REVEAL_JS}</body></html>`;
 
 const ORBIT = `<!DOCTYPE html><html lang="en"><head>${meta("Orbit One | Orbit", "#000000")}${JS_FLAG}<style>
-:root{--bg:#000000;--card:#111113;--ink:#F5F5F7;--mute:#86868B;--ac:#2997FF;--ln:#232326}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,sans-serif}
+:root{--h:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,sans-serif;--b:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Tahoma,sans-serif;--bg:#000000;--card:#111113;--ink:#F5F5F7;--mute:#86868B;--ac:#2997FF;--ln:#232326}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--b)}
 a{color:inherit;text-decoration:none}.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
 header{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.72);backdrop-filter:saturate(180%) blur(20px)}header .wrap{display:flex;justify-content:space-between;align-items:center;height:48px;font-size:13px}header nav{display:flex;gap:26px;color:#d2d2d7}
 #hero{position:relative;text-align:center;padding:90px 0 0;overflow:hidden}#hero h1{font-size:clamp(46px,9vw,104px);letter-spacing:-.035em;line-height:1;margin:10px 0}
@@ -91,6 +92,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.72);backdrop-filt
 .tile h3{font-size:30px;letter-spacing:-.02em;margin:0 0 8px}.tile p{margin:0;color:var(--mute)}.tile b{font-size:64px;letter-spacing:-.04em;background:linear-gradient(180deg,#fff,#6e6e73);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pill{display:inline-block;margin-top:26px;background:var(--ac);color:#fff;padding:13px 28px;border-radius:999px;font-weight:600}
 footer{padding:30px 0;color:var(--mute);font-size:13px;border-top:1px solid var(--ln);text-align:center}@media(max-width:700px){header nav{display:none}}
+h1,h2,h3,h4{font-family:var(--h)}
 ${REVEAL_CSS}</style></head><body>
 <header><div class="wrap"><a href="#hero"><b>Orbit</b></a><nav><a href="#why">Why Orbit</a><a href="#specs">Details</a><a href="#buy">Get it</a></nav><a href="#buy" style="color:var(--ac)">Buy</a></div></header>
 <section id="hero"><div class="wrap" data-rv><h1>Meet Orbit One.</h1><p class="sub">Designed around you. Built to last.</p><div class="links"><a href="#why">Learn more</a><a href="#buy">Order now</a></div></div><div class="stage"><canvas id="gl"></canvas></div></section>
@@ -101,8 +103,8 @@ ${REVEAL_CSS}</style></head><body>
 ${threeScript("knot", "0x9aa7ff")}${REVEAL_JS}</body></html>`;
 
 const TONAL = `<!DOCTYPE html><html lang="en"><head>${meta("Noor Tonal | Noor", "#FEF7FF")}${JS_FLAG}<style>
-:root{--bg:#FEF7FF;--sf:#F3EDF7;--sf2:#E7E0EC;--pri:#6750A4;--onpri:#FFFFFF;--pc:#EADDFF;--sec:#625B71;--tc:#FFD8E4;--ink:#1D1B20;--mute:#49454F}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Google Sans","Segoe UI",Roboto,Tahoma,system-ui,sans-serif}
+:root{--h:"Google Sans","Segoe UI",Roboto,Tahoma,system-ui,sans-serif;--b:"Google Sans","Segoe UI",Roboto,Tahoma,system-ui,sans-serif;--bg:#FEF7FF;--sf:#F3EDF7;--sf2:#E7E0EC;--pri:#6750A4;--onpri:#FFFFFF;--pc:#EADDFF;--sec:#625B71;--tc:#FFD8E4;--ink:#1D1B20;--mute:#49454F}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--b)}
 a{color:inherit;text-decoration:none}.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 header{position:sticky;top:0;z-index:20;background:var(--bg)}header .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}.logo{font-weight:700;font-size:20px;color:var(--pri)}
 nav{display:flex;gap:6px}nav a{padding:10px 18px;border-radius:999px;color:var(--mute);font-weight:500}nav a:hover{background:var(--sf)}
@@ -116,6 +118,7 @@ section.blk{padding:64px 0}h2{font-size:clamp(28px,4vw,42px);margin:0 0 10px;let
 .card h3{margin:0 0 6px;font-size:22px}.card p{margin:0;color:var(--mute)}.chip{display:inline-block;padding:6px 14px;border-radius:10px;background:var(--sf2);font-size:14px;margin:6px 6px 0 0}
 .about{background:var(--sf);border-radius:36px;padding:44px}footer{padding:34px 0;text-align:center;color:var(--mute);font-size:14px}
 @media(max-width:760px){#hero .wrap{grid-template-columns:1fr}nav{display:none}.blob{max-width:320px;margin:auto}}
+h1,h2,h3,h4{font-family:var(--h)}
 ${REVEAL_CSS}</style></head><body>
 <header><div class="wrap"><a class="logo" href="#hero">Noor</a><nav><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav><a class="btn" href="#contact">Hire me</a></div></header>
 <section id="hero"><div class="wrap"><div data-rv><h1>Hello, I design things that feel good to use.</h1><p>Independent designer crafting calm, colourful interfaces and brands with warmth and personality.</p><div class="row"><a class="btn" href="#work">View my work</a><a class="btn tonal" href="#about">About me</a></div></div><div class="blob" data-rv>✿</div></div></section>
@@ -126,8 +129,8 @@ ${REVEAL_CSS}</style></head><body>
 ${REVEAL_JS}</body></html>`;
 
 const SLATE = `<!DOCTYPE html><html lang="en"><head>${meta("Slate Software | Slate", "#FFFFFF")}${JS_FLAG}<style>
-:root{--bg:#FFFFFF;--fg:#09090B;--mute:#71717A;--card:#FAFAFA;--ln:#E4E4E7;--pri:#18181B;--onpri:#FAFAFA;--acc:#2563EB}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+:root{--h:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;--b:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;--bg:#FFFFFF;--fg:#09090B;--mute:#71717A;--card:#FAFAFA;--ln:#E4E4E7;--pri:#18181B;--onpri:#FAFAFA;--acc:#2563EB}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 var(--b)}
 a{color:inherit;text-decoration:none}.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}.logo{font-weight:700;display:flex;gap:8px;align-items:center}.logo i{width:20px;height:20px;border-radius:6px;background:var(--pri)}
 nav{display:flex;gap:24px;color:var(--mute);font-size:14px}.btn{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:8px;background:var(--pri);color:var(--onpri);font-weight:500;font-size:14px}.btn.out{background:var(--bg);color:var(--fg);border:1px solid var(--ln)}
@@ -139,6 +142,7 @@ section.blk{padding:72px 0;border-top:1px solid var(--ln)}h2{font-size:clamp(26p
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:32px}.card{border:1px solid var(--ln);border-radius:12px;padding:22px;background:var(--bg)}.card h3{margin:10px 0 4px;font-size:16px}.card p{margin:0;color:var(--mute)}.ico{width:36px;height:36px;border-radius:8px;border:1px solid var(--ln);display:grid;place-items:center;background:var(--card)}
 details{border-bottom:1px solid var(--ln);padding:16px 0}summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}summary:after{content:"+";color:var(--mute)}details[open] summary:after{content:"–"}details p{color:var(--mute);margin:10px 0 0}
 footer{padding:36px 0;border-top:1px solid var(--ln);color:var(--mute);font-size:14px;text-align:center}@media(max-width:700px){nav{display:none}.body{grid-template-columns:1fr}.side{display:none}}
+h1,h2,h3,h4{font-family:var(--h)}
 ${REVEAL_CSS}</style></head><body>
 <header><div class="wrap"><a class="logo" href="#hero"><i></i>Slate</a><nav><a href="#features">Features</a><a href="#faq">FAQ</a><a href="#start">Contact</a></nav><a class="btn" href="#start">Get started</a></div></header>
 <section id="hero"><div class="wrap"><span class="badge" data-rv>Now available for every team</span><h1 data-rv>Ship better software, faster.</h1><p data-rv>A calm, powerful workspace that helps your team plan, build and launch without the noise.</p><div class="row" data-rv><a class="btn" href="#start">Start for free</a><a class="btn out" href="#features">Learn more</a></div><div class="shot" data-rv><div class="bar"><i></i><i></i><i></i></div><div class="body"><div class="side"><b></b><b></b><b></b><b></b></div><div class="main"><b></b><b></b><b></b></div></div></div></div></section>
@@ -149,8 +153,8 @@ ${REVEAL_CSS}</style></head><body>
 ${REVEAL_JS}</body></html>`;
 
 const ATELIER = `<!DOCTYPE html><html lang="en"><head>${meta("Atelier Lumen | Lumen", "#F3EEE7")}${JS_FLAG}<style>
-:root{--bg:#F3EEE7;--paper:#FBF8F3;--ink:#1F1B16;--mute:#6F665B;--gold:#A67C37;--ln:#DDD3C4;--dark:#17130F}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 Georgia,"Times New Roman","Noto Naskh Arabic",serif}
+:root{--h:Georgia,"Times New Roman","Noto Naskh Arabic",serif;--b:Georgia,"Times New Roman","Noto Naskh Arabic",serif;--bg:#F3EEE7;--paper:#FBF8F3;--ink:#1F1B16;--mute:#6F665B;--gold:#A67C37;--ln:#DDD3C4;--dark:#17130F}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--b)}
 a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;z-index:50;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 header{position:absolute;inset:0 0 auto 0;z-index:10;color:#fff}header .wrap{display:flex;justify-content:space-between;align-items:center;height:84px}.logo{font-size:22px;letter-spacing:.3em;text-transform:uppercase}nav{display:flex;gap:30px;font:13px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
@@ -163,6 +167,7 @@ section.blk{padding:110px 0}.eyebrow{font:13px system-ui,sans-serif;letter-spaci
 .work{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:40px}.piece{background:var(--paper);padding:14px;border:1px solid var(--ln)}.piece i{display:block;aspect-ratio:1;background:linear-gradient(135deg,#D8C4A2,#8C6B3F)}.piece:nth-child(2) i{background:linear-gradient(135deg,#B7B2A5,#4E4A40)}.piece:nth-child(3) i{background:linear-gradient(135deg,#E6D3B6,#B08A52)}.piece h3{font-weight:400;font-size:20px;margin:14px 0 2px}.piece p{margin:0;color:var(--mute);font-size:15px}
 .dark{background:var(--dark);color:#EFE7DA;text-align:center}.dark h2{margin-inline:auto;max-width:20ch}.dark .lead{margin:0 auto;color:#B9AE9E}
 footer{padding:36px 0;text-align:center;font:13px system-ui,sans-serif;letter-spacing:.15em;color:var(--mute);text-transform:uppercase}@media(max-width:760px){.split{grid-template-columns:1fr}nav{display:none}}
+h1,h2,h3,h4{font-family:var(--h)}
 ${REVEAL_CSS}</style></head><body>
 <header><div class="wrap"><a class="logo" href="#hero">Lumen</a><nav><a href="#story">Story</a><a href="#work">Work</a><a href="#visit">Visit</a></nav></div></header>
 <section id="hero"><div class="wrap" data-rv><small>Atelier · Est. in craft</small><h1>Where light becomes an art form</h1><p>A studio devoted to timeless, handmade work and the quiet beauty of fine detail.</p><a class="btn" href="#work">Explore the collection</a></div></section>
