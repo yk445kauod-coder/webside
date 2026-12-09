@@ -124,7 +124,7 @@ export const TYPE_PRESETS: Record<SiteType, TypePreset> = {
     quote: { text: "They made a complicated project feel easy.", cite: "A happy client" },
     cta: "Book a call",
     hours: "office",
-    plan: "business",
+    plan: "menu",
   },
   portfolio: {
     label: "Portfolio",
@@ -145,7 +145,7 @@ export const TYPE_PRESETS: Record<SiteType, TypePreset> = {
     quote: { text: "Rare to find someone this thoughtful and this fast.", cite: "A past collaborator" },
     cta: "Work with me",
     hours: "none",
-    plan: "business",
+    plan: "menu",
   },
   shop: {
     label: "Online shop",
@@ -225,7 +225,7 @@ export const TYPE_PRESETS: Record<SiteType, TypePreset> = {
     quote: { text: "Cannot wait to celebrate with you all.", cite: "The hosts" },
     cta: "RSVP",
     hours: "none",
-    plan: "business",
+    plan: "menu",
   },
   personal: {
     label: "Personal or blog",
@@ -246,7 +246,7 @@ export const TYPE_PRESETS: Record<SiteType, TypePreset> = {
     quote: { text: "I read every post. Please keep writing.", cite: "A reader" },
     cta: "Say hello",
     hours: "none",
-    plan: "business",
+    plan: "menu",
   },
   agency: {
     label: "Agency or studio",
@@ -267,7 +267,7 @@ export const TYPE_PRESETS: Record<SiteType, TypePreset> = {
     quote: { text: "They felt like part of our team from day one.", cite: "A founder we worked with" },
     cta: "Start a project",
     hours: "office",
-    plan: "business",
+    plan: "menu",
   },
   nonprofit: {
     label: "Nonprofit or community",
@@ -288,7 +288,7 @@ export const TYPE_PRESETS: Record<SiteType, TypePreset> = {
     quote: { text: "Because of this team, our street is a better place.", cite: "A neighbour" },
     cta: "Get involved",
     hours: "office",
-    plan: "business",
+    plan: "menu",
   },
 };
 
