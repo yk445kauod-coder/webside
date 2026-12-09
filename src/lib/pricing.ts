@@ -25,13 +25,11 @@ export interface Pricing {
 
 const NOTES: Record<SitePlan, string> = {
   menu: "For cafés, restaurants and shops that need a menu or catalog online.",
-  business: "A small business website with its own address.",
   dynamic: "When you need orders, a database or an admin panel.",
 };
 const FEATURES: Record<SitePlan, string[]> = {
   menu: ["Tabbed, list or grid menu", "WhatsApp, QR code and opening hours", "Lives at web-side.pages.dev/your-name"],
-  business: ["Your own yourname.pages.dev", "Motion graphics added by our team", "Contact, FAQ, gallery and more"],
-  dynamic: ["Edit menu and orders yourself from a dashboard", "Real backend: connect your own, or we set it up", "Export your data any time"],
+  dynamic: ["Edit menu and orders yourself from a dashboard", "Real backend: forms, database and your own keys", "Premium animated & 3D templates", "Export your data any time"],
 };
 
 export const DEFAULT_PRICING: Pricing = {
@@ -47,7 +45,7 @@ export const DEFAULT_PRICING: Pricing = {
         menuItemsPerPage: PLAN_LIMITS[p].menuItemsPerPage,
         note: NOTES[p],
         features: FEATURES[p],
-        featured: p === "business",
+        featured: p === "dynamic",
         from: p === "dynamic",
       } satisfies PlanCfg,
     ]),

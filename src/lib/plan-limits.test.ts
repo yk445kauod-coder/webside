@@ -26,7 +26,7 @@ describe("plan limits", () => {
   });
   it("matches the enum declared in the migration", () => {
     const enumValues = /create type public\.site_plan as enum \(([^)]*)\)/.exec(sql)?.[1] ?? "";
-    expect([...enumValues.matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual(SITE_PLANS);
+    expect([...enumValues.matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual(expect.arrayContaining(SITE_PLANS));
   });
   it("customers cannot pick plans: the migration guards inserts and updates", () => {
     expect(sql).toMatch(/new\.plan := 'menu'/);
@@ -34,7 +34,8 @@ describe("plan limits", () => {
     expect(sql).toMatch(/sudo_set_site_plan[\s\S]*is_sudo\(\)/);
   });
   it("validates plan names", () => {
-    expect(isSitePlan("business")).toBe(true);
+    expect(isSitePlan("dynamic")).toBe(true);
+    expect(isSitePlan("business")).toBe(false);
     expect(isSitePlan("enterprise")).toBe(false);
     expect(isSitePlan(undefined)).toBe(false);
   });

@@ -36,8 +36,8 @@ function PremiumGallery() {
 function BusinessGallery() {
   return (
     <section className="mt-10">
-      <h2 className="text-xl font-bold">قوالب Business المميزة</h2>
-      <p className="mt-1 text-sm opacity-75">تصميمات حصرية بحركة وثلاثي الأبعاد، متاحة في باقة Business.</p>
+      <h2 className="text-xl font-bold">قوالب بريميوم (Dynamic)</h2>
+      <p className="mt-1 text-sm opacity-75">تصميمات حصرية بحركة وثلاثي الأبعاد، متاحة في باقة Dynamic.</p>
       <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {BUSINESS_CATALOG.map((t) => (
           <li key={t.key} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">

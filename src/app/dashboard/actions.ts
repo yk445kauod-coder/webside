@@ -64,14 +64,18 @@ async function persistSite(args: {
   slug: string;
   templateKey: string;
   pages: PageDraft[];
-  plan?: "business";
+  plan?: "dynamic";
 }): Promise<CreateSiteState> {
   const supabase = await createClient();
   // Plan cap: the owner's best plan decides how many sites they may hold (5 / 10 / 20 by default).
-  const owned = await supabase.from("sites").select("plan").eq("owner_id", args.ownerId);
-  const rows = (owned.data ?? []) as { plan: string }[];
+  const owned = await supabase.from("sites").select("id, plan").eq("owner_id", args.ownerId);
+  const rows = (owned.data ?? []) as { id: string; plan: string }[];
   const pr = await loadPricing();
-  const cap = Math.max(pr.plans.menu.sites, ...rows.filter((r) => isSitePlan(r.plan)).map((r) => pr.plans[r.plan as "menu"].sites));
+  // Only a site with an active subscription raises the cap: choosing a plan alone must not.
+  const ids = rows.map((r) => r.id);
+  const active = ids.length ? await supabase.from("subscriptions").select("site_id").in("site_id", ids).eq("status", "active") : { data: [] };
+  const paid = new Set(((active.data ?? []) as { site_id: string }[]).map((s) => s.site_id));
+  const cap = Math.max(pr.plans.menu.sites, ...rows.filter((r) => paid.has(r.id) && isSitePlan(r.plan)).map((r) => pr.plans[r.plan as "menu"].sites));
   if (rows.length >= cap) return { error: `وصلت للحد الأقصى لباقتك (${cap} مواقع). رقّي الباقة لإضافة المزيد.` };
   let site: { id: string; slug: string } | null = null;
   let siteError: { code?: string; message: string } | null = null;
@@ -232,7 +236,7 @@ export async function createTemplateSite(input: z.input<typeof templateSiteSchem
     name: d.name,
     slug: fallbackSlug(d.name, d.slug ?? ""),
     templateKey: `html-${d.templateKey}`,
-    plan: isBusinessKey(d.templateKey) ? "business" : undefined,
+    plan: isBusinessKey(d.templateKey) ? "dynamic" : undefined,
     pages: [{ key: "home", title: "Home", path: "/", blocks: checked.blocks }],
   });
 }
