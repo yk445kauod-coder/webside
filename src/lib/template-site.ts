@@ -1,4 +1,5 @@
 import { TEMPLATE_HTML } from "./template-html";
+import { BUSINESS_CATALOG } from "./template-business";
 import { safeHref, safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
 import { movesStyle, normalizeMoves, type MoveMap } from "./template-moves";
@@ -10,6 +11,7 @@ import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, norma
 export const TEMPLATE_SITE = "TemplateSite";
 
 export const TEMPLATE_CATALOG = [
+  ...BUSINESS_CATALOG.map((b) => ({ key: b.key as string, name: b.name, nameAr: b.nameAr as string })),
   { key: "restaurant", name: "Restaurant", nameAr: "مطعم" },
   { key: "cafe", name: "Café", nameAr: "كافيه" },
   { key: "bakery", name: "Bakery", nameAr: "مخبز" },
