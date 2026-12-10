@@ -135,7 +135,14 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
       {step === "preview" ? (
         <div className="mt-2 flex flex-col gap-4">
           <h1 className="text-2xl font-bold sm:text-3xl">ده موقعك. عاينه.</h1>
-          {note ? <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">{note}</p> : null}
+          {note ? (
+            <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
+              <span>{note}</span>
+              <button type="button" onClick={() => void generate()} className="rounded-md border border-current px-3 py-1 font-semibold">
+                جرّب تاني
+              </button>
+            </p>
+          ) : null}
           <iframe title="Preview" srcDoc={doc} sandbox="allow-scripts" className="h-[68vh] w-full rounded-xl border border-line bg-white" />
           <label className="flex max-w-sm flex-col gap-1.5 text-sm font-medium">
             عنوان الموقع (اختياري)

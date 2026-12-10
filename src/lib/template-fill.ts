@@ -15,6 +15,32 @@ export interface FillInput {
 }
 
 /**
+ * Pulls "id": "text" pairs out of the model's reply. Strict JSON first; if the reply was cut off or has stray text,
+ * every complete pair is still kept, so one long answer never throws the whole batch away.
+ */
+export function parseFillReply(raw: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (m) {
+    try {
+      const j = JSON.parse(m[0]) as Record<string, unknown>;
+      for (const [k, v] of Object.entries(j)) if (typeof v === "string") out[k] = v;
+      return out;
+    } catch {
+      /* fall through to the tolerant scan */
+    }
+  }
+  for (const p of raw.matchAll(/"(\d{1,4})"\s*:\s*"((?:[^"\\\n]|\\.)*)"/g)) {
+    try {
+      out[p[1]] = JSON.parse(`"${p[2]}"`) as string;
+    } catch {
+      /* skip a malformed pair */
+    }
+  }
+  return out;
+}
+
+/**
  * Asks the AI to rewrite the template's text snippets for a real business. Design, colours, fonts, images and motion
  * stay the template's own. Returns the replacement text per slot index; a failed batch just keeps the template text.
  */
@@ -40,15 +66,12 @@ export async function fillTemplate(i: FillInput, onProgress?: (done: number, tot
     let n = 0;
     try {
       const raw = await askAgent([{ role: "user", content: head + batch.map((s) => `${s.i}|${s.t}`).join("\n") }]);
-      const m = raw.match(/\{[\s\S]*\}/);
-      if (m) {
-        const j = JSON.parse(m[0]) as Record<string, unknown>;
-        for (const s of batch) {
-          const v = j[String(s.i)];
-          if (typeof v === "string" && v.trim() && v.trim() !== s.t) {
-            out[String(s.i)] = v.trim().slice(0, 400);
-            n++;
-          }
+      const j = parseFillReply(raw);
+      for (const s of batch) {
+        const v = j[String(s.i)];
+        if (typeof v === "string" && v.trim() && v.trim() !== s.t) {
+          out[String(s.i)] = v.trim().slice(0, 400);
+          n++;
         }
       }
     } catch {
@@ -57,7 +80,7 @@ export async function fillTemplate(i: FillInput, onProgress?: (done: number, tot
     return n;
   }
   const batches: (typeof slots)[] = [];
-  for (let k = 0; k < slots.length; k += 30) batches.push(slots.slice(k, k + 30));
+  for (let k = 0; k < slots.length; k += 15) batches.push(slots.slice(k, k + 15));
   for (let b = 0; b < batches.length; b++) {
     await run(batches[b]);
     onProgress?.(b + 1, batches.length);
