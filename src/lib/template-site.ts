@@ -1,5 +1,4 @@
 import { TEMPLATE_HTML } from "./template-html";
-import { BUSINESS_CATALOG } from "./template-business";
 import { safeHref, safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
 import { movesStyle, normalizeMoves, type MoveMap } from "./template-moves";
@@ -11,7 +10,6 @@ import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, norma
 export const TEMPLATE_SITE = "TemplateSite";
 
 export const TEMPLATE_CATALOG = [
-  ...BUSINESS_CATALOG.map((b) => ({ key: b.key as string, name: b.name, nameAr: b.nameAr as string })),
   { key: "restaurant", name: "Restaurant", nameAr: "مطعم" },
   { key: "cafe", name: "Café", nameAr: "كافيه" },
   { key: "bakery", name: "Bakery", nameAr: "مخبز" },
@@ -32,6 +30,22 @@ export const TEMPLATE_CATALOG = [
   { key: "cleaning", name: "Cleaning", nameAr: "تنظيف" },
   { key: "photographer", name: "Photographer", nameAr: "مصور" },
   { key: "travel", name: "Travel agency", nameAr: "سياحة" },
+  { key: "saas", name: "Relay SaaS", nameAr: "ساس (منتج برمجي)" },
+  { key: "aichat", name: "Mira AI", nameAr: "شات بوت ذكاء اصطناعي" },
+  { key: "startup", name: "Startup", nameAr: "شركة ناشئة" },
+  { key: "consulting", name: "Consulting", nameAr: "استشارات" },
+  { key: "yoga", name: "Yoga studio", nameAr: "يوجا" },
+  { key: "pizza", name: "Pizza delivery", nameAr: "بيتزا وتوصيل" },
+  { key: "interior", name: "Interior design", nameAr: "ديكور داخلي" },
+  { key: "architect", name: "Architect", nameAr: "مهندس معماري" },
+  { key: "developer", name: "Developer", nameAr: "مطوّر برمجيات" },
+  { key: "carrental", name: "Car rental", nameAr: "تأجير سيارات" },
+  { key: "electronics", name: "Electronics store", nameAr: "متجر إلكترونيات" },
+  { key: "elearning", name: "E-learning", nameAr: "تعليم أونلاين" },
+  { key: "charity", name: "Charity", nameAr: "جمعية خيرية" },
+  { key: "band", name: "Band", nameAr: "فرقة موسيقية" },
+  { key: "launch", name: "Product launch", nameAr: "إطلاق منتج" },
+  { key: "security", name: "Cyber security", nameAr: "أمن سيبراني" },
 ] as const;
 
 export const isTemplateKey = (v: unknown): v is string =>
@@ -233,6 +247,7 @@ export function renderTemplate(
       .replace(/<a\b[^>]*>\s*(?:Photos:\s*)?(?:Unsplash|Free HTML Templates)\s*<\/a>(?:\s|&nbsp;)*(?:[|·•](?:\s|&nbsp;)*)?/gi, "")
       .replace(/(?:Photos:|Free template from|Template from|[A-Za-z]*late from)\s*(?:[|·•-]\s*)*(?=<\/|\s*$)/g, "")
       .replace(/(?:\s|&nbsp;)*[|·•](?:\s|&nbsp;)*(?=<\/)/g, "")
+      .replace(/(?:\s|&nbsp;)*[|·•]?(?:\s|&nbsp;)*Photos:\s*(?:اكتب نصك هنا|Write your text here)\s*(?=<\/)/g, "")
       .replace(/<(span|p)>\s*Photos:\s*(?:اكتب نصك هنا|Write your text here)?\s*<\/\1>/g, "")
       .replace(/<p>\s*<\/p>/g, "");
     // Product configurators print "$<span>4.20</span>": the symbol is loose text, so blank the amount here too.

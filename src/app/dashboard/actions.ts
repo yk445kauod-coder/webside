@@ -10,7 +10,6 @@ import type { PageDraft } from "@/lib/types/blocks";
 import { getTemplate, blankPages } from "@/lib/templates";
 import { slugify } from "@/lib/utils";
 import { getStaticTemplate } from "@/puck/templates";
-import { isBusinessKey } from "@/lib/template-business";
 import { isTemplateKey, makeTemplateBlock } from "@/lib/template-site";
 import { normalizeMenu } from "@/lib/template-extras";
 import { loadPricing } from "@/lib/platform";
@@ -64,7 +63,6 @@ async function persistSite(args: {
   slug: string;
   templateKey: string;
   pages: PageDraft[];
-  plan?: "dynamic";
 }): Promise<CreateSiteState> {
   const supabase = await createClient();
   // Plan cap: the owner's best plan decides how many sites they may hold (5 / 10 / 20 by default).
@@ -88,7 +86,6 @@ async function persistSite(args: {
         name: args.name,
         slug,
         template_key: args.templateKey,
-        ...(args.plan ? { plan: args.plan } : {}),
         description: null,
       })
       .select()
@@ -236,7 +233,6 @@ export async function createTemplateSite(input: z.input<typeof templateSiteSchem
     name: d.name,
     slug: fallbackSlug(d.name, d.slug ?? ""),
     templateKey: `html-${d.templateKey}`,
-    plan: isBusinessKey(d.templateKey) ? "dynamic" : undefined,
     pages: [{ key: "home", title: "Home", path: "/", blocks: checked.blocks }],
   });
 }

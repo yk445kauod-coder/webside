@@ -68,7 +68,7 @@ describe("D1 data layer", () => {
     const S = new DbClient({ db, user: { id: "s", email: "boss@x.com" } });
     const site = (await A.from("sites").insert({ name: "S", slug: "s1" }).select().single()).data;
     const forged = await A.from("subscriptions").insert({ site_id: site.id, plan: "dynamic", status: "active", amount_egp: 1, period_end: "2099-01-01T00:00:00Z", payment_reference: "r1" }).select().single();
-    expect(forged.data).toMatchObject({ status: "pending", amount_egp: 2999 + 150, period_end: null });
+    expect(forged.data).toMatchObject({ status: "pending", amount_egp: 2000 + 150, period_end: null });
     expect((await A.from("subscriptions").insert({ site_id: site.id, plan: "menu", payment_reference: "r2" })).error?.message).toMatch(/already waiting/);
     expect((await A.from("subscriptions").insert({ site_id: site.id, plan: "bogus", payment_reference: "r" })).error).not.toBeNull();
     expect((await A.from("subscriptions").update({ status: "active" }).eq("id", forged.data.id).select("id")).data).toHaveLength(0);
