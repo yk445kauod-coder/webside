@@ -23,7 +23,7 @@ export const PLAN_SITE_CAP: Record<SitePlan, number> = { menu: 5, dynamic: 20 };
  */
 export const PLAN_PRICING_EGP: Record<SitePlan, { setup: number; hosting: number; from?: boolean }> = {
   menu: { setup: 699, hosting: 50 },
-  dynamic: { setup: 2999, hosting: 150, from: true },
+  dynamic: { setup: 2000, hosting: 150, from: true },
 };
 export const EDIT_FEE_EGP = 50;
 export const ADDON_PRICES_EGP = { domain: 250, migration: 600 } as const;

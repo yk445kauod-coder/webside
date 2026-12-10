@@ -9,15 +9,15 @@ import { fillMenu, fillTemplate } from "@/lib/template-fill";
 import { TEMPLATE_CATALOG } from "@/lib/template-site";
 
 const TYPES = [
-  { id: "restaurant", label: "مطعم / كافيه", tpl: ["restaurant", "cafe", "bakery"] },
-  { id: "shop", label: "متجر", tpl: ["shop", "jewellery"] },
+  { id: "restaurant", label: "مطعم / كافيه", tpl: ["restaurant", "cafe", "bakery", "pizza"] },
+  { id: "shop", label: "متجر", tpl: ["shop", "jewellery", "electronics"] },
   { id: "salon", label: "صالون / عناية", tpl: ["salon"] },
   { id: "clinic", label: "عيادة / طب", tpl: ["clinic", "dental"] },
-  { id: "gym", label: "جيم / رياضة", tpl: ["gym"] },
-  { id: "realestate", label: "عقارات / سياحة / فنادق", tpl: ["realestate", "hotel", "travel"] },
-  { id: "wedding", label: "أفراح / مناسبات", tpl: ["wedding"] },
-  { id: "business", label: "شركة / خدمات", tpl: ["agency", "law", "cleaning", "autorepair", "school"] },
-  { id: "portfolio", label: "معرض أعمال / شخصي", tpl: ["portfolio", "photographer", "agency"] },
+  { id: "gym", label: "جيم / رياضة", tpl: ["gym", "yoga"] },
+  { id: "realestate", label: "عقارات / سياحة / فنادق", tpl: ["realestate", "hotel", "travel", "interior", "carrental"] },
+  { id: "wedding", label: "أفراح / مناسبات", tpl: ["wedding", "band", "charity"] },
+  { id: "business", label: "شركة / خدمات", tpl: ["agency", "law", "cleaning", "autorepair", "school", "consulting", "startup", "saas", "aichat", "security", "launch", "elearning"] },
+  { id: "portfolio", label: "معرض أعمال / شخصي", tpl: ["portfolio", "photographer", "agency", "architect", "developer"] },
 ] as const;
 
 type StepId = "type" | "template" | "name" | "story" | "phone" | "address" | "lang";
