@@ -19,9 +19,9 @@ function PremiumGallery() {
           <li key={key} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/templates/premium/${key}/thumb.png`} alt={label} loading="lazy" className="aspect-[4/3] w-full object-cover object-top" />
-            <div className="flex items-center justify-between gap-2 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 p-3">
               <span className="font-semibold">{label}</span>
-              <span className="flex items-center gap-3">
+              <span className="flex shrink-0 items-center gap-3">
                 <a href={`/templates/premium/${key}/index.html`} target="_blank" rel="noreferrer" className="text-sm font-medium text-muted underline">معاينة</a>
                 <Link href={`/dashboard/templates/${key}`} className="rounded-lg bg-[#FD6B47] px-3 py-1.5 text-sm font-semibold text-white">استخدم</Link>
               </span>
