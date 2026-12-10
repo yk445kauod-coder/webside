@@ -19,7 +19,7 @@ import type { SaveState } from "./use-autosave";
 /* ------------------------------------------------------------------ */
 
 const tbBtn =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange";
 const menuItem =
   "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-start text-sm font-medium text-ink hover:bg-ink-soft";
 
@@ -120,7 +120,7 @@ export function EditorTopBar({
         type="button"
         onClick={onSubmit}
         disabled={isOpenSubmission}
-        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:opacity-60"
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:opacity-60"
       >
         <Send className="size-4 rtl:-scale-x-100" aria-hidden />
         {isOpenSubmission ? "قيد المراجعة" : "نشر"}
@@ -423,7 +423,7 @@ function IconBtn({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors disabled:pointer-events-none disabled:opacity-35",
+        "grid h-11 w-11 place-items-center rounded-lg text-muted sm:h-8 sm:w-8 transition-colors disabled:pointer-events-none disabled:opacity-35",
         danger ? "hover:bg-danger-soft hover:text-danger" : "hover:bg-ink-soft hover:text-ink",
       )}
     >
