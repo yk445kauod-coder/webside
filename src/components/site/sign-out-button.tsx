@@ -36,7 +36,7 @@ export function SignOutButton({ tone = "light" }: { tone?: "light" | "dark" }) {
       onClick={handleSignOut}
       disabled={busy}
       className={cn(
-        "grid min-h-9 min-w-9 place-items-center rounded-lg px-2 py-1.5 text-sm font-medium transition-colors disabled:opacity-60 sm:px-3",
+        "grid min-h-11 min-w-11 place-items-center rounded-lg px-2 py-1.5 sm:min-h-9 sm:min-w-9 text-sm font-medium transition-colors disabled:opacity-60 sm:px-3",
         tone === "light"
           ? "text-muted hover:bg-ink-soft hover:text-ink"
           : "text-white/70 hover:bg-white/10 hover:text-white",
