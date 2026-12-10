@@ -19,6 +19,9 @@ import { submissionStatus, isOpenStatus } from "@/lib/submission-status";
 import { InstallPrompt } from "@/components/pwa/pwa";
 import { coverFor } from "@/lib/cover";
 import { formatDate } from "@/lib/utils";
+import { getT } from "@/lib/lang";
+
+type T = (s: string) => string;
 
 export const metadata: Metadata = { title: "My sites" };
 
@@ -30,6 +33,7 @@ export default async function DashboardPage({
   searchParams: Promise<{ forbidden?: string }>;
 }) {
   const { forbidden } = await searchParams;
+  const t = await getT();
   const user = await getSessionUser();
   const sites: DashboardSite[] = user ? await getDashboardSites(user.id) : [];
 
@@ -43,26 +47,26 @@ export default async function DashboardPage({
       <InstallPrompt />
       {forbidden === "sudo" ? (
         <p role="alert" className="mb-6 rounded-2xl border border-line bg-warning-soft px-4 py-3 text-sm text-warning">
-          That area is for the WebSide owner. Your account doesn&apos;t have access to it.
+          {t("That area is for the WebSide owner. Your account doesn't have access to it.")}
         </p>
       ) : null}
 
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="ws-eyebrow mb-2">Your space</p>
+          <p className="ws-eyebrow mb-2">{t("Your space")}</p>
           <h1 className="ws-h1">
-            My <span className="ws-gradient-text">sites</span>
+            {t("My sites")}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <LinkButton href="/dashboard/templates" size="lg" variant="secondary">
             <LayoutGrid className="h-5 w-5" aria-hidden="true" />
-            Templates
+            {t("Templates")}
           </LinkButton>
           {sites.length > 0 ? (
             <LinkButton href="/dashboard/new" size="lg">
               <Plus className="h-5 w-5" aria-hidden="true" />
-              New site
+              {t("New site")}
             </LinkButton>
           ) : null}
         </div>
@@ -70,13 +74,28 @@ export default async function DashboardPage({
 
       {sites.length > 0 ? (
         <dl className="mb-8 grid grid-cols-3 gap-3">
-          <Stat icon={LayoutGrid} label="Sites" value={sites.length} />
-          <Stat icon={Clock3} label="In review" value={inReview} />
-          <Stat icon={Globe} label="Live" value={live} />
+          <Stat icon={LayoutGrid} label={t("Sites")} value={sites.length} />
+          <Stat icon={Clock3} label={t("In review")} value={inReview} />
+          <Stat icon={Globe} label={t("Live")} value={live} />
         </dl>
       ) : null}
 
-      {sites.length === 0 ? <EmptyState /> : <SiteGrid sites={sites} />}
+      <Link
+        href="/dashboard/templates"
+        className="mb-8 flex flex-wrap items-center gap-4 rounded-2xl p-5 text-white shadow-ws-sm transition hover:brightness-105"
+        style={{ background: "var(--ws-grad)" }}
+      >
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/20">
+          <Wand2 className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-semibold">{t("Write my site with AI")}</span>
+          <span className="block text-sm text-white/85">{t("Pick a template, tell the agent about your business, and it writes every page for you.")}</span>
+        </span>
+        <ArrowRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+      </Link>
+
+      {sites.length === 0 ? <EmptyState t={t} /> : <SiteGrid sites={sites} t={t} />}
     </div>
   );
 }
@@ -103,7 +122,7 @@ function Stat({
   );
 }
 
-function SiteGrid({ sites }: { sites: DashboardSite[] }) {
+function SiteGrid({ sites, t }: { sites: DashboardSite[]; t: T }) {
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {sites.map(({ site, latestSubmission, latestPublication, pageCount }) => {
@@ -128,7 +147,7 @@ function SiteGrid({ sites }: { sites: DashboardSite[] }) {
                 </span>
                 <div className="absolute left-4 top-4">
                   <Badge tone={status?.tone ?? "neutral"} className="bg-white/90 shadow-sm backdrop-blur">
-                    {status?.label ?? "Draft"}
+                    {status ? t(status.label) : t("Draft")}
                   </Badge>
                 </div>
               </div>
@@ -138,13 +157,13 @@ function SiteGrid({ sites }: { sites: DashboardSite[] }) {
                 <p className="mt-0.5 truncate font-mono text-xs text-muted">/{site.slug}</p>
 
                 <p className="mt-3 text-sm text-muted">
-                  {pageCount} page{pageCount === 1 ? "" : "s"} · Saved {formatDate(site.updated_at)}
+                  {pageCount} {t(pageCount === 1 ? "page" : "pages")} · {t("Saved")} {formatDate(site.updated_at)}
                 </p>
 
                 {latestPublication ? (
                   <p className="mt-2 flex items-center gap-1.5 truncate text-sm text-success">
                     <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="sr-only">Live at</span>
+                    <span className="sr-only">{t("Live at")}</span>
                     <span className="truncate font-mono text-xs">
                       {latestPublication.url.replace(/^https?:\/\//, "")}
                     </span>
@@ -153,7 +172,7 @@ function SiteGrid({ sites }: { sites: DashboardSite[] }) {
 
                 {latestSubmission?.status === "rejected" && latestSubmission.owner_notes ? (
                   <p className="mt-3 line-clamp-2 rounded-xl bg-danger-soft px-3 py-2 text-xs text-danger">
-                    Owner feedback: {latestSubmission.owner_notes}
+                    {t("Owner feedback:")} {latestSubmission.owner_notes}
                   </p>
                 ) : null}
 
@@ -163,7 +182,7 @@ function SiteGrid({ sites }: { sites: DashboardSite[] }) {
                     {latestSubmission?.status === "approved" ? (
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                     ) : null}
-                    Open editor
+                    {t("Open editor")}
                   </span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
                 </div>
@@ -181,15 +200,15 @@ function SiteGrid({ sites }: { sites: DashboardSite[] }) {
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-copper-soft text-copper transition group-hover:scale-110 group-hover:bg-copper group-hover:text-white">
             <Plus className="h-7 w-7" aria-hidden="true" />
           </span>
-          <span className="text-[15px] font-semibold">Build a new site</span>
-          <span className="max-w-[14rem] text-xs text-muted">Answer a few questions. We do the rest.</span>
+          <span className="text-[15px] font-semibold">{t("Build a new site")}</span>
+          <span className="max-w-[14rem] text-xs text-muted">{t("Answer a few questions. We do the rest.")}</span>
         </Link>
       </li>
     </ul>
   );
 }
 
-function EmptyState() {
+function EmptyState({ t }: { t: T }) {
   return (
     <div className="relative overflow-hidden rounded-[2rem] border border-line bg-surface px-6 py-16 text-center shadow-ws-sm sm:py-24">
       <div aria-hidden="true" className="ws-dots-ink absolute inset-0 opacity-50" />
@@ -200,15 +219,14 @@ function EmptyState() {
         <div className="ws-float mx-auto mb-6 grid h-20 w-20 place-items-center rounded-3xl text-white shadow-lg" style={{ background: "var(--ws-grad)" }}>
           <Wand2 className="h-9 w-9" aria-hidden="true" />
         </div>
-        <h2 className="ws-h1 text-balance">Let&apos;s build your first site</h2>
+        <h2 className="ws-h1 text-balance">{t("Let's build your first site")}</h2>
         <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-muted">
-          Answer a few simple questions and watch your website appear in front of you. It takes about
-          two minutes.
+          {t("Answer a few simple questions and watch your website appear in front of you. It takes about two minutes.")}
         </p>
         <div className="mt-8 flex justify-center">
           <LinkButton href="/dashboard/new" size="lg">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
-            Start the guided builder
+            {t("Start the guided builder")}
           </LinkButton>
         </div>
       </div>
