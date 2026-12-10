@@ -23,11 +23,11 @@ async function viaRouter(messages: AgentMessage[], mode: Mode, signal?: AbortSig
 
 /** Last resort when the router is down: ask the free gateway directly. */
 async function viaGateway(messages: AgentMessage[]): Promise<string> {
-  const prompt = `${messages.slice(-8).map((m) => `${m.role}: ${m.content}`).join("\n")}\nassistant:`;
+  const prompt = `${messages.slice(-4).map((m) => `${m.role}: ${m.content}`).join("\n")}\nassistant:`;
   const res = await fetch(GATEWAY, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ prompt, config: { stream: false, temperature: 0.4, max_tokens: 1200 } }),
+    body: JSON.stringify({ prompt, config: { stream: false, temperature: 0.4, max_tokens: 4000 } }),
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error("unavailable");

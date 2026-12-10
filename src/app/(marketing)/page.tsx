@@ -119,6 +119,40 @@ export default async function LandingPage() {
           </ol>
         </section>
 
+        {/* AI agent */}
+        <section className="ws-night relative overflow-hidden" aria-labelledby="agent">
+          <div aria-hidden="true" className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-copper/30 blur-3xl" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-24 sm:px-6 md:grid-cols-2">
+            <Reveal>
+              <p className="ws-eyebrow mb-3 text-white/70">{t("Your AI site builder")}</p>
+              <h2 id="agent" className="ws-h1 text-balance text-white">{t("Just say what you want. The agent builds it.")}</h2>
+              <p className="mt-4 max-w-lg text-white/75">
+                {t("Describe your business and the agent writes every page in your words. Then keep chatting: add a booking form, change the colours, connect your keys. It edits the real site while you watch.")}
+              </p>
+              <ul className="mt-6 flex flex-col gap-2.5 text-[15px] text-white/90">
+                {["Writes your texts in Arabic or English", "Adds sections, forms and lists on request", "Dynamic plan: builds forms that save to your database", "Design and motion stay exactly as the template made them"].map((f) => (
+                  <li key={f} className="flex items-start gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7FD6A8]" aria-hidden="true" />
+                    {t(f)}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/signup" className="ws-btn-grad mt-8 inline-flex h-12 items-center gap-2 rounded-xl px-6 font-semibold">
+                <WandSparkles className="h-5 w-5" aria-hidden="true" />
+                {t("Try it free")}
+              </Link>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <div className="rounded-3xl border border-white/15 bg-white/5 p-5 backdrop-blur" aria-hidden="true" dir="rtl">
+                <div className="mb-3 ml-auto w-fit max-w-[85%] rounded-2xl rounded-tr-sm bg-white/15 px-4 py-2.5 text-sm text-white">عندي مطعم في إسكندرية وعايز موقع فيه منيو وحجز طاولات</div>
+                <div className="mb-3 mr-auto w-fit max-w-[85%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm text-white" style={{ background: "var(--ws-grad)" }}>تمام! كتبت الصفحة الرئيسية والمنيو بالعربي، وضفت فورم حجز بيحفظ الطلبات عندك.</div>
+                <div className="mb-3 ml-auto w-fit max-w-[85%] rounded-2xl rounded-tr-sm bg-white/15 px-4 py-2.5 text-sm text-white">خلّي اللون الأساسي أخضر وضيف قسم آراء العملاء</div>
+                <div className="mr-auto w-fit max-w-[85%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm text-white" style={{ background: "var(--ws-grad)" }}>اتعمل. شوف المعاينة دلوقتي.</div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
         {/* Bento */}
         <section className="border-y border-line bg-surface" aria-labelledby="why">
           <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
@@ -197,7 +231,7 @@ export default async function LandingPage() {
             </h2>
             <p className="mt-4 text-muted">{t("One plan fee unlocks building and export; hosting is optional.")} {t("Custom domain")} +{pricing.domainFee}, {t("moving an existing site")} +{pricing.migrationFee}.</p>
           </Reveal>
-          <ul className="grid gap-5 md:grid-cols-3">
+          <ul className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
             {PRICING.map((p, i) => (
               <li key={p.plan}>
                 <Reveal delay={0.08 * i} className="h-full">
