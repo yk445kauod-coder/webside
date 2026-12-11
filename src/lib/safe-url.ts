@@ -35,8 +35,14 @@ export function safeHref(input: unknown): string {
   return sanitize(input, LINK_PROTOCOLS) ?? "#";
 }
 
+/** An image uploaded from the editor, kept in the draft as base64 until the site is published. SVG is excluded on purpose. */
+export const DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+export const isDataImage = (v: unknown): v is string => typeof v === "string" && DATA_IMAGE_RE.test(v);
+
 /** A safe value for `<img src>`; falls back to an empty string. */
 export function safeImageSrc(input: unknown): string {
+  if (isDataImage(input)) return input;
   return sanitize(input, IMAGE_PROTOCOLS) ?? "";
 }
 

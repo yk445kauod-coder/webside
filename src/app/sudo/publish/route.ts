@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/schemas";
 import { commitSite } from "@/lib/publish/github";
 import { renderSite } from "@/lib/publish/render";
+import { extractImages } from "@/lib/publish/assets";
 import { getDb } from "@/lib/db/runtime";
 import { injectIntegrations, integrationScriptFor } from "@/lib/site-integrations";
 import { validatePublishSlug } from "@/lib/publish/slug";
@@ -50,12 +51,15 @@ export async function POST(request: NextRequest) {
   if (slugError) return fail(slugError);
 
   const base = (process.env.PUBLIC_SITES_ORIGIN || "https://web-side.pages.dev").replace(/\/+$/, "");
-  const rendered = renderSite(site.slug, site.name, rev.pages as SiteSnapshot, base);
+  // Uploaded photos (base64 in the draft) become real files under sites/<slug>/assets/ in this same commit.
+  const extracted = await extractImages(site.slug, rev.pages as SiteSnapshot);
+  if ("error" in extracted) return fail(extracted.error);
+  const rendered = renderSite(site.slug, site.name, extracted.pages, base);
   if ("error" in rendered) return fail(rendered.error);
 
   // Dynamic plan: bake the owner's public integration config + helper into every page.
   const script = await integrationScriptFor(await getDb(), sub.site_id as string, site.slug, base);
-  const files = injectIntegrations(rendered.files, script);
+  const files = [...injectIntegrations(rendered.files, script), ...extracted.assets];
 
   const committed = await commitSite(site.slug, files, `publish: ${site.slug}`);
   if (!committed.ok) return fail(committed.error, 502);

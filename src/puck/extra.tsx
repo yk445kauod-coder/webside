@@ -2,6 +2,7 @@ import type { ComponentConfig } from "@puckeditor/core";
 import { MenuView } from "@/components/preview/menu-view";
 import { ContactView } from "@/components/preview/contact-view";
 import { safeImageSrc } from "@/lib/safe-url";
+import { imageToDataUrl } from "@/lib/image-upload";
 import { parseFields } from "@/lib/data-blocks";
 import type { ContactBlock, MenuBlock } from "@/lib/types/blocks";
 
@@ -82,9 +83,46 @@ export const Contact: ComponentConfig<ContactProps & { id: string }> = {
   },
 };
 
+/** Link field with an upload button: the photo is kept in the draft as base64 and becomes a file in the site folder on publish. */
+const UploadField = (label: string) =>
+  ({
+    type: "custom",
+    label,
+    render: ({ value, onChange }: { value?: string; onChange: (v: string) => void }) => (
+      <div style={{ display: "grid", gap: 8 }}>
+        <input
+          type="text"
+          dir="ltr"
+          value={value?.startsWith("data:") ? "" : (value ?? "")}
+          placeholder={value?.startsWith("data:") ? "Uploaded photo ✓" : "https://…"}
+          onChange={(e) => onChange(e.target.value)}
+          style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 8, font: "inherit" }}
+        />
+        <label style={{ display: "inline-flex", minHeight: 44, alignItems: "center", justifyContent: "center", border: "1px solid #ddd", borderRadius: 8, cursor: "pointer", fontSize: 14 }}>
+          Upload a photo
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            style={{ display: "none" }}
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              try {
+                onChange(await imageToDataUrl(f));
+              } catch (err) {
+                alert(err instanceof Error ? err.message : "Upload failed");
+              }
+            }}
+          />
+        </label>
+      </div>
+    ),
+  }) as never;
+
 export const ImageBlock: ComponentConfig<{ id: string; src: string; alt: string; caption: string }> = {
   label: "Image",
-  fields: { id: { type: "text", visible: false } as never, src: T("Image link"), alt: T("Describe the image"), caption: T("Caption") },
+  fields: { id: { type: "text", visible: false } as never, src: UploadField("Image"), alt: T("Describe the image"), caption: T("Caption") },
   defaultProps: { id: "", src: "", alt: "", caption: "" },
   render: ({ src, alt, caption }) => {
     const s = safeImageSrc(src);

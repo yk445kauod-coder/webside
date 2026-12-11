@@ -11,6 +11,8 @@ export interface RenderedFile {
   /** Path inside the repo, e.g. sites/my-shop/about/index.html */
   path: string;
   content: string;
+  /** "base64" for binary files (uploaded images); text otherwise. */
+  encoding?: "base64";
 }
 
 /** 1.5 MB of HTML per site keeps the shared repo and the Pages deploy small. */
