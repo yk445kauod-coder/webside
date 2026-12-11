@@ -22,6 +22,7 @@ export async function DashboardNav({
         <nav aria-label="Main" className="flex min-w-0 items-center gap-0 sm:gap-1">
           <NavLink href="/dashboard">{t("My sites")}</NavLink>
           <NavLink href="/dashboard/billing">{t("Billing")}</NavLink>
+          <NavLink href="/dashboard/support">{t("Support")}</NavLink>
           {isSudo ? <NavLink href="/sudo">SUDO</NavLink> : null}
           <span className="ms-1 hidden items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-sm text-ink sm:flex">
             <span

@@ -36,6 +36,7 @@ const AR: Record<string, string> = {
   // nav
   "My sites": "مواقعي",
   "Billing": "الاشتراك",
+  "Support": "الدعم",
   "Sign out": "تسجيل الخروج",
   "Signing out…": "جارٍ تسجيل الخروج…",
   "Could not sign out. Please try again.": "تعذّر تسجيل الخروج. حاول مرة أخرى.",
