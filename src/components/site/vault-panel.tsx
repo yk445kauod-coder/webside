@@ -34,7 +34,7 @@ async function pushToGithub(slug: string, s: S, say: (t: string) => void) {
   say("بجهّز الملفات…");
   const exp = await fetch(`/api/sites/${slug}/export?format=json`);
   if (!exp.ok) throw new Error(await exp.text());
-  const { files } = (await exp.json()) as { files: { path: string; content: string }[] };
+  const { files } = (await exp.json()) as { files: { path: string; content: string; encoding?: "base64" }[] };
   const meta = await gh(token, `/repos/${owner}/${repo}`);
   const branch = s.ghBranch || (meta.default_branch as string) || "main";
   let base: string;
@@ -49,7 +49,7 @@ async function pushToGithub(slug: string, s: S, say: (t: string) => void) {
   say(`برفع ${files.length} ملف…`);
   const tree = [];
   for (const f of files) {
-    const b = await gh(token, `/repos/${owner}/${repo}/git/blobs`, { method: "POST", body: JSON.stringify({ content: f.content, encoding: "utf-8" }) });
+    const b = await gh(token, `/repos/${owner}/${repo}/git/blobs`, { method: "POST", body: JSON.stringify({ content: f.content, encoding: f.encoding ?? "utf-8" }) });
     tree.push({ path: f.path, mode: "100644", type: "blob", sha: b.sha });
   }
   const t = await gh(token, `/repos/${owner}/${repo}/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: baseCommit.tree.sha, tree }) });

@@ -1,4 +1,4 @@
-import { safeHref, safeImageSrc } from "@/lib/safe-url";
+import { isDataImage, safeHref, safeImageSrc } from "@/lib/safe-url";
 
 /** One content item as Puck stores it. Slots nest more items inside props. */
 export interface PageItem {
@@ -17,7 +17,8 @@ const ALLOWED = new Set<string>(ALLOWED_TYPES);
 export const MAX_ITEMS_PER_PAGE = 200;
 export const MAX_DEPTH = 8;
 export const MAX_STRING = 5000;
-export const MAX_BYTES = 400_000;
+/** Uploaded photos live in the draft as base64 until publish, so a page may carry a few of them. */
+export const MAX_BYTES = 1_500_000;
 
 const LINK_KEYS = /^(href|link|url|mapUrl|qrUrl)$/i;
 const IMAGE_KEYS = /^(src|image|imageUrl|logo|photo|poster)$/i;
@@ -44,6 +45,7 @@ export function sanitizeHtml(html: string): string {
 function cleanValue(key: string, v: unknown, depth: number): unknown {
   if (depth > MAX_DEPTH) return null;
   if (typeof v === "string") {
+    if (IMAGE_KEYS.test(key) && isDataImage(v)) return v;
     const s = v.length > MAX_STRING ? v.slice(0, MAX_STRING) : v;
     if (LINK_KEYS.test(key)) return safeHref(s);
     if (IMAGE_KEYS.test(key)) return s ? safeImageSrc(s) : "";

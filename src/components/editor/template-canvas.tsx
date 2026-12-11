@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Send } from "lucide-react";
+import { ImagePlus, Loader2, Send } from "lucide-react";
+import { imageToDataUrl } from "@/lib/image-upload";
 import { listSlots, renderExtraPage, renderTemplate, type TemplateProps } from "@/lib/template-site";
 import { normalizeMoves } from "@/lib/template-moves";
 import { searchIcons } from "@/lib/icon-library";
@@ -164,6 +165,17 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
     const m = latest.current.menu;
     if (!m) return;
     setMenu({ ...m, categories: m.categories.map((c, x) => (x === ci ? { ...c, items: c.items.map((it, k) => (k === ii ? { ...it, ...patch } : it)) } : c)) });
+  }
+
+  const [uploadErr, setUploadErr] = useState("");
+  async function uploadImage(i: number, file: File | undefined) {
+    if (!file) return;
+    setUploadErr("");
+    try {
+      setImage(i, await imageToDataUrl(file));
+    } catch (e) {
+      setUploadErr(e instanceof Error ? e.message : "الرفع فشل.");
+    }
   }
 
   function setImage(i: number, url: string) {
@@ -438,7 +450,8 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
 
             {tab === "images" ? (
               <>
-                <p className="px-4 pt-3 text-xs text-muted">الصق رابط الصورة الجديدة (يبدأ بـ https) واضغط خارج الخانة.</p>
+                <p className="px-4 pt-3 text-xs text-muted">ارفع صورة من جهازك أو الصق رابط (https). الصور المرفوعة بتتحفظ كملفات في موقعك لما تنشره.</p>
+                {uploadErr ? <p role="alert" className="px-4 pt-2 text-xs text-red-600">{uploadErr}</p> : null}
                 <ul className="ws-scroll min-h-0 flex-1 divide-y divide-line overflow-y-auto">
                   {slots.images.slice(0, 40).map((orig, i) => {
                     const cur = props.images[i] || orig;
@@ -446,8 +459,13 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
                       <li key={i} className="flex items-center gap-3 px-4 py-3">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={cur} alt="" className="h-12 w-16 shrink-0 rounded-md border border-line bg-canvas object-cover" />
-                        <input dir="ltr" type="url" defaultValue={props.images[i] ?? ""} placeholder="https://…" aria-label={`Image ${i + 1} URL`}
-                          onBlur={(e) => { const v = e.target.value.trim(); if (v !== (props.images[i] ?? "")) setImage(i, v); }}
+                        <label className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-ink hover:bg-canvas sm:h-9 sm:w-9" title="رفع صورة">
+                          <ImagePlus className="h-4 w-4" aria-hidden />
+                          <span className="sr-only">رفع صورة {i + 1}</span>
+                          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={(e) => { void uploadImage(i, e.target.files?.[0]); e.target.value = ""; }} />
+                        </label>
+                        <input dir="ltr" type="url" key={(props.images[i] ?? "").slice(0, 40)} defaultValue={(props.images[i] ?? "").startsWith("data:") ? "" : (props.images[i] ?? "")} placeholder={(props.images[i] ?? "").startsWith("data:") ? "صورة مرفوعة ✓" : "https://…"} aria-label={`Image ${i + 1} URL`}
+                          onBlur={(e) => { const v = e.target.value.trim(); if (v !== (props.images[i] ?? "") && !(v === "" && (props.images[i] ?? "").startsWith("data:"))) setImage(i, v); }}
                           className="min-w-0 flex-1 rounded-lg border border-line bg-canvas px-2 py-1.5 text-xs text-ink" />
                       </li>
                     );

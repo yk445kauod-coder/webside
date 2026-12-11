@@ -101,7 +101,7 @@ export async function commitSite(slug: string, files: RenderedFile[], message: s
       for (const f of files) {
         const blob = await gh<{ sha: string }>(cfg, "POST", `/repos/${cfg.repo}/git/blobs`, {
           content: f.content,
-          encoding: "utf-8",
+          encoding: f.encoding ?? "utf-8",
         });
         entries.push({ path: f.path, mode: "100644", type: "blob", sha: blob.sha });
       }
