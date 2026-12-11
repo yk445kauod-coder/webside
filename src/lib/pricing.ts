@@ -32,6 +32,12 @@ const FEATURES: Record<SitePlan, string[]> = {
   dynamic: ["Edit menu and orders yourself from a dashboard", "Real backend: forms, database and your own keys", "Premium animated & 3D templates", "Export your data any time"],
 };
 
+/**
+ * Bump when the default plans/prices change on purpose: prices saved from SUDO under an older revision
+ * are ignored (the new defaults show) until SUDO saves again, which stamps the current revision.
+ */
+export const PRICING_REV = 2;
+
 export const DEFAULT_PRICING: Pricing = {
   plans: Object.fromEntries(
     SITE_PLANS.map((p) => [
