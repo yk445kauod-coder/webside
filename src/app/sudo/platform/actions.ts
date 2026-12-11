@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isSudoUser } from "@/lib/auth";
-import { normalizePricing } from "@/lib/pricing";
+import { PRICING_REV, normalizePricing } from "@/lib/pricing";
 import { normalizeMethods } from "@/lib/pay-config";
 import { normalizeIntegrations } from "@/lib/integrations";
 
@@ -19,7 +19,7 @@ async function save(key: string, value: unknown, isPublic: boolean, description:
 }
 
 export async function savePricing(v: unknown): Promise<Result> {
-  return save("pricing", normalizePricing(v), true, "Plan prices, limits and fees (edited from SUDO)");
+  return save("pricing", { ...normalizePricing(v), rev: PRICING_REV }, true, "Plan prices, limits and fees (edited from SUDO)");
 }
 export async function saveMethods(v: unknown): Promise<Result> {
   return save("payment_methods", normalizeMethods(v), true, "How customers can pay (edited from SUDO)");
