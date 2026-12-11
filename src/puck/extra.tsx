@@ -10,6 +10,43 @@ const wrap = { padding: "64px 20px", maxWidth: 1100, margin: "0 auto", minWidth:
 const T = (label: string) => ({ type: "text", label }) as const;
 const A = (label: string) => ({ type: "textarea", label }) as const;
 
+/** Link field with an upload button: the photo is kept in the draft as base64 and becomes a file in the site folder on publish. */
+const UploadField = (label: string) =>
+  ({
+    type: "custom",
+    label,
+    render: ({ value, onChange }: { value?: string; onChange: (v: string) => void }) => (
+      <div style={{ display: "grid", gap: 8 }}>
+        <input
+          type="text"
+          dir="ltr"
+          value={value?.startsWith("data:") ? "" : (value ?? "")}
+          placeholder={value?.startsWith("data:") ? "Uploaded photo ✓" : "https://…"}
+          onChange={(e) => onChange(e.target.value)}
+          style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 8, font: "inherit" }}
+        />
+        <label style={{ display: "inline-flex", minHeight: 44, alignItems: "center", justifyContent: "center", border: "1px solid #ddd", borderRadius: 8, cursor: "pointer", fontSize: 14 }}>
+          Upload a photo
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            style={{ display: "none" }}
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              try {
+                onChange(await imageToDataUrl(f));
+              } catch (err) {
+                alert(err instanceof Error ? err.message : "Upload failed");
+              }
+            }}
+          />
+        </label>
+      </div>
+    ),
+  }) as never;
+
 export type MenuProps = Omit<MenuBlock, "kind" | "style" | "id">;
 export const Menu: ComponentConfig<MenuProps & { id: string }> = {
   label: "Menu / Catalog",
@@ -34,7 +71,7 @@ export const Menu: ComponentConfig<MenuProps & { id: string }> = {
             name: T("Name"),
             description: A("Description"),
             price: T("Price"),
-            image: T("Photo link"),
+            image: UploadField("Photo"),
             badge: T("Badge (New, Spicy…)"),
             available: { type: "radio", label: "Available", options: [{ label: "Yes", value: true }, { label: "Sold out", value: false }] },
           },
@@ -82,43 +119,6 @@ export const Contact: ComponentConfig<ContactProps & { id: string }> = {
     );
   },
 };
-
-/** Link field with an upload button: the photo is kept in the draft as base64 and becomes a file in the site folder on publish. */
-const UploadField = (label: string) =>
-  ({
-    type: "custom",
-    label,
-    render: ({ value, onChange }: { value?: string; onChange: (v: string) => void }) => (
-      <div style={{ display: "grid", gap: 8 }}>
-        <input
-          type="text"
-          dir="ltr"
-          value={value?.startsWith("data:") ? "" : (value ?? "")}
-          placeholder={value?.startsWith("data:") ? "Uploaded photo ✓" : "https://…"}
-          onChange={(e) => onChange(e.target.value)}
-          style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 8, font: "inherit" }}
-        />
-        <label style={{ display: "inline-flex", minHeight: 44, alignItems: "center", justifyContent: "center", border: "1px solid #ddd", borderRadius: 8, cursor: "pointer", fontSize: 14 }}>
-          Upload a photo
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            style={{ display: "none" }}
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (!f) return;
-              try {
-                onChange(await imageToDataUrl(f));
-              } catch (err) {
-                alert(err instanceof Error ? err.message : "Upload failed");
-              }
-            }}
-          />
-        </label>
-      </div>
-    ),
-  }) as never;
 
 export const ImageBlock: ComponentConfig<{ id: string; src: string; alt: string; caption: string }> = {
   label: "Image",
