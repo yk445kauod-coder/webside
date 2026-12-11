@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { createTemplateSite } from "@/app/dashboard/actions";
 import { TEMPLATE_CATALOG, renderTemplate } from "@/lib/template-site";
 import { fillTemplate } from "@/lib/template-fill";
+import { reportLink } from "@/lib/support";
 
 type Step = "brief" | "working" | "preview";
 
@@ -141,6 +142,9 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
               <button type="button" onClick={() => void generate()} className="rounded-md border border-current px-3 py-1 font-semibold">
                 جرّب تاني
               </button>
+              <a href={reportLink("ai", "مشكلة في كتابة الموقع بالذكاء الاصطناعي", `${templateKey} · ${note}`)} className="rounded-md border border-current px-3 py-1 font-semibold">
+                بلّغ التيم
+              </a>
             </p>
           ) : null}
           <iframe title="Preview" srcDoc={doc} sandbox="allow-scripts" className="h-[68vh] w-full rounded-xl border border-line bg-white" />

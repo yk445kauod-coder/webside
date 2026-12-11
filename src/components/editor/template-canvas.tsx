@@ -14,6 +14,7 @@ import { prepareTemplate } from "@/lib/template-site";
 import { TEMPLATE_HTML } from "@/lib/template-html";
 import { askAgent, type AgentMessage } from "@/lib/ai-agent";
 import { fillTemplate } from "@/lib/template-fill";
+import { reportLink } from "@/lib/support";
 
 type Tab = "images" | "fonts" | "menu" | "ai" | "design" | "pages";
 const TABS: [Tab, string][] = [["ai", "المساعد"], ["design", "التصميم"], ["pages", "الصفحات"], ["fonts", "الخطوط"], ["menu", "المنيو"], ["images", "الصور"]];
@@ -286,7 +287,13 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
                     </div>
                   ) : null}
                   {busy ? <p className="inline-flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" aria-hidden />بنفّذ…</p> : null}
-                  {err ? <p role="alert" className="text-sm text-danger">{err}</p> : null}
+                  {err ? (
+                    <p role="alert" className="text-sm text-danger">
+                      {err}{" "}
+                      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                      <a href={reportLink("ai", "مشكلة في مساعد المحرر", `${props.templateKey} · ${err}`)} className="font-semibold underline">بلّغ التيم</a>
+                    </p>
+                  ) : null}
                 </div>
                 <form onSubmit={(e) => { e.preventDefault(); void send(q); }} className="flex gap-2 border-t border-line p-2">
                   <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="اطلب تعديل…" className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2.5 text-base" />
