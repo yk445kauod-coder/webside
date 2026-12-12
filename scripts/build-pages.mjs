@@ -78,6 +78,8 @@ if (existsSync("sites")) {
     if (e.isDirectory() && existsSync(`${out}/${e.name}/index.html`)) collect(`${out}/${e.name}`, `${e.name}/`);
   }
 }
+// The app's own public pages belong in the sitemap too, next to every published site.
+for (const p of ["", "/pricing", "/terms", "/privacy"]) siteUrls.push(`${origin}${p || "/"}`);
 siteUrls.sort();
 writeFileSync(
   `${out}/sitemap.xml`,
@@ -86,7 +88,7 @@ writeFileSync(
     .join("\n")}\n</urlset>\n`,
 );
 if (!existsSync(`${out}/robots.txt`)) {
-  writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /sudo\nDisallow: /dashboard\n\nSitemap: ${origin}/sitemap.xml\n`);
+  writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /sudo\nDisallow: /dashboard\nDisallow: /api\nDisallow: /login\nDisallow: /signup\nDisallow: /forgot-password\nDisallow: /reset-password\n\nSitemap: ${origin}/sitemap.xml\n`);
 }
 console.log(`sitemap.xml: ${siteUrls.length} URL(s)`);
 
@@ -109,8 +111,6 @@ const include = [
   "/sudo",
   "/sudo/*",
   "/manifest.webmanifest",
-  "/robots.txt",
-  "/sitemap.xml",
   "/_next/image",
   "/_next/data/*",
 ];
