@@ -48,6 +48,9 @@ type AuthErr = { message: string; code?: string };
 type AuthRes = { data: { user: DbUser | null; session: { ok: true } | null }; error: AuthErr | null };
 const bad = (message: string, code?: string): AuthRes => ({ data: { user: null, session: null }, error: { message, code } });
 
+/** Failed sign-ins allowed per email in 15 minutes before a pause. */
+export const MAX_FAILED_LOGINS = 8;
+
 export const auth = {
   async getUser(): Promise<{ data: { user: DbUser | null } }> {
     return { data: { user: await currentUser() } };
@@ -69,11 +72,20 @@ export const auth = {
 
   async signInWithPassword(a: { email: string; password: string }): Promise<AuthRes> {
     const db = await getDb();
-    const rows = await db.all("SELECT id, email, password_hash FROM users WHERE email = ?", [a.email.trim().toLowerCase()]);
+    const email = a.email.trim().toLowerCase();
+    // Brute-force guard: too many recent failures for this email pause sign-in for a while.
+    const recent = await db.all("SELECT COUNT(*) AS n FROM login_attempts WHERE email = ? AND at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes')", [email]);
+    if (Number(recent[0]?.n ?? 0) >= MAX_FAILED_LOGINS) return bad("Too many failed attempts. Try again in 15 minutes.", "rate_limited");
+    const rows = await db.all("SELECT id, email, password_hash FROM users WHERE email = ?", [email]);
     const u = rows[0];
     // Same work either way so timing doesn't reveal whether the email exists.
     const ok = await verifyPassword(a.password, u ? String(u.password_hash) : "pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
-    if (!u || !ok) return bad("Invalid login credentials", "invalid_credentials");
+    if (!u || !ok) {
+      await db.run("INSERT INTO login_attempts (email) VALUES (?)", [email]);
+      await db.run("DELETE FROM login_attempts WHERE at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day')");
+      return bad("Invalid login credentials", "invalid_credentials");
+    }
+    await db.run("DELETE FROM login_attempts WHERE email = ?", [email]);
     await startSession(String(u.id));
     return { data: { user: { id: String(u.id), email: String(u.email) }, session: { ok: true } }, error: null };
   },

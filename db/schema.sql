@@ -201,3 +201,8 @@ CREATE TABLE IF NOT EXISTS support_messages (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS support_messages_ticket_idx ON support_messages(ticket_id, created_at);
+CREATE TABLE IF NOT EXISTS login_attempts (
+  email TEXT NOT NULL,
+  at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS login_attempts_idx ON login_attempts(email, at);
