@@ -28,3 +28,10 @@ describe("Pages _routes.json include-list", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("metadata routes", () => {
+  it("serves robots.txt and sitemap.xml through the worker", () => {
+    const script = readFileSync("scripts/build-pages.mjs", "utf8");
+    for (const p of ["/robots.txt", "/sitemap.xml"]) expect(script).toContain(`"${p}"`);
+  });
+});

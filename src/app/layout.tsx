@@ -6,6 +6,7 @@ import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Fraunces, JetBrains_Mono } from "n
 import "./globals.css";
 import Script from "next/script";
 import { PwaRegister } from "@/components/pwa/pwa";
+import { siteOrigin } from "@/lib/site-origin";
 
 // Brand type: IBM Plex Sans Arabic for Arabic, IBM Plex Sans for Latin text,
 // Fraunces (a warm, sturdy display serif) for English headlines.
@@ -48,7 +49,16 @@ export const metadata: Metadata = {
     template: "%s · WebSide",
   },
   description:
-    "WebSide is a calm, precise way to build a website: design it, preview it, save it, and submit it for review.",
+    "WebSide builds your website with AI in minutes: pick a template, let the assistant write it in your words, edit it visually and publish. Arabic and English, menus, forms and orders included.",
+  metadataBase: new URL(siteOrigin()),
+  openGraph: {
+    type: "website",
+    siteName: "WebSide",
+    title: "WebSide — Your web. Your side.",
+    description: "Build and publish a real website with AI in minutes. Arabic and English.",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "WebSide" }],
+  },
+  twitter: { card: "summary", title: "WebSide — Your web. Your side.", description: "Build and publish a real website with AI in minutes." },
 };
 
 export const viewport: Viewport = {

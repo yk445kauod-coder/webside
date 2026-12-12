@@ -109,6 +109,8 @@ const include = [
   "/sudo",
   "/sudo/*",
   "/manifest.webmanifest",
+  "/robots.txt",
+  "/sitemap.xml",
   "/_next/image",
   "/_next/data/*",
 ];
