@@ -10,7 +10,7 @@ import type { PageDraft } from "@/lib/types/blocks";
 import { getTemplate, blankPages } from "@/lib/templates";
 import { slugify } from "@/lib/utils";
 import { getStaticTemplate } from "@/puck/templates";
-import { isTemplateKey, makeTemplateBlock } from "@/lib/template-site";
+import { isTemplateKey, makeTemplateBlock, normalizeBiz } from "@/lib/template-site";
 import { normalizeMenu } from "@/lib/template-extras";
 import { loadPricing } from "@/lib/platform";
 import { isSitePlan } from "@/lib/limits";
@@ -217,6 +217,7 @@ const templateSiteSchema = z.object({
   images: z.record(z.string().regex(/^\d{1,4}$/), z.string().max(2048)).default({}),
   dir: z.enum(["ltr", "rtl"]).default("ltr"),
   menu: z.unknown().optional(),
+  biz: z.object({ about: z.string().max(400).optional(), phone: z.string().max(40).optional(), address: z.string().max(200).optional() }).optional(),
 });
 
 /** Creates a site whose home page is a whole ready-made template, with the customer's own words already in it. */
@@ -226,7 +227,7 @@ export async function createTemplateSite(input: z.input<typeof templateSiteSchem
   const user = await getSessionUser();
   if (!user) return { error: "You need to sign in." };
   const d = parsed.data;
-  const checked = parseBlocks([makeTemplateBlock(d.templateKey, d.texts, d.images, d.dir, menuExtra(d.templateKey, d.menu))]);
+  const checked = parseBlocks([makeTemplateBlock(d.templateKey, d.texts, d.images, d.dir, { ...menuExtra(d.templateKey, d.menu), biz: normalizeBiz(d.biz) })]);
   if (!checked.ok) return { error: checked.error };
   return persistSite({
     ownerId: user.id,

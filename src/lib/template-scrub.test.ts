@@ -150,3 +150,23 @@ describe("text written into markup by scripts", () => {
     expect(scrubScripts(html, true, { "1": "مفتوح <الآن>" }, 0)).toContain("مفتوح &lt;الآن&gt;");
   });
 });
+
+describe("business metadata on a customer's site", () => {
+  it("writes the owner's description and LocalBusiness data, and nothing of the template's", async () => {
+    const { renderTemplate } = await import("./template-site");
+    const out = renderTemplate("restaurant", {
+      siteName: "النخلة",
+      dir: "rtl",
+      biz: { about: "مطعم مأكولات بحرية في إسكندرية", phone: "01000000000", address: "شارع الكورنيش، إسكندرية" },
+    });
+    const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(out);
+    expect(ld).not.toBeNull();
+    const j = JSON.parse(ld![1]);
+    expect(j["@type"]).toBe("Restaurant");
+    expect(j.name).toBe("النخلة");
+    expect(j.telephone).toBe("01000000000");
+    expect(j.address.streetAddress).toContain("الكورنيش");
+    expect(out).toMatch(/name="description" content="مطعم مأكولات بحرية/);
+    expect(renderTemplate("restaurant", { siteName: "النخلة", dir: "rtl" })).not.toContain("application/ld+json");
+  });
+});
