@@ -123,22 +123,61 @@ const jsText = (v: string, q: string) => v.replace(/\\/g, "\\\\").split(q).join(
 /** The visitor-facing strings inside a template's scripts, in document order. They are text slots too, numbered after the page's own. */
 export function scriptTexts(html: string): string[] {
   const out: string[] = [];
-  for (const m of html.matchAll(SCRIPT)) for (const l of m[2].matchAll(LITERAL)) if (isScriptText(l[2])) out.push(l[2]);
+  for (const m of html.matchAll(SCRIPT))
+    rewriteLiterals(m[2], (t) => {
+      out.push(t);
+      return null;
+    });
   return out;
+}
+
+const htmlEsc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * Visits, in document order, every piece of visitor-facing text a script contains: whole data strings, and the words a
+ * script writes into the page inside markup (`<b>Open now</b> · until ${t}`), including strings nested in `${}`.
+ * `fn` gets the text and returns its replacement, or null to keep it; returns the rewritten code.
+ */
+function rewriteLiterals(code: string, fn: (text: string) => string | null): string {
+  return code.replace(LITERAL, (lit: string, q: string, inner: string) => {
+    if (isScriptText(inner)) {
+      const v = fn(inner);
+      return v === null ? lit : q + jsText(v, q) + q;
+    }
+    if (!/<[a-z/]|\$\{/i.test(inner)) return lit;
+    let changed = false;
+    const tagged = /<[a-z]/i.test(inner);
+    const done = inner.replace(/<[^>]*>|\$\{[^}]*\}|[^<$]+|\$/g, (tok: string) => {
+      if (tok[0] === "<" || tok === "$") return tok;
+      if (tok.startsWith("${")) {
+        const ex = rewriteLiterals(tok.slice(2, -1), fn);
+        if (ex !== tok.slice(2, -1)) changed = true;
+        return "${" + ex + "}";
+      }
+      if (!/\p{L}{3}/u.test(tok) || /[{}();=\\|]/.test(tok)) return tok;
+      const text = tok.trim();
+      // Inside real markup any words are page text; in a plain template string (a selector, a URL, a class list) only prose is.
+      if (!tagged && !isScriptText(text.replace(/^[^\p{L}\d]+/u, ""))) return tok;
+      const v = fn(text);
+      if (v === null) return tok;
+      changed = true;
+      return tok.slice(0, tok.indexOf(text)) + jsText(htmlEsc(v), q) + tok.slice(tok.indexOf(text) + text.length);
+    });
+    return changed ? q + done + q : lit;
+  });
 }
 
 /**
  * Many templates draw their menus, product lists, rooms, doctors and news from data inside the page's own script.
- * That text is the example business's too: on a customer's site each string becomes the owner's text (slot `base + n`)
+ * That text is the example business's too: on a customer's site each piece becomes the owner's text (slot `base + n`)
  * or a placeholder, like everything else.
  */
 export function scrubScripts(html: string, rtl = true, texts?: Record<string, string>, base = 0): string {
   let n = 0;
   return html.replace(SCRIPT, (_m, a: string, body: string, z: string) => {
-    const done = body.replace(LITERAL, (lit: string, q: string, inner: string) => {
-      if (!isScriptText(inner)) return lit;
+    const done = rewriteLiterals(body, (orig) => {
       const v = texts?.[String(base + n++)];
-      return q + (typeof v === "string" && v.trim() ? jsText(v.trim().slice(0, 400), q) : placeholderFor("t", inner, rtl)) + q;
+      return typeof v === "string" && v.trim() ? v.trim().slice(0, 400) : placeholderFor("t", orig, rtl);
     });
     return a + done + z;
   });
