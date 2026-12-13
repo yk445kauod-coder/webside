@@ -3,7 +3,7 @@ import { safeHref, safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
 import { movesStyle, normalizeMoves, type MoveMap } from "./template-moves";
 import { bodyHtml, normalizePages, pageDoc, pagesNavHtml, type ExtraPage } from "./template-pages";
-import { exampleBrand, FAKE_REVIEWS, scrubMeta, scrubTexts } from "./template-scrub";
+import { exampleBrand, FAKE_REVIEWS, scriptTexts, scrubAttrs, scrubMeta, scrubScripts, scrubTexts, type SlotKind } from "./template-scrub";
 import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
 
 /** Page-block type that holds a whole ready-made template. */
@@ -130,8 +130,10 @@ interface Opts {
 
 function walk(source: string, o: Opts) {
   const texts: string[] = [];
+  const kinds: SlotKind[] = [];
   const images: string[] = [];
   let prev = "";
+  const open = { h: 0, b: 0, a: 0 };
 
   const swapImage = (url: string, i: number, inAttr: boolean) => {
     const v = o.images?.[i];
@@ -148,6 +150,11 @@ function walk(source: string, o: Opts) {
     }
     if (tok.charAt(0) === "<") {
       prev = tok;
+      const tg = /^<(\/?)(h[1-6]|button|a)\b/i.exec(tok);
+      if (tg) {
+        const k = tg[2].toLowerCase().startsWith("h") ? "h" : tg[2].toLowerCase() === "button" ? "b" : "a";
+        open[k] = Math.max(0, open[k] + (tg[1] ? -1 : /\/>$/.test(tok) ? 0 : 1));
+      }
       let t = tok;
       if (/^<img\b/i.test(t)) {
         let first = -1;
@@ -167,13 +174,14 @@ function walk(source: string, o: Opts) {
     const core = m[2];
     if (!HAS_WORD.test(core)) return tok;
     const i = texts.push(core) - 1;
+    kinds.push(open.h > 0 ? "h" : open.b > 0 ? "b" : open.a > 0 ? "a" : "t");
     const v = o.texts?.[i];
     const body = v === undefined ? core : esc(v);
     const mv = o.moves?.[`t${i}`] ? ` data-ws-m="t${i}"` : "";
     if ((o.edit || mv) && !/^<(title|textarea|option)\b/i.test(prev)) return `${m[1]}<span${o.edit ? ` data-ws-t="${i}"` : ""}${mv}>${body}</span>${m[3]}`;
     return m[1] + body + m[3];
   });
-  return { out, texts, images };
+  return { out, texts, images, kinds };
 }
 
 /** Strips the template author's promo bar so a customer's site carries only their own content. Runs before slotting, so slot numbers stay stable. */
@@ -182,11 +190,13 @@ export function prepareTemplate(src: string): string {
 }
 
 /** The template's own text snippets and image URLs, in slot order. */
-export function listSlots(key: string): { texts: string[]; images: string[] } {
+export function listSlots(key: string): { texts: string[]; images: string[]; kinds: SlotKind[] } {
   const src = TEMPLATE_HTML[key];
-  if (!src) return { texts: [], images: [] };
-  const { texts, images } = walk(prepareTemplate(src), {});
-  return { texts, images };
+  if (!src) return { texts: [], images: [], kinds: [] };
+  const prepared = prepareTemplate(src);
+  const { texts, images, kinds } = walk(prepared, {});
+  const fromScripts = scriptTexts(prepared);
+  return { texts: [...texts, ...fromScripts], images, kinds: [...kinds, ...fromScripts.map((): SlotKind => "t")] };
 }
 
 /** Every page, on every device: no sideways scroll (RTL skip-links and off-canvas drawers used to widen it to ~1360px), media never wider than the screen. */
@@ -236,11 +246,13 @@ export function renderTemplate(
   const src = TEMPLATE_HTML[key];
   if (!src) return "";
   const prepared = prepareTemplate(src);
-  const texts = p.siteName ? scrubTexts(walk(prepared, {}).texts, p.texts, exampleBrand(src), p.siteName, p.dir !== "ltr") : p.texts;
+  // On a customer's site no text of the template's example business survives: whatever the owner or the AI has not written shows a placeholder.
+  const w0 = p.siteName ? walk(prepared, {}) : null;
+  const texts = w0 ? scrubTexts(w0.texts, p.texts, exampleBrand(src), p.siteName as string, p.dir !== "ltr", w0.kinds) : p.texts;
   let { out } = walk(prepared, { texts, images: p.images, edit, moves: normalizeMoves(p.moves) });
   // Search/social metadata, structured data and promo links name the site after the customer, never the template author.
   if (p.siteName) {
-    out = scrubMeta(out, p.siteName);
+    out = scrubAttrs(scrubScripts(scrubMeta(out, p.siteName), p.dir !== "ltr", p.texts, w0 ? w0.texts.length : 0), p.dir !== "ltr");
     // Template author and photo credits are not part of a customer's site.
     out = out
       .replace(/Photos:\s*<a\b[^>]*>\s*Unsplash\s*<\/a>(?:\s|&nbsp;)*[|·•]?(?:\s|&nbsp;)*Free template from\s*<a\b[^>]*>[^<]*<\/a>/gi, "")

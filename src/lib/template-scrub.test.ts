@@ -77,3 +77,63 @@ describe("template credits", () => {
     }
   });
 });
+
+describe("zero template text on a customer's site", () => {
+  it("replaces every text slot of every template with a placeholder until it is written", async () => {
+    const { renderTemplate, listSlots } = await import("./template-site");
+    const { TEMPLATE_HTML } = await import("./template-html");
+    const { placeholderFor } = await import("./template-scrub");
+    const same = new Set([placeholderFor("t", "x", true), placeholderFor("t", "x", false), placeholderFor("h", "x", true), placeholderFor("h", "x", false), placeholderFor("a", "x", true), placeholderFor("a", "x", false), placeholderFor("b", "x", true), placeholderFor("b", "x", false)]);
+    for (const k of Object.keys(TEMPLATE_HTML)) {
+      const out = renderTemplate(k, { siteName: "نور", dir: "rtl" });
+      const { texts } = listSlots(k);
+      const visible = out.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ");
+      const leaked = texts.filter((t) => /\p{L}/u.test(t) && !same.has(t) && visible.includes(`>${t.replace(/&/g, "&amp;")}<`));
+      expect(leaked, k).toEqual([]);
+    }
+  });
+  it("shows what goes where and keeps what the owner or the AI wrote", async () => {
+    const { renderTemplate, listSlots } = await import("./template-site");
+    const slots = listSlots("restaurant");
+    const h = slots.kinds.findIndex((x) => x === "h");
+    const out = renderTemplate("restaurant", { siteName: "نور", dir: "rtl", texts: { [h]: "مطعم نور" } });
+    expect(out).toContain("مطعم نور");
+    expect(out).toContain(">عنوان هنا<");
+    expect(renderTemplate("restaurant", { siteName: "Nour", dir: "ltr" })).toContain(">Heading<");
+  });
+});
+
+describe("template data inside scripts and attributes", () => {
+  it("never leaves example data in page scripts, alt text or field hints", async () => {
+    const { renderTemplate } = await import("./template-site");
+    const { scrubScripts, scrubAttrs } = await import("./template-scrub");
+    const js = scrubScripts(`<script>const D=[{n:"Burrata and heritage tomatoes",c:"mains",s:".toggle button",k:"Starters"}];x.className="btn btn-primary";</script>`);
+    expect(js).not.toContain("Burrata");
+    expect(js).toContain('"mains"');
+    expect(js).toContain('".toggle button"');
+    expect(js).toContain("btn btn-primary");
+    const at = scrubAttrs('<img src="a.jpg" alt="White house with a pool"><input placeholder="Enter your postcode"><a title="Our shop" href="#">x</a>');
+    expect(at).toContain('alt=""');
+    expect(at).not.toMatch(/postcode|Our shop|White house/);
+    for (const k of ["pizza", "school", "realestate", "dental"]) {
+      const out = renderTemplate(k, { siteName: "نور", dir: "rtl" });
+      expect(out, k).not.toMatch(/Desert Cove|Roman fort|Hannah Ortiz|Check-up and exam|Enter your postcode/);
+    }
+  });
+});
+
+describe("script text slots", () => {
+  it("are numbered after the page's own slots and take the owner's or AI's text", async () => {
+    const { listSlots, renderTemplate } = await import("./template-site");
+    const { scriptTexts } = await import("./template-scrub");
+    const { TEMPLATE_HTML } = await import("./template-html");
+    const s = listSlots("pizza");
+    const own = s.texts.length - scriptTexts(TEMPLATE_HTML.pizza).length;
+    expect(s.kinds).toHaveLength(s.texts.length);
+    expect(own).toBeGreaterThan(10);
+    expect(s.texts[own]).toMatch(/\p{L}/u);
+    const out = renderTemplate("pizza", { siteName: "نور", dir: "rtl", texts: { [own]: `بيتزا "نور" \${x}` } });
+    expect(out).toContain('\\"نور\\"');
+    expect(out).not.toContain(s.texts[own]);
+  });
+});
