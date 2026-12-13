@@ -1,5 +1,6 @@
 import { askAgent } from "@/lib/ai-agent";
 import { listSlots } from "@/lib/template-site";
+import { isExampleProse } from "@/lib/template-scrub";
 import { menuCount, normalizeMenu, type TemplateMenu } from "@/lib/template-extras";
 
 export interface FillInput {
@@ -100,6 +101,28 @@ export async function fillTemplate(i: FillInput, onProgress?: (done: number, tot
     const chunks: (typeof slots)[] = [];
     for (let k = 0; k < left.length; k += 10) chunks.push(left.slice(k, k + 10));
     for (let g = 0; g < chunks.length; g += 3) await Promise.all(chunks.slice(g, g + 3).map(run));
+  }
+  // The AI is down or ignored these: use what the owner typed for the slots we can recognise, so the site is never all placeholders.
+  const rest = offlineFill(i, slots.filter((s) => out[String(s.i)] === undefined));
+  for (const k of Object.keys(rest)) out[k] = rest[k];
+  return out;
+}
+
+/** Without the AI: the first heading becomes the business name, the first paragraph its description, phone-like slots its phone. */
+export function offlineFill(i: FillInput, slots: { i: number; t: string; kind: string }[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  let name = false;
+  let about = false;
+  for (const s of slots) {
+    if (!name && s.kind === "h" && i.name.trim()) {
+      out[String(s.i)] = i.name.trim().slice(0, 80);
+      name = true;
+    } else if (!about && s.kind === "t" && isExampleProse(s.t) && i.about?.trim()) {
+      out[String(s.i)] = i.about.trim().slice(0, 300);
+      about = true;
+    } else if (i.phone?.trim() && /^[+()\d][\d\s().+-]{6,}$/.test(s.t)) {
+      out[String(s.i)] = i.phone.trim().slice(0, 30);
+    }
   }
   return out;
 }
