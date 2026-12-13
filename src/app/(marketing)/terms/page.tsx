@@ -2,7 +2,7 @@ import { getT } from "@/lib/lang";
 import type { Metadata } from "next";
 import { PageShell, LegalSection } from "@/components/marketing/legal-shell";
 
-export const metadata: Metadata = { title: "Terms of use · WebSide" };
+export const metadata: Metadata = { title: "Terms of use", alternates: { canonical: "/terms" } };
 
 export default async function TermsPage() {
   const t = await getT();

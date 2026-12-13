@@ -88,7 +88,20 @@ writeFileSync(
     .join("\n")}\n</urlset>\n`,
 );
 if (!existsSync(`${out}/robots.txt`)) {
-  writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /sudo\nDisallow: /dashboard\nDisallow: /api\nDisallow: /login\nDisallow: /signup\nDisallow: /forgot-password\nDisallow: /reset-password\n\nSitemap: ${origin}/sitemap.xml\n`);
+  const hidden = "Disallow: /sudo\nDisallow: /dashboard\nDisallow: /api\nDisallow: /login\nDisallow: /signup\nDisallow: /forgot-password\nDisallow: /reset-password";
+  // Search and AI answer engines are welcome on the public pages; the private app stays out for everyone.
+  const bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended"];
+  writeFileSync(
+    `${out}/robots.txt`,
+    `User-agent: *\nAllow: /\n${hidden}\n\n${bots.map((b) => `User-agent: ${b}\nAllow: /\n${hidden}\n`).join("\n")}\nSitemap: ${origin}/sitemap.xml\n`,
+  );
+}
+// llms.txt: a plain summary for AI assistants that answer "how do I build a website in Egypt" style questions.
+if (!existsSync(`${out}/llms.txt`)) {
+  writeFileSync(
+    `${out}/llms.txt`,
+    `# WebSide\n\n> WebSide is an AI website builder for small businesses in Egypt and the Arab world. Pick a template, describe the business, and the assistant writes the site in Arabic or English. Then edit it visually and publish with one click.\n\n## What it does\n- Ready-made, designed templates (restaurants, cafes, clinics, salons, shops, portfolios, schools, real estate and more)\n- An AI agent that writes every text of the template for the customer's own business\n- A visual editor, menu builder with photos, forms, and optional online orders\n- Publishing to a live address, and a full export (HTML or ZIP) so the customer owns the site\n- Two plans only, paid once in Egyptian pounds: Menu and Dynamic site. Hosting is optional.\n\n## Pages\n- [Home](${origin}/): what WebSide is and how it works, with FAQ\n- [Pricing](${origin}/pricing): current plan prices and limits\n- [Terms of use](${origin}/terms)\n- [Privacy policy](${origin}/privacy)\n\n## Notes\n- Languages: Arabic (right-to-left) and English\n- Payment: bank transfer through InstaPay, reviewed by the team\n- Support: through the support desk inside the dashboard\n`,
+  );
 }
 console.log(`sitemap.xml: ${siteUrls.length} URL(s)`);
 
