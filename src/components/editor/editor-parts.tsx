@@ -39,6 +39,47 @@ function Menu({ label, icon, children, className }: { label: string; icon: React
   );
 }
 
+/** Downloads the export through fetch so a refusal (not signed in, plan not paid, empty site) shows its message instead of being saved as a text file. */
+function ExportItem({ slug, format, label, icon }: { slug: string; format: "html" | "zip"; label: string; icon: ReactNode }) {
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [msg, setMsg] = useState("");
+  async function run() {
+    if (state === "busy") return;
+    setState("busy");
+    setMsg("");
+    try {
+      const r = await fetch(`/api/sites/${slug}/export?format=${format}`, { credentials: "same-origin" });
+      const type = r.headers.get("content-type") ?? "";
+      if (!r.ok || !type.includes(format === "zip" ? "application/zip" : "text/html")) {
+        const t = r.ok ? "" : (await r.text()).slice(0, 200);
+        throw new Error(t || "التصدير فشل. جرّب تاني.");
+      }
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${slug}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setState("done");
+      setTimeout(() => setState("idle"), 2500);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "التصدير فشل.");
+      setState("error");
+    }
+  }
+  return (
+    <>
+      <button type="button" className={menuItem} onClick={run} disabled={state === "busy"}>
+        {state === "busy" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : state === "done" ? <Check className="size-4 text-green-600" aria-hidden /> : icon}
+        {state === "busy" ? "جاري التجهيز..." : state === "done" ? "تم التنزيل" : label}
+      </button>
+      {state === "error" ? <p role="alert" className="px-3 pb-2 text-xs text-red-600">{msg}</p> : null}
+    </>
+  );
+}
+
 export function EditorTopBar({
   site,
   saveState,
@@ -65,12 +106,8 @@ export function EditorTopBar({
   const base = `/dashboard/sites/${site.slug}`;
   const exportLinks = (
     <>
-      <a className={menuItem} href={`/api/sites/${site.slug}/export?format=html`} download>
-        <FileCode2 className="size-4 text-muted" aria-hidden /> ملف HTML واحد
-      </a>
-      <a className={menuItem} href={`/api/sites/${site.slug}/export?format=zip`} download>
-        <FolderArchive className="size-4 text-muted" aria-hidden /> مجلد ZIP: HTML + CSS + JS
-      </a>
+      <ExportItem slug={site.slug} format="html" label="ملف HTML واحد" icon={<FileCode2 className="size-4 text-muted" aria-hidden />} />
+      <ExportItem slug={site.slug} format="zip" label="مجلد ZIP: HTML + CSS + JS" icon={<FolderArchive className="size-4 text-muted" aria-hidden />} />
     </>
   );
   return (
