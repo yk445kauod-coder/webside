@@ -2,7 +2,7 @@ import { getT } from "@/lib/lang";
 import type { Metadata } from "next";
 import { PageShell, LegalSection } from "@/components/marketing/legal-shell";
 
-export const metadata: Metadata = { title: "Privacy policy · WebSide" };
+export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy" } };
 
 export default async function PrivacyPage() {
   const t = await getT();

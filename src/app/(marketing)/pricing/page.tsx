@@ -7,7 +7,11 @@ import { PageShell } from "@/components/marketing/legal-shell";
 import { loadPricing } from "@/lib/platform";
 import { PLAN_LIMITS, SITE_PLANS } from "@/lib/limits";
 
-export const metadata: Metadata = { title: "Pricing · WebSide" };
+export const metadata: Metadata = {
+  title: "Pricing",
+  description: "Two simple WebSide plans: a menu site and a dynamic site, paid once in EGP. Hosting is optional.",
+  alternates: { canonical: "/pricing" },
+};
 export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {

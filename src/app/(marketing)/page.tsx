@@ -25,11 +25,19 @@ import { Reveal } from "@/components/marketing/reveal";
 import { PLAN_LIMITS, SITE_PLANS } from "@/lib/limits";
 import { loadPricing } from "@/lib/platform";
 import { getT } from "@/lib/lang";
+import { siteOrigin } from "@/lib/site-origin";
 import { LangSwitch } from "@/components/lang";
 
-export const metadata: Metadata = {
-  title: "WebSide — Build a website by answering questions",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const ar = (await getT()).lang === "ar";
+  return {
+    title: { absolute: ar ? "WebSide | موقعك بالذكاء الاصطناعي في دقايق" : "WebSide | Build your website with AI in minutes" },
+    description: ar
+      ? "اختار قالب واحكيلنا عن شغلك، والذكاء الاصطناعي بيكتب موقعك بالعربي أو الإنجليزي. منيو، فورمات، طلبات أونلاين، ونشر بضغطة. باقتين بس بأسعار واضحة بالجنيه المصري."
+      : "Pick a template, tell us about your business and AI writes your site in Arabic or English. Menus, forms, online orders and one-click publishing. Two plans, clear prices in EGP.",
+    alternates: { canonical: "/" },
+  };
+}
 
 const TYPES = [
   { icon: Briefcase, label: "Businesses" },
@@ -78,6 +86,29 @@ export default async function LandingPage() {
   const t = await getT();
   const PRICING = SITE_PLANS.map((plan) => ({ plan, ...pricing.plans[plan] }));
   const fmt = (n: number) => n.toLocaleString("en-US");
+  const origin = siteOrigin();
+  const graph = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", "@id": `${origin}/#org`, name: "WebSide", url: origin, logo: `${origin}/icons/icon-512.png` },
+      { "@type": "WebSite", "@id": `${origin}/#site`, url: origin, name: "WebSide", inLanguage: ["ar", "en"], publisher: { "@id": `${origin}/#org` } },
+      {
+        "@type": "SoftwareApplication",
+        name: "WebSide",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        url: origin,
+        description: "AI website builder with ready templates, a visual editor, menus, forms, orders and one-click publishing, in Arabic and English.",
+        offers: SITE_PLANS.map((plan) => ({
+          "@type": "Offer",
+          name: PLAN_LIMITS[plan].label,
+          price: pricing.plans[plan].setup,
+          priceCurrency: "EGP",
+          url: `${origin}/pricing`,
+        })),
+      },
+    ],
+  };
   const FAQ = faqs(t.lang === "ar", pricing.plans.menu.setup, pricing.plans.dynamic.setup, hostingPercent(pricing.plans.menu));
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -311,6 +342,7 @@ export default async function LandingPage() {
           </ul>
         </section>
 
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, "\\u003c") }} />
         <section className="mx-auto max-w-3xl px-4 pb-24 sm:px-6" aria-labelledby="faq">
           <script
             type="application/ld+json"
