@@ -95,7 +95,7 @@ export default async function DashboardPage({
         <ArrowRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
       </Link>
 
-      {sites.length === 0 ? <EmptyState t={t} /> : <SiteGrid sites={sites} t={t} />}
+      {sites.length === 0 ? <EmptyState t={t} ar={t.lang === "ar"} /> : <SiteGrid sites={sites} t={t} />}
     </div>
   );
 }
@@ -208,9 +208,25 @@ function SiteGrid({ sites, t }: { sites: DashboardSite[]; t: T }) {
   );
 }
 
-function EmptyState({ t }: { t: T }) {
+const JOURNEY = {
+  ar: [
+    { t: "اختار قالب", d: "شوف المعاينات واختار اللي يشبه شغلك." },
+    { t: "احكيلنا عن شغلك", d: "اسم النشاط وبتعمل إيه، والوكيل بيكتب كل النصوص." },
+    { t: "عدّل بإيدك", d: "اضغط على أي نص أو صورة، وضيف المنيو والصور." },
+    { t: "اشترك وانشر", d: "اختار الباقة وحوّل، وموقعك يتنشر على رابط خاص بيك." },
+  ],
+  en: [
+    { t: "Pick a template", d: "Browse the previews and choose the one that fits your business." },
+    { t: "Tell us about your work", d: "Business name and what you do. The agent writes all the text." },
+    { t: "Edit by hand", d: "Click any text or image, and add your menu and photos." },
+    { t: "Subscribe and publish", d: "Choose a plan and pay; your site goes live on its own address." },
+  ],
+};
+
+function EmptyState({ t, ar }: { t: T; ar: boolean }) {
+  const steps = ar ? JOURNEY.ar : JOURNEY.en;
   return (
-    <div className="relative overflow-hidden rounded-[2rem] border border-line bg-surface px-6 py-16 text-center shadow-ws-sm sm:py-24">
+    <div className="relative overflow-hidden rounded-[2rem] border border-line bg-surface px-6 py-12 text-center shadow-ws-sm sm:py-16">
       <div aria-hidden="true" className="ws-dots-ink absolute inset-0 opacity-50" />
       <div aria-hidden="true" className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-copper/20 blur-3xl" />
       <div aria-hidden="true" className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[#FD6B47]/20 blur-3xl" />
@@ -221,11 +237,25 @@ function EmptyState({ t }: { t: T }) {
         </div>
         <h2 className="ws-h1 text-balance">{t("Let's build your first site")}</h2>
         <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-muted">
-          {t("Answer a few simple questions and watch your website appear in front of you. It takes about two minutes.")}
+          {ar ? "أربع خطوات وموقعك يبقى أونلاين. أول خطوة بتاخد دقيقتين." : "Four steps and your site is online. The first one takes about two minutes."}
         </p>
-        <div className="mt-8 flex justify-center">
-          <LinkButton href="/dashboard/new" size="lg">
+        <ol className="mx-auto mt-8 grid max-w-4xl gap-3 text-start sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((s, i) => (
+            <li key={s.t} className={"rounded-2xl border p-4 " + (i === 0 ? "border-[#FD6B47] bg-white shadow-ws-sm" : "border-line bg-white/70")}>
+              <span className={"mb-2 grid h-7 w-7 place-items-center rounded-full text-sm font-bold " + (i === 0 ? "text-white" : "bg-canvas text-muted")} style={i === 0 ? { background: "var(--ws-grad)" } : undefined}>
+                {i + 1}
+              </span>
+              <p className="font-semibold">{s.t}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{s.d}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <LinkButton href="/dashboard/templates" size="lg">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
+            {ar ? "اختار قالب" : "Choose a template"}
+          </LinkButton>
+          <LinkButton href="/dashboard/new" size="lg" variant="secondary">
             {t("Start the guided builder")}
           </LinkButton>
         </div>
