@@ -22,6 +22,51 @@ export function scrubMeta(html: string, siteName: string): string {
   return o;
 }
 
+export interface TemplateBiz {
+  about?: string;
+  phone?: string;
+  address?: string;
+}
+
+const LD_TYPE: Record<string, string> = {
+  restaurant: "Restaurant",
+  cafe: "CafeOrCoffeeShop",
+  bakery: "Bakery",
+  salon: "BeautySalon",
+  clinic: "MedicalClinic",
+  gym: "ExerciseGym",
+  shop: "Store",
+  jewellery: "JewelryStore",
+  dental: "Dentist",
+  law: "LegalService",
+  realestate: "RealEstateAgent",
+  hotel: "Hotel",
+};
+
+/**
+ * Search and AI-answer metadata for a customer's own site: a real description (what the owner wrote about the business)
+ * and LocalBusiness structured data with its phone and address, so it can be found and quoted as a local business.
+ */
+export function bizMeta(html: string, biz: TemplateBiz | undefined, siteName: string, key: string, rtl = true): string {
+  const about = (biz?.about ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
+  const phone = (biz?.phone ?? "").trim().slice(0, 30);
+  const address = (biz?.address ?? "").trim().slice(0, 160);
+  let o = html;
+  if (about) {
+    const a = attr(about);
+    const names = "(?:property|name)=[\"'](?:og:description|twitter:description|description)[\"']";
+    o = o.replace(new RegExp(`(<meta\\b[^>]*\\b${names}[^>]*\\bcontent=")[^"]*(")`, "gi"), (_m, x, y) => x + a + y);
+    o = o.replace(new RegExp(`(<meta\\b[^>]*\\bcontent=")[^"]*("[^>]*\\b${names})`, "gi"), (_m, x, y) => x + a + y);
+  }
+  const ld: Record<string, unknown> = { "@context": "https://schema.org", "@type": LD_TYPE[key] ?? "LocalBusiness", name: siteName.trim().slice(0, 80), inLanguage: rtl ? "ar" : "en" };
+  if (about) ld.description = about;
+  if (phone) ld.telephone = phone;
+  if (address) ld.address = { "@type": "PostalAddress", streetAddress: address };
+  if (!phone && !address && !about) return o;
+  const tag = `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
+  return /<\/head>/i.test(o) ? o.replace(/<\/head>/i, () => tag + "</head>") : o;
+}
+
 const PHONE = /\+?\d[\d\s().-]{7,}\d/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 

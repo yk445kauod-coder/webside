@@ -3,7 +3,7 @@ import { safeHref, safeImageSrc } from "./safe-url";
 import { applySections, listSections, normalizeSections, normalizeTheme, themeStyle, themeVars, type TemplateSections, type TemplateTheme } from "./template-sections";
 import { movesStyle, normalizeMoves, type MoveMap } from "./template-moves";
 import { bodyHtml, normalizePages, pageDoc, pagesNavHtml, type ExtraPage } from "./template-pages";
-import { exampleBrand, FAKE_REVIEWS, scriptTexts, scrubAttrs, scrubMeta, scrubScripts, scrubTexts, type SlotKind } from "./template-scrub";
+import { exampleBrand, FAKE_REVIEWS, scriptTexts, scrubAttrs, bizMeta, scrubMeta, scrubScripts, scrubTexts, type SlotKind, type TemplateBiz } from "./template-scrub";
 import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, normalizeFonts, normalizeMenu, sanitizeCss, styleTags, type TemplateFonts, type TemplateMenu } from "./template-extras";
 
 /** Page-block type that holds a whole ready-made template. */
@@ -77,6 +77,22 @@ export interface TemplateProps {
   links?: Record<string, string>;
   /** Extra content blocks the owner/AI added to the page (page-body syntax), shown before the footer. */
   blocks?: string[];
+  /** What the owner told us about the business: feeds the page description and local-business structured data. */
+  biz?: TemplateBiz;
+}
+
+export function normalizeBiz(v: unknown): TemplateBiz | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const r = v as Record<string, unknown>;
+  const f = (x: unknown, n: number) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, n) : "");
+  const out: TemplateBiz = {};
+  const about = f(r.about, 300);
+  const phone = f(r.phone, 30);
+  const address = f(r.address, 160);
+  if (about) out.about = about;
+  if (phone) out.phone = phone;
+  if (address) out.address = address;
+  return Object.keys(out).length ? out : undefined;
 }
 
 export const MAX_BLOCKS = 8;
@@ -240,7 +256,7 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
  */
 export function renderTemplate(
   key: string,
-  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; orderUrl?: string; pages?: ExtraPage[]; pagesBase?: string; moves?: MoveMap; links?: Record<string, string>; blocks?: string[] } = {},
+  p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; orderUrl?: string; pages?: ExtraPage[]; pagesBase?: string; moves?: MoveMap; links?: Record<string, string>; blocks?: string[]; biz?: TemplateBiz } = {},
   edit = false,
 ): string {
   const src = TEMPLATE_HTML[key];
@@ -253,6 +269,7 @@ export function renderTemplate(
   // Search/social metadata, structured data and promo links name the site after the customer, never the template author.
   if (p.siteName) {
     out = scrubAttrs(scrubScripts(scrubMeta(out, p.siteName), p.dir !== "ltr", p.texts, w0 ? w0.texts.length : 0), p.dir !== "ltr");
+    out = bizMeta(out, normalizeBiz(p.biz), p.siteName, key, p.dir !== "ltr");
     // Template author and photo credits are not part of a customer's site.
     out = out
       .replace(/Photos:\s*<a\b[^>]*>\s*Unsplash\s*<\/a>(?:\s|&nbsp;)*[|·•]?(?:\s|&nbsp;)*Free template from\s*<a\b[^>]*>[^<]*<\/a>/gi, "")
@@ -334,6 +351,7 @@ export function getTemplateBlock(blocks: unknown): { props: TemplateProps } | nu
         moves: normalizeMoves(p.moves),
         links: normalizeLinks(p.links),
         blocks: normalizeBlocks(p.blocks),
+        biz: normalizeBiz(p.biz),
       },
     };
   }
@@ -345,7 +363,7 @@ export function makeTemplateBlock(
   texts: Record<string, string>,
   images: Record<string, string>,
   dir: "ltr" | "rtl",
-  extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; pages?: ExtraPage[]; moves?: MoveMap; links?: Record<string, string>; blocks?: string[] } = {},
+  extra: { fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; pages?: ExtraPage[]; moves?: MoveMap; links?: Record<string, string>; blocks?: string[]; biz?: TemplateBiz } = {},
 ) {
   return { type: TEMPLATE_SITE, props: { id: `tpl-${Math.random().toString(36).slice(2, 9)}`, templateKey, texts, images, dir, ...extra } };
 }

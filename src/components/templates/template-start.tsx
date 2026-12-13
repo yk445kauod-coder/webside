@@ -81,7 +81,7 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
   async function create() {
     setSaving(true);
     setErr(null);
-    const res = await createTemplateSite({ templateKey, name, slug: slug || undefined, texts, images: {}, dir });
+    const res = await createTemplateSite({ templateKey, name, slug: slug || undefined, texts, images: {}, dir, biz: { about, phone, address } });
     if (res.slug) {
       router.push(`/dashboard/sites/${res.slug}`);
       return;
