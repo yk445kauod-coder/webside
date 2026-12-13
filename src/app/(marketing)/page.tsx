@@ -48,6 +48,29 @@ const STEPS = [
   { n: "3", t: "Launch", d: "Hit one button. Your site is built, saved and ready to polish or send for review." },
 ];
 
+type Faq = { q: string; a: string };
+
+/** Answers to what a new customer asks before paying; numbers come from the live price list. */
+function faqs(ar: boolean, menu: number, dynamic: number, hosting: number): Faq[] {
+  return ar
+    ? [
+        { q: "محتاج أعرف برمجة؟", a: "لا. بتختار قالب، تحكيلنا عن شغلك، والموقع بيتكتب. أي تعديل بعد كده بتعمله من المحرر بالضغط على النص أو الصورة." },
+        { q: "الوكيل بيعمل إيه بالظبط؟", a: "بيكتب كل نصوص القالب على قد نشاطك: العناوين والوصف والخدمات والمنيو. التصميم والألوان والحركة بتفضل زي ما هي، وتقدر تغيّر أي كلمة بإيدك." },
+        { q: "التكلفة كام؟", a: `باقتين بس: المنيو بـ ${menu.toLocaleString("en-US")} جنيه، والموقع الديناميك بـ ${dynamic.toLocaleString("en-US")} جنيه، دفعة واحدة. الاستضافة اختيارية ولو نشرت موقعك بتبقى ${hosting}% من سعر الباقة شهرياً.` },
+        { q: "أدفع إزاي؟", a: "بتحوّل على InstaPay وبترفع إثبات التحويل من صفحة الاشتراك، وبنراجعه ونفعّل باقتك." },
+        { q: "هل الموقع بتاعي أنا؟", a: "أيوه. تقدر تصدّر الموقع كامل (HTML أو ZIP) وتحطه على أي استضافة، من غير ما تفضل مربوط بينا." },
+        { q: "لو الذكاء الاصطناعي ماشتغلش؟", a: "تكمّل بإيدك من المحرر، ولو المشكلة مستمرة ابعتلنا من صفحة الدعم وفريقنا بيرد عليك هناك." },
+      ]
+    : [
+        { q: "Do I need to code?", a: "No. Pick a template, tell us about your business and the site is written for you. Edit anything later by clicking its text or image." },
+        { q: "What does the agent actually do?", a: "It writes all of the template's text for your business: headings, descriptions, services, menu. The design, colours and motion stay as they are, and you can change any word by hand." },
+        { q: "How much does it cost?", a: `Two plans only: Menu at ${menu.toLocaleString("en-US")} EGP and Dynamic site at ${dynamic.toLocaleString("en-US")} EGP, paid once. Hosting is optional and, if you publish, is ${hosting}% of the plan price a month.` },
+        { q: "How do I pay?", a: "Transfer through InstaPay and upload the receipt from the subscription page. We review it and activate your plan." },
+        { q: "Is the site mine?", a: "Yes. Export the whole site (HTML or ZIP) and host it anywhere, with no lock-in." },
+        { q: "What if the AI is down?", a: "Carry on by hand in the editor, and if it keeps failing send us a note from the support page. Our team replies there." },
+      ];
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
@@ -55,6 +78,7 @@ export default async function LandingPage() {
   const t = await getT();
   const PRICING = SITE_PLANS.map((plan) => ({ plan, ...pricing.plans[plan] }));
   const fmt = (n: number) => n.toLocaleString("en-US");
+  const FAQ = faqs(t.lang === "ar", pricing.plans.menu.setup, pricing.plans.dynamic.setup, hostingPercent(pricing.plans.menu));
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="ws-night fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-[#0F1829]/70 backdrop-blur-xl">
@@ -285,6 +309,35 @@ export default async function LandingPage() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="mx-auto max-w-3xl px-4 pb-24 sm:px-6" aria-labelledby="faq">
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+              }).replace(/</g, "\\u003c"),
+            }}
+          />
+          <Reveal className="mb-8 text-center">
+            <h2 id="faq" className="ws-h1 text-balance">
+              {t.lang === "ar" ? "أسئلة بتتسأل قبل ما تبدأ" : "Questions people ask first"}
+            </h2>
+          </Reveal>
+          <div className="divide-y divide-line rounded-3xl border border-line bg-surface shadow-ws-sm">
+            {FAQ.map((f) => (
+              <details key={f.q} className="group px-6 py-4">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <span aria-hidden="true" className="text-xl text-muted transition group-open:rotate-45">+</span>
+                </summary>
+                <p className="pb-2 pt-2 text-[15px] leading-relaxed text-muted">{f.a}</p>
+              </details>
+            ))}
+          </div>
         </section>
 
         <section className="relative isolate overflow-hidden bg-[#152137]">
