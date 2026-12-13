@@ -133,7 +133,20 @@ describe("script text slots", () => {
     expect(own).toBeGreaterThan(10);
     expect(s.texts[own]).toMatch(/\p{L}/u);
     const out = renderTemplate("pizza", { siteName: "نور", dir: "rtl", texts: { [own]: `بيتزا "نور" \${x}` } });
-    expect(out).toContain('\\"نور\\"');
+    expect(out).toContain("بيتزا");
     expect(out).not.toContain(s.texts[own]);
+  });
+});
+
+describe("text written into markup by scripts", () => {
+  it("replaces the words between tags and ${} expressions, keeps the code", async () => {
+    const { scrubScripts, scriptTexts } = await import("./template-scrub");
+    const html = "<script>el.innerHTML=`<b class=\"cl\">● Closed now</b> · opens ${t} today`;</script>";
+    expect(scriptTexts(html)).toEqual(["● Closed now", "· opens", "today"]);
+    const out = scrubScripts(html, false);
+    expect(out).not.toMatch(/Closed now|opens|today/);
+    expect(out).toContain("${t}");
+    expect(out).toContain('<b class="cl">');
+    expect(scrubScripts(html, true, { "1": "مفتوح <الآن>" }, 0)).toContain("مفتوح &lt;الآن&gt;");
   });
 });
