@@ -31,6 +31,9 @@ export const ADDON_PRICES_EGP = { domain: 250, migration: 600 } as const;
 export const isSitePlan = (v: unknown): v is SitePlan =>
   typeof v === "string" && (SITE_PLANS as string[]).includes(v);
 
+/** A plan name from the database, with rows from before the two-plan reset (free, pro...) treated as the Menu plan. */
+export const planOf = (v: unknown): SitePlan => (isSitePlan(v) ? v : "menu");
+
 export const LIMITS = {
   heroTitle: 200,
   heroSubtitle: 500,

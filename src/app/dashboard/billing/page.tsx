@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { SiteBilling, type BillingSite } from "@/components/site/site-billing";
 import type { SubRow } from "@/lib/billing";
-import type { SitePlan } from "@/lib/limits";
+import { planOf } from "@/lib/limits";
 import { loadPricing, loadMethods } from "@/lib/platform";
 
 export const metadata: Metadata = { title: "الاشتراكات" };
@@ -24,8 +24,8 @@ export default async function BillingPage() {
   const enabled = methods.filter((m) => m.enabled);
   const rows = ((sites ?? []) as Omit<BillingSite, "subs">[]).map((s) => ({
     ...s,
-    plan: s.plan as SitePlan,
-    subs: ((subs ?? []) as SubRow[]).filter((x) => x.site_id === s.id),
+    plan: planOf(s.plan),
+    subs: ((subs ?? []) as SubRow[]).filter((x) => x.site_id === s.id).map((x) => ({ ...x, plan: planOf(x.plan) })),
   }));
 
   return (
