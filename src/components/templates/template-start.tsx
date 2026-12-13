@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { createTemplateSite } from "@/app/dashboard/actions";
@@ -11,6 +11,33 @@ import { reportLink } from "@/lib/support";
 type Step = "brief" | "working" | "preview";
 
 const inputCls = "h-11 w-full rounded-xl border border-line bg-white px-3 text-[15px]";
+
+/** A desktop-width page shrunk to fit its box, so the owner sees the whole design and not a phone-sized crop. */
+function ScaledFrame({ doc }: { doc: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.4);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setScale(el.clientWidth / 1280);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={box} className="relative w-full overflow-hidden rounded-2xl border border-line bg-white shadow-sm" style={{ height: 820 * scale }}>
+      <iframe
+        title="شكل القالب"
+        srcDoc={doc}
+        sandbox="allow-scripts"
+        tabIndex={-1}
+        className="pointer-events-none absolute left-0 top-0 border-0"
+        style={{ width: 1280, height: 820, transform: `scale(${scale})`, transformOrigin: "top left" }}
+      />
+    </div>
+  );
+}
 
 /**
  * Pick a template (done on the gallery), answer a few questions, let the AI write the template's text for your
@@ -63,6 +90,9 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
     setErr(res.error ?? "حصلت مشكلة. جرّب تاني.");
   }
 
+  // The template as designed, so the owner sees what they picked while answering the questions.
+  const sample = useMemo(() => (step === "brief" ? renderTemplate(templateKey, { dir: "ltr" }) : ""), [step, templateKey]);
+
   if (!meta) return null;
 
   return (
@@ -70,8 +100,9 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
       <p className="text-sm text-muted">قالب {meta.nameAr}</p>
 
       {step === "brief" ? (
+        <div className="mt-2 grid items-start gap-8 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
         <form
-          className="mt-2 flex max-w-xl flex-col gap-4"
+          className="flex w-full max-w-xl flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
             void generate();
@@ -120,6 +151,11 @@ export function TemplateStart({ templateKey }: { templateKey: string }) {
             اكتب الموقع بالذكاء الاصطناعي
           </Button>
         </form>
+        <aside className="hidden lg:block" aria-label="شكل القالب">
+          <p className="mb-2 text-sm text-muted">ده شكل القالب. نصوصه هتتكتب على قد نشاطك.</p>
+          <ScaledFrame doc={sample} />
+        </aside>
+        </div>
       ) : null}
 
       {step === "working" ? (
