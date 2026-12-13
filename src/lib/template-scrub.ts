@@ -59,7 +59,19 @@ const MONEY = /[$€£]\s?\d[\d.,]*\s?[kK]?|\b\d[\d.,]*\s?(?:USD|EUR|GBP|EGP)\b/
 /** Example testimonials (invented people praising the example business) are hidden until the owner has real ones. */
 export const FAKE_REVIEWS: Record<string, string> = { shop: "#reviews", agency: ".big-quote" };
 
-export function scrubTexts(slots: string[], overrides: Record<string, string> | undefined, brand: string, siteName: string, rtl = true): Record<string, string> {
+/** What a text slot is: heading, link, button, or other text. */
+export type SlotKind = "h" | "a" | "b" | "t";
+
+/** The neutral text shown in a slot nobody has written yet: it says what goes there, never what the example business said. */
+export function placeholderFor(kind: SlotKind, original: string, rtl: boolean): string {
+  if (isExampleProse(original)) return rtl ? "اكتب نصك هنا" : "Write your text here";
+  if (kind === "h") return rtl ? "عنوان هنا" : "Heading";
+  if (kind === "b") return rtl ? "زر" : "Button";
+  if (kind === "a") return rtl ? "رابط" : "Link";
+  return rtl ? "اكتب هنا" : "Text";
+}
+
+export function scrubTexts(slots: string[], overrides: Record<string, string> | undefined, brand: string, siteName: string, rtl = true, kinds?: SlotKind[]): Record<string, string> {
   const out: Record<string, string> = { ...(overrides ?? {}) };
   const nm = siteName.trim();
   const rx = brand ? new RegExp(brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi") : null;
@@ -87,7 +99,56 @@ export function scrubTexts(slots: string[], overrides: Record<string, string> | 
     v = v.replace(EMAIL, "—").replace(PHONE, "—").replace(MONEY, "—");
     // Example paragraphs and sentences describe someone else's business: until the owner (or the AI) writes their own, show a prompt, never the example.
     if (v === t && isExampleProse(t)) v = rtl ? "اكتب نصك هنا" : "Write your text here";
+    // Strict mode (kinds given): every slot with words is the example business's text until someone writes their own.
+    if (kinds && /\p{L}/u.test(t) && !(rx && nm && norm(t) === norm(brand))) v = placeholderFor(kinds[i] ?? "t", t, rtl);
     if (v !== t) out[String(i)] = v;
   });
   return out;
+}
+
+/** A string literal in a page script that is text for visitors (a product, a room, a doctor, a sentence), not code. */
+function isScriptText(s: string): boolean {
+  if (s.length < 6 || s.length > 400 || !/\s/.test(s.trim()) || !/\p{L}{3}/u.test(s)) return false;
+  if (/^\s*[.#[\]:/@<$&*+>~-]/.test(s) || /[{};=<>()\\|]|:\/\/|\$\{/.test(s)) return false;
+  // Data text starts with a capital (or a non-Latin letter); class lists, selectors, events and CSS values are lower-case.
+  return /^\s*(?:\p{Lu}|[^\x00-\u024f\s\d\p{P}]|\d+[^\s]*\s+\p{L})/u.test(s);
+}
+
+const SCRIPT = /(<script\b(?![^>]*(?:ld\+json|src=))[^>]*>)([\s\S]*?)(<\/script>)/gi;
+const LITERAL = /(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
+
+/** Text for a JS string literal opened with quote `q`. */
+const jsText = (v: string, q: string) => v.replace(/\\/g, "\\\\").split(q).join("\\" + q).replace(/\r?\n/g, "\\n").replace(/<\//g, "<\\/").replace(/\$\{/g, "\\${");
+
+/** The visitor-facing strings inside a template's scripts, in document order. They are text slots too, numbered after the page's own. */
+export function scriptTexts(html: string): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(SCRIPT)) for (const l of m[2].matchAll(LITERAL)) if (isScriptText(l[2])) out.push(l[2]);
+  return out;
+}
+
+/**
+ * Many templates draw their menus, product lists, rooms, doctors and news from data inside the page's own script.
+ * That text is the example business's too: on a customer's site each string becomes the owner's text (slot `base + n`)
+ * or a placeholder, like everything else.
+ */
+export function scrubScripts(html: string, rtl = true, texts?: Record<string, string>, base = 0): string {
+  let n = 0;
+  return html.replace(SCRIPT, (_m, a: string, body: string, z: string) => {
+    const done = body.replace(LITERAL, (lit: string, q: string, inner: string) => {
+      if (!isScriptText(inner)) return lit;
+      const v = texts?.[String(base + n++)];
+      return q + (typeof v === "string" && v.trim() ? jsText(v.trim().slice(0, 400), q) : placeholderFor("t", inner, rtl)) + q;
+    });
+    return a + done + z;
+  });
+}
+
+/** Attribute text that describes the example business: image descriptions, field hints and tooltips. */
+export function scrubAttrs(html: string, rtl = true): string {
+  const hint = rtl ? "اكتب هنا" : "Type here";
+  return html
+    .replace(/(<img\b[^>]*?\balt=")[^"]*(")/gi, "$1$2")
+    .replace(/(<(?:input|textarea)\b[^>]*?\bplaceholder=")[^"]*(")/gi, (_m, a: string, b: string) => a + hint + b)
+    .replace(/(<(?!title\b)[a-z][^>]*?)\s+title="[^"]*"/gi, "$1");
 }

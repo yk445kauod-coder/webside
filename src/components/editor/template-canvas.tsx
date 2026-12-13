@@ -37,6 +37,12 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [bulk, setBulk] = useState("");
+  const [qn, setQn] = useState("");
+  const [qp, setQp] = useState("");
+  const [qc, setQc] = useState("");
+  const [menuNote, setMenuNote] = useState<{ msg: string; prev?: TemplateMenu } | null>(null);
+  const [flashCat, setFlashCat] = useState<number | null>(null);
+  const qnRef = useRef<HTMLInputElement>(null);
   const [prevPage, setPrevPage] = useState<string | null>(null);
   const [moveMode, setMoveMode] = useState(false);
   const [iq, setIq] = useState("");
@@ -161,6 +167,28 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
     }
     apply(next);
   };
+
+  /** Applies a menu change, tells the owner what happened and keeps the previous menu so it can be undone. */
+  function changeMenu(next: TemplateMenu, msg: string) {
+    const prev = latest.current.menu;
+    setMenu(next);
+    setMenuNote({ msg, prev });
+    const ci = next.categories.findIndex((c, i) => c.items.length !== (prev?.categories[i]?.items.length ?? 0));
+    setFlashCat(ci >= 0 ? ci : null);
+    setTimeout(() => setFlashCat(null), 1800);
+  }
+  const bulkAdds = bulk.trim() ? menuCount(parseBulk(bulk, menu)) - menuCount(props.menu) : 0;
+  function quickAdd() {
+    const name = qn.trim();
+    if (!name) return;
+    const before = menuCount(props.menu);
+    const next = parseBulk((qc.trim() ? `# ${qc.trim()}\n` : "") + `${name} | ${qp.trim()}`, menu);
+    if (menuCount(next) === before) return;
+    changeMenu(next, `تمت إضافة «${name}»`);
+    setQn("");
+    setQp("");
+    qnRef.current?.focus();
+  }
 
   function patchItem(ci: number, ii: number, patch: Partial<TemplateMenu["categories"][number]["items"][number]>) {
     const m = latest.current.menu;
@@ -424,20 +452,42 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
 
             {tab === "menu" ? (
               <div className="ws-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-                <p className="text-xs text-muted">المنيو بيتضاف كقسم في الصفحة: جريد بسكرول وبحث وتصنيفات. {menuCount(props.menu)} صنف حاليًا.</p>
-                <div className="flex gap-2">
-                  <input value={menu.title} onChange={(e) => setMenu({ ...menu, title: e.target.value.slice(0, 80) })} placeholder="عنوان القسم" className="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-2 text-sm" />
-                  <input value={menu.currency} onChange={(e) => setMenu({ ...menu, currency: e.target.value.slice(0, 10) })} placeholder="العملة" className="w-20 rounded-lg border border-line bg-white px-2 py-2 text-sm" />
+                <p className="text-xs text-muted">المنيو بيتضاف كقسم في الصفحة: جريد بسكرول وبحث وتصنيفات.</p>
+                <div role="status" aria-live="polite" className={"flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm " + (menuNote ? "bg-green-50 text-green-800" : "bg-canvas text-muted")}>
+                  <span>{menuNote ? "✓ " + menuNote.msg : `${menuCount(props.menu)} صنف في ${menu.categories.length} تصنيف`}</span>
+                  {menuNote ? (
+                    <button type="button" onClick={() => { setMenu(menuNote.prev ?? EMPTY_MENU); setMenuNote(null); }} className="shrink-0 font-semibold underline">تراجع</button>
+                  ) : null}
                 </div>
-                <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm">
-                  <input type="checkbox" checked={menu.orders === true} onChange={(e) => setMenu({ ...menu, orders: e.target.checked })} className="size-5" />
-                  <span>الطلب أونلاين: الزائر يضيف أصناف ويبعت الطلب (بيظهر في صفحة الطلبات)</span>
-                </label>
-                <label className="block text-xs font-semibold text-ink">إضافة بالجملة (سطر لكل صنف: الاسم | السعر | الوصف — وسطر # للتصنيف)</label>
-                <textarea value={bulk} onChange={(e) => setBulk(e.target.value)} rows={6} placeholder={"# مشروبات\nكابتشينو | 65 | حليب مبخر\nإسبريسو | 45"} className="w-full rounded-xl border border-line bg-white p-2 text-sm" />
-                <button type="button" disabled={!bulk.trim()} onClick={() => { setMenu(parseBulk(bulk, menu)); setBulk(""); }} className="min-h-11 w-full rounded-xl bg-ink px-3 text-sm font-semibold text-white disabled:opacity-40">أضف للمنيو</button>
+                <div className="space-y-2 rounded-xl border border-line bg-white p-3">
+                  <p className="text-xs font-semibold text-ink">إضافة صنف</p>
+                  <div className="flex gap-2">
+                    <input ref={qnRef} value={qn} onChange={(e) => setQn(e.target.value.slice(0, 80))} onKeyDown={(e) => e.key === "Enter" && quickAdd()} placeholder="اسم الصنف" className="min-w-0 flex-1 rounded-lg border border-line px-2 py-2 text-sm" />
+                    <input value={qp} inputMode="decimal" onChange={(e) => setQp(e.target.value.slice(0, 12))} onKeyDown={(e) => e.key === "Enter" && quickAdd()} placeholder="السعر" className="w-20 rounded-lg border border-line px-2 py-2 text-sm" />
+                  </div>
+                  <input value={qc} list="ws-menu-cats" onChange={(e) => setQc(e.target.value.slice(0, 80))} placeholder="التصنيف (اختياري)" className="w-full rounded-lg border border-line px-2 py-2 text-sm" />
+                  <datalist id="ws-menu-cats">{menu.categories.map((c, i) => <option key={i} value={c.name} />)}</datalist>
+                  <button type="button" disabled={!qn.trim()} onClick={quickAdd} className="min-h-11 w-full rounded-xl bg-ink px-3 text-sm font-semibold text-white disabled:opacity-40">+ أضف الصنف</button>
+                </div>
+                {menuCount(props.menu) === 0 ? <p className="rounded-xl border border-dashed border-line p-3 text-center text-xs text-muted">لسه مفيش أصناف. أضف أول صنف فوق، أو الصق قايمتك كلها تحت مرة واحدة.</p> : null}
+                <details className="rounded-xl border border-line">
+                  <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-sm font-semibold">عنوان المنيو والعملة والطلب أونلاين</summary>
+                  <div className="space-y-2 p-3">
+                    <div className="flex gap-2">
+                      <input value={menu.title} onChange={(e) => setMenu({ ...menu, title: e.target.value.slice(0, 80) })} placeholder="عنوان القسم" className="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-2 text-sm" />
+                      <input value={menu.currency} onChange={(e) => setMenu({ ...menu, currency: e.target.value.slice(0, 10) })} placeholder="العملة" className="w-20 rounded-lg border border-line bg-white px-2 py-2 text-sm" />
+                    </div>
+                    <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm">
+                      <input type="checkbox" checked={menu.orders === true} onChange={(e) => setMenu({ ...menu, orders: e.target.checked })} className="size-5" />
+                      <span>الطلب أونلاين: الزائر يضيف أصناف ويبعت الطلب (بيظهر في صفحة الطلبات)</span>
+                    </label>
+                  </div>
+                </details>
+                <label className="block text-xs font-semibold text-ink">أو الصق قايمة كاملة (سطر لكل صنف: الاسم | السعر | الوصف — وسطر # للتصنيف)</label>
+                <textarea value={bulk} onChange={(e) => setBulk(e.target.value)} rows={5} placeholder={"# مشروبات\nكابتشينو | 65 | حليب مبخر\nإسبريسو | 45"} className="w-full rounded-xl border border-line bg-white p-2 text-sm" />
+                <button type="button" disabled={bulkAdds <= 0} onClick={() => { changeMenu(parseBulk(bulk, menu), `تمت إضافة ${bulkAdds} صنف`); setBulk(""); }} className="min-h-11 w-full rounded-xl bg-ink px-3 text-sm font-semibold text-white disabled:opacity-40">{bulkAdds > 0 ? `أضف ${bulkAdds} صنف للمنيو` : "أضف للمنيو"}</button>
                 {menu.categories.map((c, ci) => (
-                  <details key={ci} className="rounded-xl border border-line">
+                  <details key={ci} open={flashCat === ci || undefined} className={"rounded-xl border transition-colors " + (flashCat === ci ? "border-green-500 bg-green-50" : "border-line")}>
                     <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-sm font-semibold">{c.name || "بدون تصنيف"} ({c.items.length})</summary>
                     <ul className="max-h-72 divide-y divide-line overflow-y-auto">
                       {c.items.map((it, ii) => (
@@ -446,7 +496,7 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
                           <span className="shrink-0 text-muted">{it.price}</span>
                           <button type="button" aria-label="الأفضل" aria-pressed={it.rec} onClick={() => patchItem(ci, ii, { rec: !it.rec })} className={"grid size-9 place-items-center rounded-lg " + (it.rec ? "bg-orange/20" : "opacity-40")}>⭐</button>
                           <button type="button" aria-label="نفد" aria-pressed={it.off} onClick={() => patchItem(ci, ii, { off: !it.off })} className={"h-9 shrink-0 rounded-lg px-2 text-xs font-semibold " + (it.off ? "bg-danger/15 text-danger" : "text-muted")}>{it.off ? "نفد" : "متاح"}</button>
-                          <button type="button" aria-label="حذف" onClick={() => setMenu({ ...menu, categories: menu.categories.map((x, xi) => (xi === ci ? { ...x, items: x.items.filter((_, k) => k !== ii) } : x)) })} className="grid size-9 place-items-center rounded-lg text-danger">✕</button>
+                          <button type="button" aria-label="حذف" onClick={() => changeMenu({ ...menu, categories: menu.categories.map((x, xi) => (xi === ci ? { ...x, items: x.items.filter((_, k) => k !== ii) } : x)) }, `تم حذف «${it.name}»`)} className="grid size-9 place-items-center rounded-lg text-danger">✕</button>
                         </li>
                       ))}
                     </ul>

@@ -1,6 +1,5 @@
 import { askAgent } from "@/lib/ai-agent";
 import { listSlots } from "@/lib/template-site";
-import { isExampleProse } from "@/lib/template-scrub";
 import { menuCount, normalizeMenu, type TemplateMenu } from "@/lib/template-extras";
 
 export interface FillInput {
@@ -42,34 +41,37 @@ export function parseFillReply(raw: string): Record<string, string> {
 
 /**
  * Asks the AI to rewrite the template's text snippets for a real business. Design, colours, fonts, images and motion
- * stay the template's own. Returns the replacement text per slot index; a failed batch just keeps the template text.
+ * stay the template's own. Returns the new text per slot index; slots the AI never answered show a placeholder, never the example text.
  */
 export async function fillTemplate(i: FillInput, onProgress?: (done: number, total: number) => void): Promise<Record<string, string>> {
-  const slots = listSlots(i.templateKey)
-    .texts.map((t, k) => ({ i: k, t: t.replace(/\s+/g, " ") }))
-    .filter((s) => s.t.length >= 2 && s.t.length <= 220 && (!i.only || i.only.includes(s.i)))
-    .slice(0, 150);
+  const all = listSlots(i.templateKey);
+  // Every text with words in it is the example business's until it is rewritten: they all go to the AI, not just the long ones.
+  const slots = all.texts
+    .map((t, k) => ({ i: k, t: t.replace(/\s+/g, " ").trim(), kind: all.kinds[k] ?? "t" }))
+    .filter((s) => /\p{L}/u.test(s.t) && s.t.length <= 300 && (!i.only || i.only.includes(s.i)))
+    .slice(0, 400);
   const language = i.lang === "ar" ? "Arabic" : "English";
   const out: Record<string, string> = {};
   const head =
-    `You are rewriting the text of a ready-made website template so it fits a real business.\n` +
+    `You are writing ALL the text of a website for a real business, using a ready-made template's layout.\n` +
     `Business name: ${i.name}\nWhat they do and sell: ${i.about || "(not given)"}\n` +
     `Phone: ${i.phone || "(not given)"}\nAddress: ${i.address || "(not given)"}\n` +
     `Write every new text in ${language}.\n` +
-    `Below are text snippets from the page, one per line as "id|text". Reply with ONLY a JSON object that maps id to the replacement text. ` +
-    `Replace anything about the template's example business: its name, slogans, descriptions, products, services, menu items, prices, people, testimonials, address, phone, email and opening hours. ` +
-    `Use the real business name wherever a brand name appears. Never invent a phone number or address: use the ones given, or leave that id out. ` +
-    `${i.lang === "ar" ? "Translate navigation labels and buttons too. " : "Leave short navigation labels and buttons out unless they are wrong for this business. "}` +
-    `Keep each replacement about as long as the original.\n\n`;
-  /** One request for these slots; returns how many were rewritten. A failed request keeps the template text for now. */
+    `Below are the page's text slots, one per line as "id|kind|example text". kind is h (heading), a (link), b (button) or t (other text). ` +
+    `The example text only shows the size and role of the slot: it belongs to a different business, so NEVER copy its wording, names, places, people or numbers. ` +
+    `Reply with ONLY a JSON object that maps EVERY id to new text for this business: its name, slogans, descriptions, products, services, menu items, team, testimonials, FAQs, navigation labels and buttons. ` +
+    `Use the real business name wherever a brand name appears. Never invent a phone number, e-mail, address, price or statistic: use the ones given, or write a neutral phrase that needs none. ` +
+    `Keep each replacement about as long as the example, and make slots in the same list consistent with each other.\n\n`;
+  /** One request for these slots; returns how many were written. */
   async function run(batch: typeof slots): Promise<number> {
     let n = 0;
     try {
-      const raw = await askAgent([{ role: "user", content: head + batch.map((s) => `${s.i}|${s.t}`).join("\n") }]);
+      const raw = await askAgent([{ role: "user", content: head + batch.map((s) => `${s.i}|${s.kind}|${s.t}`).join("\n") }]);
       const j = parseFillReply(raw);
       for (const s of batch) {
         const v = j[String(s.i)];
-        if (typeof v === "string" && v.trim() && v.trim() !== s.t) {
+        // A short generic label ("Home", "Contact") may legitimately come back unchanged; anything longer must be new.
+        if (typeof v === "string" && v.trim() && (v.trim() !== s.t || s.t.split(/\s+/).length <= 2)) {
           out[String(s.i)] = v.trim().slice(0, 400);
           n++;
         }
@@ -80,16 +82,24 @@ export async function fillTemplate(i: FillInput, onProgress?: (done: number, tot
     return n;
   }
   const batches: (typeof slots)[] = [];
-  for (let k = 0; k < slots.length; k += 15) batches.push(slots.slice(k, k + 15));
-  for (let b = 0; b < batches.length; b++) {
-    await run(batches[b]);
-    onProgress?.(b + 1, batches.length);
+  for (let k = 0; k < slots.length; k += 20) batches.push(slots.slice(k, k + 20));
+  let done = 0;
+  // Three requests at a time keeps a 150-slot page to well under a minute.
+  for (let g = 0; g < batches.length; g += 3) {
+    await Promise.all(
+      batches.slice(g, g + 3).map(async (b) => {
+        await run(b);
+        onProgress?.(++done, batches.length);
+      }),
+    );
   }
-  // Whatever is still the template's example sentences gets up to two more passes, in smaller requests.
+  // Whatever is still unwritten gets up to two more passes, in smaller requests.
   for (let pass = 0; pass < 2; pass++) {
-    const left = slots.filter((s) => isExampleProse(s.t) && out[String(s.i)] === undefined);
+    const left = slots.filter((s) => out[String(s.i)] === undefined);
     if (!left.length) break;
-    for (let k = 0; k < left.length; k += 10) await run(left.slice(k, k + 10));
+    const chunks: (typeof slots)[] = [];
+    for (let k = 0; k < left.length; k += 10) chunks.push(left.slice(k, k + 10));
+    for (let g = 0; g < chunks.length; g += 3) await Promise.all(chunks.slice(g, g + 3).map(run));
   }
   return out;
 }
