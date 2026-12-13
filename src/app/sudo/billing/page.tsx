@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { ReviewButtons, EnforceToggle } from "@/components/site/sudo-billing";
-import { PLAN_LIMITS } from "@/lib/limits";
+import { PLAN_LIMITS, planOf } from "@/lib/limits";
 import { daysLeft, isLive, type SubRow } from "@/lib/billing";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
@@ -16,7 +16,7 @@ export default async function SudoBillingPage() {
     supabase.from("profiles").select("id, email"),
     supabase.from("settings").select("key, value").eq("key", "billing_enforced"),
   ]);
-  const rows = (subs ?? []) as SubRow[];
+  const rows = ((subs ?? []) as SubRow[]).map((r) => ({ ...r, plan: planOf(r.plan) }));
   const siteBy = new Map(((sites ?? []) as { id: string; name: string; slug: string; owner_id: string }[]).map((s) => [s.id, s]));
   const emailBy = new Map(((profiles ?? []) as { id: string; email: string }[]).map((p) => [p.id, p.email]));
   const who = (siteId: string) => {
