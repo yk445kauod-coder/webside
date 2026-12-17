@@ -109,6 +109,7 @@ export default async function LandingPage() {
       },
     ],
   };
+  const ar = t.lang === "ar";
   const FAQ = faqs(t.lang === "ar", pricing.plans.menu.setup, pricing.plans.dynamic.setup, hostingPercent(pricing.plans.menu));
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -340,6 +341,31 @@ export default async function LandingPage() {
               </li>
             ))}
           </ul>
+          <div className="mx-auto mt-8 max-w-4xl overflow-x-auto rounded-2xl border border-line bg-surface shadow-ws-sm">
+            <table className="w-full min-w-[420px] text-sm">
+              <caption className="sr-only">{ar ? "مقارنة الباقات" : "Plan comparison"}</caption>
+              <thead>
+                <tr className="border-b border-line text-start">
+                  <th scope="col" className="p-3 text-start font-medium text-muted">&nbsp;</th>
+                  {PRICING.map((p) => <th key={p.plan} scope="col" className="p-3 text-start font-semibold">{t(PLAN_LIMITS[p.plan].label)}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {([
+                  [ar ? "رسوم التأسيس (جنيه)" : "Setup (EGP)", (p: (typeof PRICING)[number]) => (p.from ? (ar ? "من " : "from ") : "") + fmt(p.setup)],
+                  [ar ? "عدد المواقع" : "Sites", (p: (typeof PRICING)[number]) => String(p.sites)],
+                  [ar ? "الصفحات لكل موقع" : "Pages per site", (p: (typeof PRICING)[number]) => String(p.pages)],
+                  [ar ? "أصناف المنيو لكل صفحة" : "Menu items per page", (p: (typeof PRICING)[number]) => String(p.menuItemsPerPage)],
+                  [ar ? "الاستضافة (لو نشرت)" : "Hosting (if you publish)", (p: (typeof PRICING)[number]) => hostingPercent(p) + (ar ? "٪ شهريًا" : "% a month")],
+                ] as [string, (p: (typeof PRICING)[number]) => string][]).map(([label, f]) => (
+                  <tr key={label} className="border-b border-line last:border-0">
+                    <th scope="row" className="p-3 text-start font-medium text-muted">{label}</th>
+                    {PRICING.map((p) => <td key={p.plan} className="p-3 font-semibold">{f(p)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, "\\u003c") }} />
