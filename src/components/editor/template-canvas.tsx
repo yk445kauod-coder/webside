@@ -16,8 +16,8 @@ import { askAgent, type AgentMessage } from "@/lib/ai-agent";
 import { fillTemplate } from "@/lib/template-fill";
 import { reportLink } from "@/lib/support";
 
-type Tab = "images" | "fonts" | "menu" | "ai" | "design" | "pages";
-const TABS: [Tab, string][] = [["ai", "المساعد"], ["design", "التصميم"], ["pages", "الصفحات"], ["fonts", "الخطوط"], ["menu", "المنيو"], ["images", "الصور"]];
+type Tab = "images" | "fonts" | "menu" | "biz" | "ai" | "design" | "pages";
+const TABS: [Tab, string][] = [["ai", "المساعد"], ["design", "التصميم"], ["pages", "الصفحات"], ["fonts", "الخطوط"], ["menu", "المنيو"], ["biz", "النشاط"], ["images", "الصور"]];
 const EMPTY_MENU: TemplateMenu = { title: "", currency: "", categories: [] };
 
 /**
@@ -329,6 +329,21 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
                     <Send className="size-5 rtl:-scale-x-100" aria-hidden />
                   </button>
                 </form>
+              </div>
+            ) : null}
+
+            {tab === "biz" ? (
+              <div className="ws-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+                <p className="text-xs text-muted">بيانات نشاطك — بتظهر في جوجل وفي وصف الموقع.</p>
+                <label className="block text-sm font-semibold">وصف النشاط
+                  <textarea value={props.biz?.about ?? ""} maxLength={300} rows={4} onChange={(e) => onChange({ ...latest.current, biz: { ...latest.current.biz, about: e.target.value } })} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-base font-normal" />
+                </label>
+                <label className="block text-sm font-semibold">رقم التليفون
+                  <input dir="ltr" value={props.biz?.phone ?? ""} maxLength={30} onChange={(e) => onChange({ ...latest.current, biz: { ...latest.current.biz, phone: e.target.value } })} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base font-normal" />
+                </label>
+                <label className="block text-sm font-semibold">العنوان
+                  <input value={props.biz?.address ?? ""} maxLength={160} onChange={(e) => onChange({ ...latest.current, biz: { ...latest.current.biz, address: e.target.value } })} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base font-normal" />
+                </label>
               </div>
             ) : null}
 
