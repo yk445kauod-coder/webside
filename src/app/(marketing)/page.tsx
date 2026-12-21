@@ -229,7 +229,7 @@ export default async function LandingPage() {
                     {t("One question at a time, with smart suggestions. If you can answer a message, you can build a website.")}
                   </p>
                   <div className="relative mt-7 flex flex-wrap gap-2" aria-hidden="true">
-                    {["Type", "Name", "Look", "Details", "Sections", "Launch"].map((t, i) => (
+                    {(ar ? ["النوع", "الاسم", "الشكل", "التفاصيل", "الأقسام", "الإطلاق"] : ["Type", "Name", "Look", "Details", "Sections", "Launch"]).map((t, i) => (
                       <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold backdrop-blur">
                         <Check className="h-3.5 w-3.5" />
                         {i + 1}. {t}
