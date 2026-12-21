@@ -3,7 +3,7 @@ import { Wordmark } from "@/components/wordmark";
 import { NavLink } from "@/components/site/nav-link";
 import { SignOutButton } from "@/components/site/sign-out-button";
 
-export function SudoNav({ displayName }: { displayName: string }) {
+export function SudoNav({ displayName, openTickets = 0 }: { displayName: string; openTickets?: number }) {
   return (
     <header className="sticky top-0 z-20 border-b border-ink bg-ink text-white">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -25,6 +25,11 @@ export function SudoNav({ displayName }: { displayName: string }) {
             </NavLink>
             <NavLink href="/sudo/support" tone="dark">
               Support
+              {openTickets > 0 ? (
+                <span aria-label={`${openTickets} open`} className="ms-1.5 rounded-full bg-copper px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                  {openTickets > 99 ? "99+" : openTickets}
+                </span>
+              ) : null}
             </NavLink>
             <NavLink href="/sudo/users" tone="dark">
               Users
