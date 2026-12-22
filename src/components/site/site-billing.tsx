@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { requestSubscription } from "@/app/dashboard/billing/actions";
-import { PLAN_LIMITS, SITE_PLANS, type SitePlan } from "@/lib/limits";
+import { SITE_PLANS, type SitePlan } from "@/lib/limits";
+
+const planAr = (p: string) => (p === "dynamic" ? "كتالوج ديناميك" : "منيو وكتالوج");
 import { amountFor, type Pricing } from "@/lib/pricing";
 import type { PaymentMethod } from "@/lib/pay-config";
 import { STATUS_AR, daysLeft, isLive, type SubRow } from "@/lib/billing";
@@ -59,7 +61,7 @@ export function SiteBilling({ site, pricing, methods }: { site: BillingSite; pri
       </div>
       {live ? (
         <p className="text-sm text-muted">
-          باقة {PLAN_LIMITS[live.plan].label} · ينتهي في {formatDate(live.period_end as string)}
+          باقة {planAr(live.plan)} · ينتهي في {formatDate(live.period_end as string)}
         </p>
       ) : null}
 
@@ -74,7 +76,7 @@ export function SiteBilling({ site, pricing, methods }: { site: BillingSite; pri
                 aria-pressed={plan === p}
                 className={`min-h-11 rounded-xl border p-3 text-start text-sm ${plan === p ? "border-copper bg-copper-soft" : "border-line bg-surface"}`}
               >
-                <span className="block font-semibold">{PLAN_LIMITS[p].label}</span>
+                <span className="block font-semibold">{planAr(p)}</span>
                 <span className="text-muted">
                   {pricing.plans[p].hosting} ج/شهر استضافة · {pricing.plans[p].pages} صفحات
                 </span>
@@ -112,7 +114,7 @@ export function SiteBilling({ site, pricing, methods }: { site: BillingSite; pri
           </div>
         </div>
       ) : (
-        <p className="text-sm text-muted">طلبك ({PLAN_LIMITS[pending.plan].label}) اتبعت وبيتراجع.</p>
+        <p className="text-sm text-muted">طلبك ({planAr(pending.plan)}) اتبعت وبيتراجع.</p>
       )}
       {msg ? (
         <p role="status" className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`}>
@@ -125,7 +127,7 @@ export function SiteBilling({ site, pricing, methods }: { site: BillingSite; pri
           {site.subs.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
-                {PLAN_LIMITS[s.plan].label} · {s.amount_egp} ج · {formatDate(s.created_at)}
+                {planAr(s.plan)} · {s.amount_egp} ج · {formatDate(s.created_at)}
               </span>
               <Badge tone={s.status === "active" ? "success" : s.status === "rejected" ? "danger" : "neutral"}>{s.status === "active" && !isLive(s) ? STATUS_AR.expired : STATUS_AR[s.status]}</Badge>
             </li>
