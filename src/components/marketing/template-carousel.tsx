@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useLang } from "@/components/lang";
 
 /** Real full-page screenshots (1440x900) of the ready-made templates. */
 const SLIDES = [
@@ -28,6 +29,8 @@ const SLIDES = [
   { key: "travel", label: "Travel agency" },
 ] as const;
 
+const AR: Record<string, string> = {"restaurant": "مطعم", "cafe": "كافيه", "bakery": "مخبز", "salon": "صالون", "clinic": "عيادة", "gym": "جيم", "shop": "متجر", "portfolio": "معرض أعمال", "agency": "وكالة", "jewellery": "مجوهرات", "dental": "عيادة أسنان", "law": "مكتب محاماة", "realestate": "عقارات", "hotel": "فندق", "school": "مدرسة", "wedding": "فرح", "autorepair": "ورشة سيارات", "cleaning": "خدمات تنظيف", "photographer": "مصوّر", "travel": "وكالة سفر"};
+
 const N = SLIDES.length;
 
 /** Shortest signed distance from the active slide, wrapped around the ring. */
@@ -40,6 +43,8 @@ const offset = (i: number, active: number) => {
 
 export function TemplateCarousel() {
   const reduce = useReducedMotion();
+  const ar = useLang() === "ar";
+  const nameOf = (s: (typeof SLIDES)[number]) => (ar ? AR[s.key] ?? s.label : s.label);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -56,7 +61,7 @@ export function TemplateCarousel() {
       className="relative mx-auto mt-12 w-full max-w-6xl select-none"
       role="region"
       aria-roledescription="carousel"
-      aria-label="Ready-made website templates"
+      aria-label={ar ? "قوالب مواقع جاهزة" : "Ready-made website templates"}
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") go(1);
@@ -103,7 +108,7 @@ export function TemplateCarousel() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/templates/premium/${s.key}/thumb.png`}
-                alt={`${s.label} website template`}
+                alt={ar ? `قالب موقع ${nameOf(s)}` : `${s.label} website template`}
                 width={1440}
                 height={900}
                 draggable={false}
@@ -120,23 +125,23 @@ export function TemplateCarousel() {
         <button
           type="button"
           onClick={() => go(-1)}
-          aria-label="Previous template"
+          aria-label={ar ? "القالب السابق" : "Previous template"}
           className="grid h-10 w-10 place-items-center rounded-full border border-[#152137]/15 bg-white text-[#152137] transition hover:border-[#FD6B47] hover:text-[#FD6B47]"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="flex flex-col items-center gap-2">
           <p className="text-sm font-semibold text-[#152137]" aria-live="polite">
-            {SLIDES[active].label}
+            {nameOf(SLIDES[active])}
           </p>
-          <div className="flex gap-1.5" role="tablist" aria-label="Choose template">
+          <div className="flex gap-1.5" role="tablist" aria-label={ar ? "اختر قالبًا" : "Choose template"}>
             {SLIDES.map((s, i) => (
               <button
                 key={s.key}
                 type="button"
                 role="tab"
                 aria-selected={i === active}
-                aria-label={s.label}
+                aria-label={nameOf(s)}
                 onClick={() => setActive(i)}
                 className={
                   "h-1.5 rounded-full transition-all duration-300 " +
@@ -149,7 +154,7 @@ export function TemplateCarousel() {
         <button
           type="button"
           onClick={() => go(1)}
-          aria-label="Next template"
+          aria-label={ar ? "القالب التالي" : "Next template"}
           className="grid h-10 w-10 place-items-center rounded-full border border-[#152137]/15 bg-white text-[#152137] transition hover:border-[#FD6B47] hover:text-[#FD6B47]"
         >
           <ChevronRight className="h-5 w-5" aria-hidden="true" />
