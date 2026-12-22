@@ -149,7 +149,6 @@ export default async function LandingPage() {
         {/* How it works */}
         <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6" aria-labelledby="how">
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-            <p className="ws-eyebrow mb-3">{t("Simple on purpose")}</p>
             <h2 id="how" className="ws-h1 text-balance">
               {t("Easier than sending a message.")}
             </h2>
@@ -180,7 +179,6 @@ export default async function LandingPage() {
           <div aria-hidden="true" className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-copper/30 blur-3xl" />
           <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-24 sm:px-6 md:grid-cols-2">
             <Reveal>
-              <p className="ws-eyebrow mb-3 text-white/70">{t("Your AI site builder")}</p>
               <h2 id="agent" className="ws-h1 text-balance text-white">{t("Just say what you want. The agent builds it.")}</h2>
               <p className="mt-4 max-w-lg text-white/75">
                 {t("Describe your business and the agent writes every page in your words. Then keep chatting: add a booking form, change the colours, connect your keys. It edits the real site while you watch.")}
@@ -213,7 +211,6 @@ export default async function LandingPage() {
         <section className="border-y border-line bg-surface" aria-labelledby="why">
           <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
             <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-              <p className="ws-eyebrow mb-3">{t("Made for everyone")}</p>
               <h2 id="why" className="ws-h1 text-balance">
                 {t("Everything you need. Nothing you don't.")}
               </h2>
@@ -281,7 +278,6 @@ export default async function LandingPage() {
         {/* Pricing */}
         <section id="pricing" className="mx-auto max-w-6xl px-4 py-24 sm:px-6" aria-labelledby="pricing-title">
           <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-            <p className="ws-eyebrow mb-3">{t("Simple pricing, in EGP")}</p>
             <h2 id="pricing-title" className="ws-h1 text-balance">
               {t("Pay once to build. Pay for hosting only if you publish.")}
             </h2>

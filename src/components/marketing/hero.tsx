@@ -31,19 +31,11 @@ export function Hero() {
         }}
       />
       <div className="mx-auto max-w-6xl px-4 pb-20 pt-20 text-center sm:px-6 sm:pt-24">
-        <motion.p
-          {...rise(0)}
-          className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-[#152137]/10 bg-white px-4 py-1.5 text-[13px] font-semibold text-[#152137] shadow-sm"
-        >
-          <span className="h-2 w-2 rounded-full bg-[#FD6B47]" aria-hidden="true" />
-          {t("Your Web, Your Side")}
-        </motion.p>
-
         <motion.h1
           {...rise(1)}
           className="mx-auto max-w-3xl text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-tight text-[#152137] sm:text-6xl"
         >
-          {t("A real website for your business,")} <span className="text-[#FD6B47]">{t("built as you chat.")}</span>
+          {t("A real website for your business,")} {t("built as you chat.")}
         </motion.h1>
 
         <motion.p {...rise(2)} className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-[#152137]/70">
