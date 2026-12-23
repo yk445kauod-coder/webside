@@ -27,6 +27,13 @@ manually outside the app, and records the verified public URL back in SUDO.
 > cookie-reading routes declare `export const instant = false`). The version-matched docs ship in
 > `node_modules/next/dist/docs/` — read them before changing framework-level code.
 
+## Requirements
+
+Node 22.5 or newer. Three test files (`src/lib/db/db.test.ts`, `src/lib/support.test.ts` and
+`src/lib/db/query.test.ts`) run against `node:sqlite`, which does not exist in earlier
+releases; on an older runtime they fail at import with `ERR_UNKNOWN_BUILTIN_MODULE` while
+every other suite passes. The test scripts need no database server.
+
 ## Getting started
 
 ```bash
