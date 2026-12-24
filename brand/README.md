@@ -23,7 +23,7 @@ it is the identity layer.
 
 ## Mark
 
-Stacked layers with one live dot: drafts under a published version.
+Bespoke construction, drawn for this project only: Three slabs stacked upward, the top one filled: immutable versions, the live one on top.
 
 ## Rules
 
