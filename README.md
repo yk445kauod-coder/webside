@@ -1,5 +1,7 @@
 # WebSide
 
+<p align="center"><img src="brand/banner.svg" alt="webside - a site builder with versions" width="100%"></p>
+
 > **Your web. Your side.**
 
 WebSide is a calm, precise website builder. Customers design a site in a block editor, preview it,
