@@ -35,11 +35,11 @@ export function Hero() {
           {...rise(1)}
           className="mx-auto max-w-3xl text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-tight text-[#152137] sm:text-6xl"
         >
-          {t("A real website for your business,")} {t("built as you chat.")}
+          {t("A clean, fast website for your business,")} {t("ready in minutes.")}
         </motion.h1>
 
         <motion.p {...rise(2)} className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-[#152137]/70">
-          {t("Tell us what you do and pick a look. Your site appears in minutes, in Arabic or English, ready for your phone.")}
+          {t("Pick a ready template and tell us about your business. A simple site for menus, catalogs and intro pages, in Arabic or English, at a clear price.")}
         </motion.p>
 
         <motion.div {...rise(3)} className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

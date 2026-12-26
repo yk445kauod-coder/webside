@@ -1,4 +1,4 @@
-import { hostingPercent } from "@/lib/pricing";
+import { PlanCards, PricingExtras, CompareTable } from "@/components/marketing/pricing-parts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -23,6 +23,7 @@ import { SiteFooterLinks } from "@/components/marketing/legal-shell";
 import { Hero } from "@/components/marketing/hero";
 import { Reveal } from "@/components/marketing/reveal";
 import { PLAN_LIMITS, SITE_PLANS } from "@/lib/limits";
+import type { Pricing } from "@/lib/pricing";
 import { loadPricing } from "@/lib/platform";
 import { getT } from "@/lib/lang";
 import { siteOrigin } from "@/lib/site-origin";
@@ -31,10 +32,10 @@ import { LangSwitch } from "@/components/lang";
 export async function generateMetadata(): Promise<Metadata> {
   const ar = (await getT()).lang === "ar";
   return {
-    title: { absolute: ar ? "WebSide | موقعك بالذكاء الاصطناعي في دقايق" : "WebSide | Build your website with AI in minutes" },
+    title: { absolute: ar ? "WebSide | موقع نضيف وسريع جاهز في دقايق" : "WebSide | A clean, fast website, ready in minutes" },
     description: ar
-      ? "اختار قالب واحكيلنا عن شغلك، والذكاء الاصطناعي بيكتب موقعك بالعربي أو الإنجليزي. منيو، فورمات، طلبات أونلاين، ونشر بضغطة. باقتين بس بأسعار واضحة بالجنيه المصري."
-      : "Pick a template, tell us about your business and AI writes your site in Arabic or English. Menus, forms, online orders and one-click publishing. Two plans, clear prices in EGP.",
+      ? "اختار قالب جاهز واحكيلنا عن شغلك، والذكاء الاصطناعي بيكتب النصوص بالعربي أو الإنجليزي. موقع بسيط للمنيو والكتالوج وصفحات التعريف بسعر واضح بالجنيه المصري، والنشر بضغطة."
+      : "Pick a ready template, tell us about your business and AI writes the text in Arabic or English. A simple site for menus, catalogs and intro pages at a clear price in EGP.",
     alternates: { canonical: "/" },
   };
 }
@@ -59,12 +60,19 @@ const STEPS = [
 type Faq = { q: string; a: string };
 
 /** Answers to what a new customer asks before paying; numbers come from the live price list. */
-function faqs(ar: boolean, menu: number, dynamic: number, hosting: number): Faq[] {
+function faqs(ar: boolean, pr: Pricing): Faq[] {
+  const f = (n: number) => n.toLocaleString("en-US");
+  const { menu, dynamic, agency } = pr.plans;
   return ar
     ? [
         { q: "محتاج أعرف برمجة؟", a: "لا. بتختار قالب، تحكيلنا عن شغلك، والموقع بيتكتب. أي تعديل بعد كده بتعمله من المحرر بالضغط على النص أو الصورة." },
         { q: "الوكيل بيعمل إيه بالظبط؟", a: "بيكتب كل نصوص القالب على قد نشاطك: العناوين والوصف والخدمات والمنيو. التصميم والألوان والحركة بتفضل زي ما هي، وتقدر تغيّر أي كلمة بإيدك." },
-        { q: "التكلفة كام؟", a: `باقتين بس: المنيو بـ ${menu.toLocaleString("en-US")} جنيه، والموقع الديناميك بـ ${dynamic.toLocaleString("en-US")} جنيه، دفعة واحدة. الاستضافة اختيارية ولو نشرت موقعك بتبقى ${hosting}% من سعر الباقة شهرياً.` },
+        { q: "التكلفة كام؟", a: `المنيو ${f(menu.setup)} جنيه مرة واحدة والاستضافة ${f(menu.hosting)} جنيه في الشهر. الكتالوج الديناميك ${f(dynamic.setup)} جنيه والاستضافة ${f(dynamic.hosting)} جنيه في الشهر. كل باقة لموقع واحد. وفيه باقة الوكالات ${f(agency.setup)} جنيه لحد ${agency.sites} موقع، استضافتها ${f(agency.hosting)} جنيه في الشهر.` },
+        { q: "لو عايز تعديل بعد النشر؟", a: `كل باقة فيها تعديلات مجانية كل شهر (${menu.freeEdits} للمنيو و${dynamic.freeEdits} للديناميك). التعديل الزيادة بـ ${f(pr.editFee)} جنيه.` },
+        { q: "أقدر ألغي الاستضافة؟", a: "أيوه، في أي وقت من صفحة الاشتراك، من غير غرامة. الاستضافة بتتدفع شهر بشهر." },
+        { q: "إيه اللي بيحصل لموقعي لو لغيت؟", a: "الموقع بيتوقف عن النشر، لكن بياناتك فضلة محفوظة في حسابك. تقدر تصدّره كامل (HTML أو ZIP) وتحطه على أي استضافة، أو تنشره تاني وقت ما تحب." },
+        { q: "أقدر أستخدم دومين بإسمي؟", a: `أيوه، بـ ${f(pr.domainFee)} جنيه إضافي. العنوان بيبقى بإسمك بدل web-side.pages.dev، فالعميل يثق فيه أكتر.` },
+        { q: "إيه اللي مش موجود؟", a: "متجر إلكتروني كامل، والدفع أونلاين، وتطبيق موبايل. الباقات دي للمنيو والكتالوج وصفحات التعريف." },
         { q: "أدفع إزاي؟", a: "بتحوّل على InstaPay وبترفع إثبات التحويل من صفحة الاشتراك، وبنراجعه ونفعّل باقتك." },
         { q: "هل الموقع بتاعي أنا؟", a: "أيوه. تقدر تصدّر الموقع كامل (HTML أو ZIP) وتحطه على أي استضافة، من غير ما تفضل مربوط بينا." },
         { q: "لو الذكاء الاصطناعي ماشتغلش؟", a: "تكمّل بإيدك من المحرر، ولو المشكلة مستمرة ابعتلنا من صفحة الدعم وفريقنا بيرد عليك هناك." },
@@ -72,7 +80,12 @@ function faqs(ar: boolean, menu: number, dynamic: number, hosting: number): Faq[
     : [
         { q: "Do I need to code?", a: "No. Pick a template, tell us about your business and the site is written for you. Edit anything later by clicking its text or image." },
         { q: "What does the agent actually do?", a: "It writes all of the template's text for your business: headings, descriptions, services, menu. The design, colours and motion stay as they are, and you can change any word by hand." },
-        { q: "How much does it cost?", a: `Two plans only: Menu at ${menu.toLocaleString("en-US")} EGP and Dynamic site at ${dynamic.toLocaleString("en-US")} EGP, paid once. Hosting is optional and, if you publish, is ${hosting}% of the plan price a month.` },
+        { q: "How much does it cost?", a: `Menu is ${f(menu.setup)} EGP once plus ${f(menu.hosting)} EGP a month hosting. Dynamic Catalog is ${f(dynamic.setup)} EGP plus ${f(dynamic.hosting)} EGP a month. Each covers one site. The Agency plan is ${f(agency.setup)} EGP for up to ${agency.sites} sites, hosting ${f(agency.hosting)} EGP a month.` },
+        { q: "What if I want an edit after publishing?", a: `Every plan includes free edits each month (${menu.freeEdits} on Menu, ${dynamic.freeEdits} on Dynamic). An extra edit is ${f(pr.editFee)} EGP.` },
+        { q: "Can I cancel hosting?", a: "Yes, any time from the subscription page, with no penalty. Hosting is paid month by month." },
+        { q: "What happens to my site if I cancel?", a: "It stops being published, but your data stays in your account. You can export it whole (HTML or ZIP) and host it anywhere, or publish again whenever you like." },
+        { q: "Can I use my own domain?", a: `Yes, for ${f(pr.domainFee)} EGP extra. The address carries your name instead of web-side.pages.dev, so customers trust it more.` },
+        { q: "What is not included?", a: "A full online store, online payment and a mobile app. These plans are for menus, catalogs and intro pages." },
         { q: "How do I pay?", a: "Transfer through InstaPay and upload the receipt from the subscription page. We review it and activate your plan." },
         { q: "Is the site mine?", a: "Yes. Export the whole site (HTML or ZIP) and host it anywhere, with no lock-in." },
         { q: "What if the AI is down?", a: "Carry on by hand in the editor, and if it keeps failing send us a note from the support page. Our team replies there." },
@@ -98,7 +111,7 @@ export default async function LandingPage() {
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
         url: origin,
-        description: "AI website builder with ready templates, a visual editor, menus, forms, orders and one-click publishing, in Arabic and English.",
+        description: "Simple website builder on ready templates for menus, catalogs and intro pages, with a visual editor and one-click publishing, in Arabic and English.",
         offers: SITE_PLANS.map((plan) => ({
           "@type": "Offer",
           name: PLAN_LIMITS[plan].label,
@@ -110,7 +123,7 @@ export default async function LandingPage() {
     ],
   };
   const ar = t.lang === "ar";
-  const FAQ = faqs(t.lang === "ar", pricing.plans.menu.setup, pricing.plans.dynamic.setup, hostingPercent(pricing.plans.menu));
+  const FAQ = faqs(t.lang === "ar", pricing);
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="ws-night fixed inset-x-0 top-0 z-30 border-b border-white/10 bg-[#0F1829]/70 backdrop-blur-xl">
@@ -281,86 +294,12 @@ export default async function LandingPage() {
             <h2 id="pricing-title" className="ws-h1 text-balance">
               {t("Pay once to build. Pay for hosting only if you publish.")}
             </h2>
-            <p className="mt-4 text-muted">{t("One plan fee unlocks building and export; hosting is optional.")} {t("Custom domain")} +{pricing.domainFee}, {t("moving an existing site")} +{pricing.migrationFee}.</p>
+            <p className="mt-4 text-muted">{t("One plan fee unlocks building and export; hosting is optional.")} {t("moving an existing site")} +{pricing.migrationFee}.</p>
           </Reveal>
-          <ul className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
-            {PRICING.map((p, i) => (
-              <li key={p.plan}>
-                <Reveal delay={0.08 * i} className="h-full">
-                <div
-                  className={
-                    "flex h-full flex-col rounded-3xl border p-7 " +
-                    (p.featured
-                      ? "border-transparent bg-ink text-white shadow-ws"
-                      : "border-line bg-surface text-ink shadow-ws-sm")
-                  }
-                >
-                  <h3 className="text-lg font-semibold">{t(PLAN_LIMITS[p.plan].label)}</h3>
-                  <p className={"mt-2 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>{t(p.note)}</p>
-                  <p className="mt-6 flex items-baseline gap-2">
-                    {p.from ? <span className="text-sm text-muted">{t("from")}</span> : null}
-                    <span className="ws-display text-4xl">{fmt(p.setup)}</span>
-                    <span className={"text-sm " + (p.featured ? "text-white/70" : "text-muted")}>{t("EGP setup")}</span>
-                  </p>
-                  <p className={"mt-1 text-sm " + (p.featured ? "text-white/70" : "text-muted")}>
-                    {t("Hosting only if you publish:")} {hostingPercent(p)}% {t("of the plan a month")}
-                  </p>
-                  <p className={"mt-1 text-sm font-medium " + (p.featured ? "text-[#FF9B7F]" : "text-[#C8472C]")}>{t("Up to")} {p.sites} {t("sites")}</p>
-                  {pricing.annualFreeMonths > 0 ? (
-                    <p className={"mt-1 text-xs " + (p.featured ? "text-white/60" : "text-muted")}>
-                      {t("Pay for a year of hosting upfront and get")} {pricing.annualFreeMonths} {t("months free.")}
-                    </p>
-                  ) : null}
-                  <ul className="mt-6 flex flex-1 flex-col gap-2.5 text-sm">
-                    {[
-                      `${t("Up to")} ${p.pages} ${t("pages")}`,
-                      `${t("Up to")} ${p.menuItemsPerPage} ${t("menu items per page")}`,
-                      ...p.features.map((x) => t(x)),
-                    ].map((f) => (
-                      <li key={f} className="flex gap-2">
-                        <Check className={"mt-0.5 h-4 w-4 shrink-0 " + (p.featured ? "text-[#FF9B7F]" : "text-success")} aria-hidden="true" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href="/signup"
-                    className={
-                      "mt-8 inline-flex h-12 items-center justify-center rounded-xl px-5 text-sm font-semibold " +
-                      (p.featured ? "ws-btn-grad" : "border border-line bg-white text-ink hover:bg-ink-soft")
-                    }
-                  >
-                    {t("Start free")}
-                  </Link>
-                </div>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-          <div className="mx-auto mt-8 max-w-4xl overflow-x-auto rounded-2xl border border-line bg-surface shadow-ws-sm">
-            <table className="w-full min-w-[420px] text-sm">
-              <caption className="sr-only">{ar ? "مقارنة الباقات" : "Plan comparison"}</caption>
-              <thead>
-                <tr className="border-b border-line text-start">
-                  <th scope="col" className="p-3 text-start font-medium text-muted">&nbsp;</th>
-                  {PRICING.map((p) => <th key={p.plan} scope="col" className="p-3 text-start font-semibold">{t(PLAN_LIMITS[p.plan].label)}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {([
-                  [ar ? "رسوم التأسيس (جنيه)" : "Setup (EGP)", (p: (typeof PRICING)[number]) => (p.from ? (ar ? "من " : "from ") : "") + fmt(p.setup)],
-                  [ar ? "عدد المواقع" : "Sites", (p: (typeof PRICING)[number]) => String(p.sites)],
-                  [ar ? "الصفحات لكل موقع" : "Pages per site", (p: (typeof PRICING)[number]) => String(p.pages)],
-                  [ar ? "أصناف المنيو لكل صفحة" : "Menu items per page", (p: (typeof PRICING)[number]) => String(p.menuItemsPerPage)],
-                  [ar ? "الاستضافة (لو نشرت)" : "Hosting (if you publish)", (p: (typeof PRICING)[number]) => hostingPercent(p) + (ar ? "٪ شهريًا" : "% a month")],
-                ] as [string, (p: (typeof PRICING)[number]) => string][]).map(([label, f]) => (
-                  <tr key={label} className="border-b border-line last:border-0">
-                    <th scope="row" className="p-3 text-start font-medium text-muted">{label}</th>
-                    {PRICING.map((p) => <td key={p.plan} className="p-3 font-semibold">{f(p)}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <PlanCards pr={pricing} t={t} />
+          <div className="mx-auto max-w-6xl">
+            <PricingExtras pr={pricing} ar={ar} />
+            <CompareTable pr={pricing} t={t} />
           </div>
         </section>
 

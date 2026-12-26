@@ -520,7 +520,7 @@ export function SiteEditor({ site, pages, submissions, revisions, publications, 
             {t("This freezes the current version and sends it to our team. We review this exact version and publish it at")} {siteAddress(site.slug)}. {t("Later edits don't change what we see until you send a new request.")}
           </p>
           <p className="rounded-lg bg-black/5 px-3 py-2 text-sm text-muted">
-            أول نشر مشمول في الباقة. أي طلب نشر بعد اعتماد موقعك بيتحسب {EDIT_FEE_EGP} جنيه، وبتسدده عن طريق InstaPay وفريقنا بيأكده.
+            أول نشر مشمول في الباقة، وكل باقة فيها تعديلات مجانية كل شهر. التعديل الزيادة بـ {EDIT_FEE_EGP} جنيه، وبتسدده عن طريق InstaPay وفريقنا بيأكده.
           </p>
           {!hasContent ? (
             <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
