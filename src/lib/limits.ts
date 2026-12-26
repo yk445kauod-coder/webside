@@ -3,8 +3,8 @@
 // something the server will then refuse to save.
 
 /** Packages. Enforced in Postgres (supabase/migrations/00005); a unit test keeps the numbers in sync. */
-export type SitePlan = "menu" | "dynamic";
-export const SITE_PLANS: SitePlan[] = ["menu", "dynamic"];
+export type SitePlan = "menu" | "dynamic" | "agency";
+export const SITE_PLANS: SitePlan[] = ["menu", "dynamic", "agency"];
 
 export const PLAN_LIMITS: Record<
   SitePlan,
@@ -12,19 +12,23 @@ export const PLAN_LIMITS: Record<
 > = {
   menu: { label: "Menu & Catalog", pages: 3, blocksPerPage: 80, menuItemsPerPage: 800 },
   dynamic: { label: "Dynamic Catalog", pages: 5, blocksPerPage: 120, menuItemsPerPage: 800 },
+  agency: { label: "Agency plan", pages: 5, blocksPerPage: 120, menuItemsPerPage: 800 },
 };
 
 /** How many sites one plan may hold. The plan price covers use, building and publishing, not the count. */
-export const PLAN_SITE_CAP: Record<SitePlan, number> = { menu: 5, dynamic: 20 };
+export const PLAN_SITE_CAP: Record<SitePlan, number> = { menu: 1, dynamic: 1, agency: 20 };
 
 /**
  * Prices in EGP. `setup` is paid once and unlocks building and export.
  * `hosting` is charged only for publishing: every month a site stays live, and once for each republish after an edit.
  */
 export const PLAN_PRICING_EGP: Record<SitePlan, { setup: number; hosting: number; from?: boolean }> = {
-  menu: { setup: 699, hosting: 50 },
-  dynamic: { setup: 2000, hosting: 150, from: true },
+  menu: { setup: 699, hosting: 150 },
+  dynamic: { setup: 2000, hosting: 300 },
+  agency: { setup: 9999, hosting: 1000 },
 };
+/** Edits to a published site included each month, per plan. An extra edit costs EDIT_FEE_EGP. */
+export const FREE_EDITS_PER_MONTH: Record<SitePlan, number> = { menu: 2, dynamic: 4, agency: 4 };
 export const EDIT_FEE_EGP = 50;
 export const ADDON_PRICES_EGP = { domain: 250, migration: 600 } as const;
 

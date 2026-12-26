@@ -1,6 +1,6 @@
 // Prices, plan limits and fees. The defaults below are only the starting point: the platform owner
 // edits them from SUDO (settings key "pricing") and every page reads the stored values.
-import { PLAN_LIMITS, PLAN_SITE_CAP, PLAN_PRICING_EGP, EDIT_FEE_EGP, ADDON_PRICES_EGP, SITE_PLANS, type SitePlan } from "@/lib/limits";
+import { PLAN_LIMITS, PLAN_SITE_CAP, PLAN_PRICING_EGP, FREE_EDITS_PER_MONTH, EDIT_FEE_EGP, ADDON_PRICES_EGP, SITE_PLANS, type SitePlan } from "@/lib/limits";
 
 export interface PlanCfg {
   setup: number;
@@ -9,6 +9,7 @@ export interface PlanCfg {
   pages: number;
   blocksPerPage: number;
   menuItemsPerPage: number;
+  freeEdits: number;
   note: string;
   features: string[];
   featured: boolean;
@@ -26,17 +27,19 @@ export interface Pricing {
 const NOTES: Record<SitePlan, string> = {
   menu: "For cafés, restaurants and shops that need a menu or catalog online.",
   dynamic: "When you need orders, a database or an admin panel.",
+  agency: "For people who build and sell sites to their own clients.",
 };
 const FEATURES: Record<SitePlan, string[]> = {
   menu: ["Tabbed, list or grid menu", "WhatsApp, QR code and opening hours", "Lives at web-side.pages.dev/your-name"],
-  dynamic: ["Edit menu and orders yourself from a dashboard", "Real backend: forms, database and your own keys", "Premium animated & 3D templates", "Export your data any time"],
+  dynamic: ["Edit menu and orders yourself from a dashboard", "Real backend: forms, database and your own keys", "Animated templates", "Export your data any time"],
+  agency: ["Everything in Dynamic Catalog", "Export your data any time"],
 };
 
 /**
  * Bump when the default plans/prices change on purpose: prices saved from SUDO under an older revision
  * are ignored (the new defaults show) until SUDO saves again, which stamps the current revision.
  */
-export const PRICING_REV = 2;
+export const PRICING_REV = 3;
 
 export const DEFAULT_PRICING: Pricing = {
   plans: Object.fromEntries(
@@ -49,10 +52,11 @@ export const DEFAULT_PRICING: Pricing = {
         pages: PLAN_LIMITS[p].pages,
         blocksPerPage: PLAN_LIMITS[p].blocksPerPage,
         menuItemsPerPage: PLAN_LIMITS[p].menuItemsPerPage,
+        freeEdits: FREE_EDITS_PER_MONTH[p],
         note: NOTES[p],
         features: FEATURES[p],
         featured: p === "dynamic",
-        from: p === "dynamic",
+        from: false,
       } satisfies PlanCfg,
     ]),
   ) as Record<SitePlan, PlanCfg>,
@@ -84,6 +88,7 @@ export function normalizePricing(v: unknown): Pricing {
       pages: int(r.pages, 1, 100, d.pages),
       blocksPerPage: int(r.blocksPerPage, 1, 1000, d.blocksPerPage),
       menuItemsPerPage: int(r.menuItemsPerPage, 1, 5000, d.menuItemsPerPage),
+      freeEdits: int(r.freeEdits, 0, 1000, d.freeEdits),
       note: str(r.note, 200, d.note),
       features: feats,
       featured: typeof r.featured === "boolean" ? r.featured : d.featured,
@@ -98,9 +103,6 @@ export function normalizePricing(v: unknown): Pricing {
     annualFreeMonths: int(o.annualFreeMonths, 0, 11, DEFAULT_PRICING.annualFreeMonths),
   };
 }
-
-/** Marketing view of the hosting fee: a share of the plan price. The exact EGP number is always shown at payment. */
-export const hostingPercent = (c: Pick<PlanCfg, "setup" | "hosting">) => (c.setup > 0 ? Math.max(1, Math.round((c.hosting / c.setup) * 100)) : 0);
 
 /** What the owner pays for one request: the first approved subscription of a site also carries the setup fee. */
 export function amountFor(pr: Pricing, plan: SitePlan, firstEver: boolean): number {

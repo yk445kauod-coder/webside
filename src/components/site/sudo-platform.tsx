@@ -57,6 +57,7 @@ export function PlatformForms(props: { pricing: Pricing; methods: PaymentMethod[
                 <Field label="Setup fee" value={String(c.setup)} onChange={(v) => setPlan(p, { setup: num(v) })} />
                 <Field label="Hosting / republish fee" value={String(c.hosting)} onChange={(v) => setPlan(p, { hosting: num(v) })} />
                 <Field label="Site cap" value={String(c.sites)} onChange={(v) => setPlan(p, { sites: num(v) })} />
+                <Field label="Free edits per month" value={String(c.freeEdits)} onChange={(v) => setPlan(p, { freeEdits: num(v) })} />
                 <Field label="Pages" value={String(c.pages)} onChange={(v) => setPlan(p, { pages: num(v) })} />
                 <Field label="Blocks per page" value={String(c.blocksPerPage)} onChange={(v) => setPlan(p, { blocksPerPage: num(v) })} />
                 <Field label="Menu items per page" value={String(c.menuItemsPerPage)} onChange={(v) => setPlan(p, { menuItemsPerPage: num(v) })} />
