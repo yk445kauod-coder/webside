@@ -254,6 +254,10 @@ if(document.readyState!=='loading')init();else document.addEventListener('DOMCon
  * With no overrides the result is identical to the original file.
  * `edit` wraps each text in a click-to-edit span and adds the editor script (editor/preview only, never published).
  */
+const SCRIPT_TAG = /(<script\b(?![^>]*(?:ld\+json|src=))[^>]*>)([\s\S]*?)(<\/script>)/gi;
+/** Elements every template fills with invented content: opening hours, open-now status, diet tags/filters, example testimonials. */
+const EXAMPLE_HIDE = "#hrs,#open,#now,#nowd,#dot,.hrs,.diet,.tg,.rv,#reviews,#testimonials,.reviews,.testimonials,.testimonial";
+
 export function renderTemplate(
   key: string,
   p: { texts?: Record<string, string>; images?: Record<string, string>; dir?: "ltr" | "rtl"; siteName?: string; fonts?: TemplateFonts; css?: string; menu?: TemplateMenu; sections?: TemplateSections; theme?: TemplateTheme; menuHref?: string; orderUrl?: string; pages?: ExtraPage[]; pagesBase?: string; moves?: MoveMap; links?: Record<string, string>; blocks?: string[]; biz?: TemplateBiz } = {},
@@ -281,6 +285,11 @@ export function renderTemplate(
       .replace(/<p>\s*<\/p>/g, "");
     // Product configurators print "$<span>4.20</span>": the symbol is loose text, so blank the amount here too.
     out = out.replace(/[$€£]\s*(<span\b[^>]*>)\s*\d[\d.,]*\s*(<\/span>)/g, "$1—$2");
+    // Prices a script prints ("£${m[3]}") use the example business's currency: show the customer's (EGP in Arabic sites, EGP code otherwise).
+    const cur = p.dir !== "ltr" ? "ج.م " : "EGP ";
+    out = out.replace(SCRIPT_TAG, (m, a: string, code: string, z: string) => a + code.replace(/[$€£](?=\$\{)/g, cur) + z);
+    // The example business's opening hours, "open now" line, diet badges and booking-slot data are invented: hidden until the owner adds their own.
+    out = out.replace(/<\/head>/i, () => `<style id="ws-noexample">${EXAMPLE_HIDE}{display:none!important}</style></head>`);
     // The example brand can also sit in attributes (alt, aria-label), which are not text slots.
     const brand = exampleBrand(src);
     if (brand) out = out.split(brand).join(escAttr(p.siteName.trim().slice(0, 80))).split(brand.replace(/&/g, "&amp;")).join(escAttr(p.siteName.trim().slice(0, 80)));
