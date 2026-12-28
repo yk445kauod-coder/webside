@@ -236,3 +236,13 @@ export function applyTplOps(p: TemplateProps, ops: TplOp[], slotCount: number, i
   }
   return { props: cur, applied, rejected: rejected.slice(0, 8) };
 }
+
+/** System prompt for the tool-calling agent: the same page map as templatePrompt, minus the JSON protocol (tools carry that). */
+export function agentSystem(texts: string[], p: TemplateProps): string {
+  const full = templatePrompt(texts, p);
+  const i = full.indexOf("\nRules:");
+  const cols = themeVars(p.templateKey).map((v) => `${v.name}=${p.theme?.[v.name] ?? v.value}`).join(", ");
+  return `You are the site manager of a ready-made website and you act for its owner. Be decisive: do what was asked by calling tools, never ask permission, never refuse a reasonable design or content change. You may call several tools in one step.
+After the tools ran you get each result back: if a call was refused, fix it with valid numbers and call again. When everything is done, answer with one or two short sentences in the owner's language saying what you changed. If the request is only a question, answer without tools.
+Colour variables you may change with the theme tool: ${cols || "none"}. Fonts allowed: ${FONTS.map((f) => f.name).join(", ")}. Icon ids for image slots (as icon:<id>): ${ICON_IDS.join(" ")}. Added blocks are limited to ${MAX_BLOCKS}.${i >= 0 ? full.slice(i) : ""}`;
+}

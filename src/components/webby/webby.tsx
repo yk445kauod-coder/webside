@@ -14,37 +14,45 @@ const P = DEFAULT_PRICING.plans;
 const FACTS = `WebSide builds simple websites for menus, catalogs and intro pages from ready templates, in Arabic or English. Plans (EGP): Menu ${P.menu.setup} once + ${P.menu.hosting}/month hosting, one site; Dynamic Catalog ${P.dynamic.setup} + ${P.dynamic.hosting}/month, one site; Agency plan ${P.agency.setup} + ${P.agency.hosting}/month, up to ${P.agency.sites} sites. Extra edit ${DEFAULT_PRICING.editFee} EGP, custom domain ${DEFAULT_PRICING.domainFee} EGP. Not included in any plan: full online store, online payment, mobile app.`;
 
 function Face({ expr, dx, dy }: { expr: Expr; dx: number; dy: number }) {
-  const eye = expr === "surprised" ? 8.5 : 7;
   const happy = expr === "happy" || expr === "clicked";
+  const wide = expr === "surprised";
   return (
-    <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true" focusable="false">
+    <svg viewBox="0 -8 120 128" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="wb-body" cx="35%" cy="25%" r="85%"><stop offset="0" stopColor="#FF9473" /><stop offset=".55" stopColor="#FD6B47" /><stop offset="1" stopColor="#E4502D" /></radialGradient>
+      </defs>
+      <ellipse cx="60" cy="112" rx="30" ry="5" fill="#152137" opacity=".18" />
       <g className="webby-body">
-        {/* cursor-arrow antenna: the character's signature */}
-        <path d="M60 6 L60 26" stroke="#152137" strokeWidth="4" strokeLinecap="round" />
-        <path d="M60 2 L71 18 L63 16 L66 24 L61 26 L58 18 L52 22 Z" fill="#FD6B47" stroke="#152137" strokeWidth="3" strokeLinejoin="round" />
-        {/* window-shaped body */}
-        <rect x="14" y="28" width="92" height="74" rx="20" fill="#FEFCF9" stroke="#152137" strokeWidth="5" />
-        <path d="M19 48 H101 V43 a15 15 0 0 0 -15 -15 H34 a15 15 0 0 0 -15 15 Z" fill="#FD6B47" />
-        <circle cx="31" cy="39" r="3" fill="#FEFCF9" /><circle cx="42" cy="39" r="3" fill="#FEFCF9" />
-        <rect x="26" y="102" width="16" height="8" rx="4" fill="#152137" /><rect x="78" y="102" width="16" height="8" rx="4" fill="#152137" />
-        {/* eyes follow the pointer */}
+        {/* antenna with a live "agent" light */}
+        <path d="M60 24 Q60 12 66 8" stroke="#152137" strokeWidth="4" strokeLinecap="round" fill="none" />
+        <circle className={expr === "thinking" ? "webby-pulse" : ""} cx="67" cy="7" r="6" fill={expr === "thinking" ? "#FFD36B" : "#7FD6A8"} stroke="#152137" strokeWidth="3" />
+        {/* arms */}
+        <circle className={happy ? "webby-wave" : ""} cx="12" cy="72" r="9" fill="#E4502D" stroke="#152137" strokeWidth="4" />
+        <circle cx="108" cy="72" r="9" fill="#E4502D" stroke="#152137" strokeWidth="4" />
+        {/* body */}
+        <rect x="16" y="24" width="88" height="82" rx="34" fill="url(#wb-body)" stroke="#152137" strokeWidth="5" />
+        <path d="M30 40 Q40 31 54 31" stroke="#fff" strokeOpacity=".55" strokeWidth="5" strokeLinecap="round" fill="none" />
+        {/* face screen */}
+        <rect x="26" y="46" width="68" height="42" rx="20" fill="#152137" />
         <g className="webby-eyes">
-          {[42, 78].map((cx) => (
+          {[45, 75].map((cx) => (
             <g key={cx}>
-              <ellipse cx={cx} cy="72" rx="12" ry={happy ? 6 : 14} fill="#fff" stroke="#152137" strokeWidth="3" />
-              {!happy && <circle cx={cx + dx} cy={72 + dy} r={eye} fill="#152137" />}
-              {happy && <path d={`M${cx - 8} 74 Q${cx} 64 ${cx + 8} 74`} stroke="#152137" strokeWidth="4" fill="none" strokeLinecap="round" />}
+              {happy ? (
+                <path d={`M${cx - 8} 70 Q${cx} 58 ${cx + 8} 70`} stroke="#FEFCF9" strokeWidth="5" strokeLinecap="round" fill="none" />
+              ) : (
+                <>
+                  <ellipse cx={cx + dx * 0.9} cy={67 + dy * 0.9} rx={wide ? 8 : 7} ry={wide ? 10 : 9} fill="#FEFCF9" />
+                  <circle cx={cx + dx * 0.9 + 2} cy={64 + dy * 0.9} r="2.3" fill="#152137" />
+                </>
+              )}
             </g>
           ))}
+          {expr === "idle" || expr === "looking" ? <path d="M54 80 Q60 84 66 80" stroke="#FEFCF9" strokeWidth="3.5" strokeLinecap="round" fill="none" /> : null}
+          {happy ? <path d="M52 78 Q60 88 68 78 Z" fill="#FEFCF9" /> : null}
+          {wide ? <ellipse cx="60" cy="81" rx="4" ry="5" fill="#FEFCF9" /> : null}
+          {expr === "thinking" ? <path d="M54 81 H66" stroke="#FEFCF9" strokeWidth="3.5" strokeLinecap="round" /> : null}
         </g>
-        {/* mouth */}
-        {expr === "surprised" && <ellipse cx="60" cy="94" rx="5" ry="6" fill="#152137" />}
-        {expr === "thinking" && <path d="M52 93 H68" stroke="#152137" strokeWidth="4" strokeLinecap="round" />}
-        {(expr === "idle" || expr === "looking") && <path d="M52 92 Q60 98 68 92" stroke="#152137" strokeWidth="4" fill="none" strokeLinecap="round" />}
-        {happy && <path d="M50 90 Q60 102 70 90 Z" fill="#152137" />}
-        {expr === "thinking" && (
-          <g fill="#FD6B47"><circle className="webby-dot" cx="100" cy="22" r="3" /><circle className="webby-dot d2" cx="108" cy="14" r="3.6" /><circle className="webby-dot d3" cx="116" cy="5" r="4.2" /></g>
-        )}
+        <circle cx="31" cy="82" r="4" fill="#FF9473" opacity=".0" />
       </g>
     </svg>
   );
@@ -108,8 +116,8 @@ export function Webby() {
     setMsgs(next); setText(""); setBusy(true); setErr(""); setExpr("thinking");
     try {
       const hist = next.slice(0, -1).map(({ role, content }) => ({ role, content }));
-      const prompt = `You are Webby, WebSide's small friendly assistant. Answer in the user's language (simple Egyptian Arabic if they write Arabic), in 1-3 short sentences, plain text, no JSON, no markdown. Only state facts from this list; if unsure say so and point to the Pricing page or Support. ${FACTS}\n\nUser: ${t}`;
-      const out = await askAgent([...hist, { role: "user", content: prompt }], undefined, "editor");
+      const prompt = `Facts you may use:\n${FACTS}\n\nUser: ${t}`;
+      const out = await askAgent([...hist, { role: "user", content: prompt }], undefined, "webby");
       let reply = out.trim();
       try { const j = JSON.parse(/\{[\s\S]*\}/.exec(reply)?.[0] ?? ""); if (typeof j.reply === "string") reply = j.reply; } catch { /* plain text */ }
       setMsgs([...next, { role: "assistant", content: reply.slice(0, 700) || T.unsure }]);
@@ -167,17 +175,18 @@ export function Webby() {
 const CSS = `
 .webby-root{position:fixed;inset-inline-end:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 .webby-root>*{pointer-events:auto}
-.webby-btn{width:64px;height:64px;padding:0;border:0;background:transparent;cursor:pointer;border-radius:20px;filter:drop-shadow(0 6px 10px rgba(21,33,55,.25))}
+.webby-btn{width:72px;height:72px;padding:0;border:0;background:transparent;cursor:pointer;border-radius:20px;filter:drop-shadow(0 6px 10px rgba(21,33,55,.25))}
 .webby-btn:focus-visible{outline:3px solid #152137;outline-offset:3px}
 .webby-btn .webby-body{transform-origin:60px 100px;animation:webby-float 3.6s ease-in-out infinite}
 .webby-btn.bump .webby-body{animation:webby-bump .5s ease}
 .webby-btn .webby-eyes{animation:webby-blink 5s infinite;transform-origin:60px 72px}
-.webby-dot{animation:webby-dot 1s infinite}.webby-dot.d2{animation-delay:.2s}.webby-dot.d3{animation-delay:.4s}
+.webby-pulse{animation:webby-dot .8s infinite}.webby-wave{transform-origin:12px 72px;animation:webby-wave .6s ease-in-out 2}
 @keyframes webby-float{50%{transform:translateY(-3px)}}
 @keyframes webby-bump{30%{transform:scale(1.12,.9)}60%{transform:scale(.96,1.08)}}
 @keyframes webby-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-@keyframes webby-dot{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.webby-btn .webby-body,.webby-btn.bump .webby-body,.webby-btn .webby-eyes,.webby-dot{animation:none}}
+@keyframes webby-dot{50%{opacity:.3}}
+@keyframes webby-wave{50%{transform:translateY(-8px) rotate(-20deg)}}
+@media (prefers-reduced-motion:reduce){.webby-btn .webby-body,.webby-btn.bump .webby-body,.webby-btn .webby-eyes,.webby-pulse,.webby-wave{animation:none}}
 .webby-panel{width:min(360px,calc(100vw - 28px));height:min(460px,calc(100dvh - 120px));display:flex;flex-direction:column;background:#FEFCF9;color:#152137;border:2px solid #152137;border-radius:18px;box-shadow:0 18px 40px -12px rgba(21,33,55,.45);overflow:hidden}
 .webby-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#FD6B47;color:#152137;font-weight:700}
 .webby-head button{display:grid;place-items:center;min-width:36px;min-height:36px;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:10px}
