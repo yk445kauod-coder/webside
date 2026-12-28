@@ -1,3 +1,6 @@
+import type { ModelMessage } from "ai";
+import type { AgentStepResult } from "@/lib/agent-tools";
+
 /** Client for the WebSide AI router Worker. It holds every provider key; the browser never sees one. */
 export interface AgentMessage { role: "user" | "assistant"; content: string }
 
@@ -5,7 +8,7 @@ const URL_ = process.env.NEXT_PUBLIC_AI_ROUTER_URL || "https://webside-ai-router
 /** Public no-key gateway used only if the router itself cannot be reached. */
 const GATEWAY = "https://ai-gateway.vivorax.online/api/ai/generate";
 
-type Mode = "chat" | "editor";
+type Mode = "chat" | "editor" | "webby";
 
 async function viaRouter(messages: AgentMessage[], mode: Mode, signal?: AbortSignal): Promise<string> {
   const res = await fetch(URL_, {
@@ -50,4 +53,19 @@ export async function askAgent(messages: AgentMessage[], signal?: AbortSignal, m
   }
   if (last.message === "rate") throw last;
   try { return await viaGateway(messages); } catch { throw new Error("unavailable"); }
+}
+
+/** One tool-calling step on the router (Vercel AI SDK on the Worker). Throws when the router cannot answer, so callers can fall back. */
+export async function askAgentStep(system: string, messages: ModelMessage[], signal?: AbortSignal): Promise<AgentStepResult> {
+  const res = await fetch(URL_, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ mode: "agent", system, messages }),
+    signal: signal ?? AbortSignal.timeout(45_000),
+  });
+  if (res.status === 429) throw new Error("rate");
+  if (!res.ok) throw new Error("unavailable");
+  const j = (await res.json()) as Partial<AgentStepResult>;
+  if (typeof j.text !== "string" || !Array.isArray(j.toolCalls)) throw new Error("unavailable");
+  return { text: j.text, toolCalls: j.toolCalls };
 }
