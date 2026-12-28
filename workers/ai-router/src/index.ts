@@ -1,3 +1,7 @@
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createWorkersAI } from "workers-ai-provider";
+import type { LanguageModel, ModelMessage } from "ai";
+import { agentStep } from "./agent";
 import { fail, ok, order, type HealthMap } from "./router";
 
 interface Env {
@@ -16,13 +20,21 @@ When you have enough, tell them you are ready to build and summarise the site in
 
 /** Editor mode: the owner is chatting with their site, and the reply must be one JSON object. */
 const SYSTEM_EDITOR = `You are a precise JSON-only API that edits small-business websites. Follow the instructions in the user message exactly and answer with ONLY the requested JSON object, no markdown fences, no extra text.`;
+/** Webby: the small assistant on the marketing pages and dashboard. Plain text answers grounded in WebSide's facts. */
+const SYSTEM_WEBBY = `You are Webby, WebSide's small friendly assistant mascot. WebSide builds simple websites for menus, catalogs and intro pages from ready templates, in Arabic or English, for small businesses in Egypt.
+Answer in the user's language (simple Egyptian Arabic if they write Arabic) in 1-3 short sentences, plain text only: no JSON, no markdown, no lists.
+Only state facts you were given in the user message. If you do not know, say so and point to the Pricing page or the Support page. Never invent prices, features or promises.`;
 const MODES: Record<string, Opts> = {
   chat: { system: SYSTEM, max: 500, temp: 0.6 },
-  editor: { system: SYSTEM_EDITOR, max: 1400, temp: 0.2 },
+  editor: { system: SYSTEM_EDITOR, max: 3000, temp: 0.2 },
+  webby: { system: SYSTEM_WEBBY, max: 400, temp: 0.4 },
 };
 
 const TIMEOUT = 8_000;
-const MAX_BODY = 32_000;
+/** Editor prompts carry the whole page (text slots, sections, links): they are 8-15k characters and grow with every edit. */
+const AGENT_TIMEOUT = 25_000;
+const MAX_BODY = 160_000;
+const MAX_EDITOR_MSG = 60_000;
 
 const health: HealthMap = {};
 const hits = new Map<string, number[]>();
@@ -104,6 +116,38 @@ function limited(ip: string, now: number): boolean {
   return w.length > 20;
 }
 
+/** Models for tool-calling steps (Vercel AI SDK): Gemini when its key exists, Workers AI Llama as the always-on fallback. */
+function agentModels(env: Env): Record<string, LanguageModel> {
+  const m: Record<string, LanguageModel> = {};
+  if (env.GEMINI_API_KEY) m["agent:gemini"] = createGoogleGenerativeAI({ apiKey: env.GEMINI_API_KEY })("gemini-3.1-flash-lite");
+  m["agent:workers_ai"] = createWorkersAI({ binding: env.AI as never })("@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+  return m;
+}
+
+/** One agent step: the browser sends the conversation so far (including tool results), the model answers or calls tools. */
+async function agentRoute(env: Env, b: { system?: unknown; messages?: unknown }, h: Record<string, string>): Promise<Response> {
+  const system = typeof b.system === "string" ? b.system.slice(0, 80_000) : "";
+  const messages = Array.isArray(b.messages) ? (b.messages.slice(-40) as ModelMessage[]) : [];
+  const last = messages[messages.length - 1];
+  if (!messages.length || !last || (last.role !== "user" && last.role !== "tool")) return json({ error: "no message" }, 400, h);
+  const models = agentModels(env);
+  const trace: string[] = [];
+  for (const id of order(Object.keys(models), health, Date.now())) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), AGENT_TIMEOUT);
+    const t0 = Date.now();
+    try {
+      const r = await agentStep(models[id], system, messages, ctl.signal);
+      ok(health, id, Date.now() - t0);
+      return json({ ...r, provider: id, trace }, 200, h);
+    } catch (e) {
+      trace.push(`${id}:${(e as Error).message}`.slice(0, 160));
+      fail(health, id, Date.now(), (e as { statusCode?: number }).statusCode);
+    } finally { clearTimeout(timer); }
+  }
+  return json({ error: "all providers busy, try again shortly", trace }, 503, h);
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const origin = req.headers.get("origin");
@@ -121,11 +165,16 @@ export default {
     let opts = MODES.chat;
     try {
       const b = JSON.parse(text) as { messages?: unknown; mode?: unknown };
-      if (b.mode === "editor") opts = MODES.editor;
+      if (b.mode === "agent") return agentRoute(env, b as { system?: unknown; messages?: unknown }, h);
+      if (typeof b.mode === "string" && MODES[b.mode]) opts = MODES[b.mode];
+      const big = opts === MODES.editor;
       msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-20)
         .filter((m): m is Msg => !!m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-        .map((m) => ({ role: m.role, content: m.content.slice(0, opts === MODES.editor ? 8000 : 2000) }));
-    } catch { return json({ error: "bad json" }, 400, h); }
+        .map((m) => ({ role: m.role, content: m.content.slice(0, big ? MAX_EDITOR_MSG : 2000) }));
+    } catch (e) {
+      if (e instanceof Response) return e;
+      return json({ error: "bad json" }, 400, h);
+    }
     if (!msgs.length || msgs[msgs.length - 1].role !== "user") return json({ error: "no message" }, 400, h);
 
     const trace: string[] = [];
