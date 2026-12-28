@@ -8,11 +8,12 @@ import { normalizeMoves } from "@/lib/template-moves";
 import { searchIcons } from "@/lib/icon-library";
 import { MAX_PAGES, normalizePages, presetsFor, slugOf, type ExtraPage } from "@/lib/template-pages";
 import { FONTS, fontsLink, menuCount, parseBulk, sanitizeCss, type TemplateMenu } from "@/lib/template-extras";
-import { applyTplOps, honestReply, parseTplReply, templatePrompt } from "@/lib/template-agent";
+import { agentSystem, applyTplOps, honestReply, parseTplReply, templatePrompt } from "@/lib/template-agent";
+import { runAgentLoop, type LoopResult } from "@/lib/agent-loop";
 import { changeSection, listSections, sampleMenuSection, themeVars } from "@/lib/template-sections";
 import { prepareTemplate } from "@/lib/template-site";
 import { TEMPLATE_HTML } from "@/lib/template-html";
-import { askAgent, type AgentMessage } from "@/lib/ai-agent";
+import { askAgent, askAgentStep, type AgentMessage } from "@/lib/ai-agent";
 import { fillTemplate } from "@/lib/template-fill";
 import { reportLink } from "@/lib/support";
 
@@ -107,6 +108,18 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
     try {
       const hist = chat.slice(1).map(({ role, content }) => ({ role, content }));
       const before = latest.current;
+      // First choice: native tool calling (Vercel AI SDK on the router) in a multi-step loop. If the router cannot do it, the JSON path below still works.
+      let viaTools: LoopResult | null = null;
+      try {
+        viaTools = await runAgentLoop({ system: agentSystem(slots.texts, before), history: hist, request: t, props: before, slotCount: slots.texts.length, imageCount: slots.images.length, step: (sys, msgs) => askAgentStep(sys, msgs) });
+      } catch {
+        viaTools = null;
+      }
+      if (viaTools && (viaTools.applied || viaTools.text)) {
+        if (viaTools.applied) apply(viaTools.props);
+        setChat((m) => [...m, { role: "assistant", content: honestReply(viaTools.text || "تمام.", viaTools.requested, viaTools.applied), done: viaTools.applied, undo: viaTools.applied ? before : undefined }]);
+        return;
+      }
       const base = [...hist, { role: "user" as const, content: `${templatePrompt(slots.texts, before)}\n\nOwner request: ${t}` }];
       const raw = await askAgent(base, undefined, "editor");
       const first = parseTplReply(raw);
