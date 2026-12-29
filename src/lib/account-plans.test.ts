@@ -1,5 +1,9 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import type { Db, Row } from "./db/query";
 import { describe, expect, it } from "vitest";
-import { TIER_LIMITS, isTier, monthStart } from "./account-plans";
+import { TIER_LIMITS, isTier, monthStart, refundUsage, takeUsage } from "./account-plans";
 
 describe("account plans", () => {
   it("matches the agreed limits", () => {
@@ -13,5 +17,22 @@ describe("account plans", () => {
   it("rejects unknown tiers", () => {
     expect(isTier("growth")).toBe(true);
     expect(isTier("menu")).toBe(false);
+  });
+});
+
+describe("usage charging", () => {
+  it("stops at the limit and gives refunded units back", async () => {
+    const sql = new DatabaseSync(":memory:");
+    sql.exec(readFileSync("db/schema.sql", "utf8"));
+    sql.exec("INSERT INTO users (id, email, password_hash) VALUES ('u', 'u@x.com', 'x')");
+    const db: Db = {
+      async all(q, p = []) { return sql.prepare(q).all(...(p as never[])).map((r) => ({ ...r })) as Row[]; },
+      async run(q, p = []) { return { changes: Number(sql.prepare(q).run(...(p as never[])).changes) }; },
+    };
+    const first = await takeUsage(db, "u", "ai", 1);
+    expect(first).not.toBeNull();
+    expect(await takeUsage(db, "u", "ai", 1)).toBeNull();
+    await refundUsage(db, first!);
+    expect(await takeUsage(db, "u", "ai", 1)).not.toBeNull();
   });
 });
