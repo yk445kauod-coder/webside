@@ -39,7 +39,7 @@ const FEATURES: Record<SitePlan, string[]> = {
  * Bump when the default plans/prices change on purpose: prices saved from SUDO under an older revision
  * are ignored (the new defaults show) until SUDO saves again, which stamps the current revision.
  */
-export const PRICING_REV = 3;
+export const PRICING_REV = 4;
 
 export const DEFAULT_PRICING: Pricing = {
   plans: Object.fromEntries(
