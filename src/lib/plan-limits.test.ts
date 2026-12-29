@@ -16,7 +16,7 @@ function fromSql(fn: string): Record<string, number> {
 
 describe("plan prices and caps", () => {
   it("matches the published price list", () => {
-    expect(PLAN_PRICING_EGP).toEqual({ menu: { setup: 699, hosting: 150 }, dynamic: { setup: 2000, hosting: 300 }, agency: { setup: 9999, hosting: 1000 } });
+    expect(PLAN_PRICING_EGP).toEqual({ menu: { setup: 699, hosting: 99 }, dynamic: { setup: 2000, hosting: 249 }, agency: { setup: 9999, hosting: 499 } });
     expect(PLAN_SITE_CAP).toEqual({ menu: 1, dynamic: 1, agency: 20 });
     expect(DEFAULT_PRICING.plans.agency.freeEdits).toBeGreaterThan(0);
   });
