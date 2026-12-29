@@ -10,6 +10,8 @@ interface Env {
   OPENROUTER_API_KEY?: string;
   GEMINI_API_KEY?: string;
   POLLINATIONS_API_KEY?: string;
+  /** When set, only the app (which charges credits) may call this Worker. */
+  ROUTER_KEY?: string;
 }
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -156,8 +158,10 @@ export default {
     if (req.method !== "POST") return json({ error: "method" }, 405, h);
     // Browsers from other sites are refused; the keys live only in this Worker.
     if (origin && !h["access-control-allow-origin"]) return json({ error: "origin" }, 403, h);
+    if (env.ROUTER_KEY && req.headers.get("x-router-key") !== env.ROUTER_KEY) return json({ error: "forbidden" }, 403, h);
     const now = Date.now();
-    if (limited(req.headers.get("cf-connecting-ip") ?? "x", now)) return json({ error: "slow down" }, 429, h);
+    // Calls come from the app server, so limit by the signed-in user it names, not by its IP.
+    if (limited((env.ROUTER_KEY && req.headers.get("x-visitor")) || req.headers.get("cf-connecting-ip") || "x", now)) return json({ error: "slow down" }, 429, h);
 
     const text = await req.text();
     if (text.length > MAX_BODY) return json({ error: "too large" }, 413, h);
