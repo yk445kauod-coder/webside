@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { getDb, sha256, SESSION_COOKIE, SESSION_DAYS, currentUser } from "./runtime";
-import type { DbUser } from "./query";
+import { isSudoEmail, type DbUser } from "./query";
 
 const ITER = 100_000;
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b instanceof Uint8Array ? b : new Uint8Array(b))));
@@ -61,6 +61,9 @@ export const auth = {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad("Enter a valid email address.");
     if (a.password.length < 8) return bad("Password must be at least 8 characters.");
     const db = await getDb();
+    // Admin rights are granted by email and signup does not verify ownership, so an allowlisted address cannot be claimed here.
+    const envSudo = (process.env.SUDO_ADMIN_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (await isSudoEmail(db, email, envSudo)) return bad("This email can't be used to sign up.");
     if ((await db.all("SELECT 1 AS x FROM users WHERE email = ?", [email])).length) return bad("That email is already registered. Try signing in.", "user_already_exists");
     const id = crypto.randomUUID();
     await db.run("INSERT INTO users (id, email, password_hash) VALUES (?,?,?)", [id, email, await hashPassword(a.password)]);
