@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { canPublish } from "@/lib/billing";
 import { loadPricing } from "@/lib/platform";
+import { getDb } from "@/lib/db/runtime";
+import { isSudoUser } from "@/lib/auth";
+import { TIER_LIMITS, accountTier, refundUsage, takeUsage } from "@/lib/account-plans";
 import { FREE_PUBLISHING, LIMITS, PLAN_PRICING_EGP, isSitePlan } from "@/lib/limits";
 import { isPaymentMethod, type PaymentAccounts } from "@/lib/payment-methods";
 import {
@@ -288,6 +291,15 @@ export async function submitForReview(
     payAmount = (await expectedAmount(supabase, siteId)).amount;
   }
 
+  // A submission for an already published site is an edit and uses the monthly allowance.
+  const db = await getDb();
+  let editCharge: string | null = null;
+  if (!(await needsPaymentProof(supabase, siteId)) && !(await isSudoUser())) {
+    const limit = TIER_LIMITS[await accountTier(db, user.id)].edits;
+    editCharge = await takeUsage(db, user.id, "edit", limit);
+    if (!editCharge) return { ok: false, error: `وصلت لحد التعديلات الشهري في باقتك (${limit}).` };
+  }
+
   // 4. Submission (the open-once trigger still guards against races).
   const { data: submission, error } = await supabase
     .from("submissions")
@@ -303,6 +315,7 @@ export async function submitForReview(
     .select()
     .single();
   if (error) {
+    if (editCharge) await refundUsage(db, editCharge);
     if (error.message.includes("open submission already exists")) {
       return { ok: false, error: OPEN_SUBMISSION_ERROR };
     }
