@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, isSudoUser } from "@/lib/auth";
+import { getDb } from "@/lib/db/runtime";
+import { TIER_LIMITS, accountTier, recordSiteCreated, sitesUsedThisMonth } from "@/lib/account-plans";
 import { parseBlocks, uuidSchema } from "@/lib/schemas";
 import { buildWizardPages, wizardSchema, type WizardInput } from "@/lib/wizard";
 import type { PageDraft } from "@/lib/types/blocks";
@@ -12,8 +14,6 @@ import { slugify } from "@/lib/utils";
 import { getStaticTemplate } from "@/puck/templates";
 import { isTemplateKey, makeTemplateBlock, normalizeBiz } from "@/lib/template-site";
 import { normalizeMenu } from "@/lib/template-extras";
-import { loadPricing } from "@/lib/platform";
-import { isSitePlan } from "@/lib/limits";
 import { listSections, sampleMenuSection } from "@/lib/template-sections";
 
 const createSiteSchema = z.object({
@@ -65,16 +65,12 @@ async function persistSite(args: {
   pages: PageDraft[];
 }): Promise<CreateSiteState> {
   const supabase = await createClient();
-  // Plan cap: the owner's best plan decides how many sites they may hold (5 / 10 / 20 by default).
-  const owned = await supabase.from("sites").select("id, plan").eq("owner_id", args.ownerId);
-  const rows = (owned.data ?? []) as { id: string; plan: string }[];
-  const pr = await loadPricing();
-  // Only a site with an active subscription raises the cap: choosing a plan alone must not.
-  const ids = rows.map((r) => r.id);
-  const active = ids.length ? await supabase.from("subscriptions").select("site_id").in("site_id", ids).eq("status", "active") : { data: [] };
-  const paid = new Set(((active.data ?? []) as { site_id: string }[]).map((s) => s.site_id));
-  const cap = Math.max(pr.plans.menu.sites, ...rows.filter((r) => paid.has(r.id) && isSitePlan(r.plan)).map((r) => pr.plans[r.plan as "menu"].sites));
-  if (rows.length >= cap) return { error: `وصلت للحد الأقصى لباقتك (${cap} مواقع). رقّي الباقة لإضافة المزيد.` };
+  // Sites per month follow the account tier. SUDO is not limited.
+  const db = await getDb();
+  const limit = TIER_LIMITS[await accountTier(db, args.ownerId)].sites;
+  if (limit !== null && !(await isSudoUser()) && (await sitesUsedThisMonth(db, args.ownerId)) >= limit) {
+    return { error: `وصلت لحد باقتك (${limit} مواقع في الشهر). رقّي الباقة أو استنى الشهر الجديد.` };
+  }
   let site: { id: string; slug: string } | null = null;
   let siteError: { code?: string; message: string } | null = null;
   for (let i = 0; i < 6 && !site; i++) {
@@ -116,6 +112,7 @@ async function persistSite(args: {
     return { error: "Couldn't set up the starting pages. Please try again." };
   }
 
+  await recordSiteCreated(db, args.ownerId);
   revalidatePath("/dashboard");
   return { slug: site.slug };
 }
