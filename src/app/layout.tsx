@@ -6,7 +6,6 @@ import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Fraunces, JetBrains_Mono } from "n
 import "./globals.css";
 import Script from "next/script";
 import { PwaRegister } from "@/components/pwa/pwa";
-import { Webby } from "@/components/webby/webby";
 import { siteOrigin } from "@/lib/site-origin";
 
 // Brand type: IBM Plex Sans Arabic for Arabic, IBM Plex Sans for Latin text,
@@ -84,7 +83,6 @@ export default async function RootLayout({
         {children}
         <Script src="/webside-logo.js" strategy="afterInteractive" />
         <PwaRegister />
-        <Webby />
         </LangProvider>
       </body>
     </html>
