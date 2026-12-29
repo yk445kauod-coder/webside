@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
 import { getDb } from "@/lib/db/runtime";
+import { TIERS } from "@/lib/account-plans";
+import { changeTier } from "./actions";
 import { SudoResets, type ResetRow } from "@/components/site/sudo-resets";
 
 export const metadata: Metadata = { title: "Users · SUDO" };
@@ -19,6 +21,8 @@ export default async function SudoUsersPage({ searchParams }: { searchParams: Pr
   try {
     resets = (await (await getDb()).all("SELECT id, email, status, created_at FROM password_resets WHERE status <> 'used' ORDER BY created_at DESC LIMIT 30", [])) as unknown as ResetRow[];
   } catch {}
+  const tierRows = await (await getDb()).all("SELECT user_id, tier FROM account_plans", []).catch(() => []);
+  const tiers = new Map(tierRows.map((r) => [String(r.user_id), String(r.tier)]));
   const siteList = (sites ?? []) as { id: string; name: string; slug: string; owner_id: string; plan: string }[];
   const users = ((profiles ?? []) as { id: string; email: string; created_at: string }[]).filter((u) => !needle || (u.email ?? "").toLowerCase().includes(needle));
 
@@ -42,6 +46,13 @@ export default async function SudoUsersPage({ searchParams }: { searchParams: Pr
                 <p className="truncate font-mono text-sm">{u.email}</p>
                 <span className="text-xs text-muted">joined {formatDate(u.created_at)}</span>
               </div>
+              <form action={changeTier} className="mt-2 flex items-center gap-2">
+                <input type="hidden" name="userId" value={u.id} />
+                <select name="tier" defaultValue={tiers.get(u.id) ?? "starter"} aria-label={`Plan for ${u.email}`} className="h-11 rounded-xl border border-line bg-surface px-3 text-sm">
+                  {TIERS.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <button className="h-11 rounded-xl border border-line px-4 text-sm font-medium">Save plan</button>
+              </form>
               {mine.length ? (
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {mine.map((s) => (

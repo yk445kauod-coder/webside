@@ -23,9 +23,9 @@ export const PLAN_SITE_CAP: Record<SitePlan, number> = { menu: 1, dynamic: 1, ag
  * `hosting` is charged only for publishing: every month a site stays live, and once for each republish after an edit.
  */
 export const PLAN_PRICING_EGP: Record<SitePlan, { setup: number; hosting: number; from?: boolean }> = {
-  menu: { setup: 699, hosting: 150 },
-  dynamic: { setup: 2000, hosting: 300 },
-  agency: { setup: 9999, hosting: 1000 },
+  menu: { setup: 699, hosting: 99 },
+  dynamic: { setup: 2000, hosting: 249 },
+  agency: { setup: 9999, hosting: 499 },
 };
 /** Edits to a published site included each month, per plan. An extra edit costs EDIT_FEE_EGP. */
 export const FREE_EDITS_PER_MONTH: Record<SitePlan, number> = { menu: 2, dynamic: 4, agency: 4 };
