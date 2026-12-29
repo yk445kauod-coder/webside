@@ -26,6 +26,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
   const since = new Date(Date.now() - 3600_000).toISOString();
   const n = Number((await db.all("SELECT COUNT(*) AS n FROM orders WHERE site_id = ? AND created_at > ?", [String(site.id), since]))[0]?.n ?? 0);
   if (n >= MAX_ORDERS_PER_HOUR) return fail(429, "Too many orders, try again later");
+  // Per visitor, so one person cannot use up the whole site's hourly allowance.
+  const visitor = `order:${site.id}:${req.headers.get("cf-connecting-ip") ?? "unknown"}`;
+  const mine = Number((await db.all("SELECT COUNT(*) AS n FROM rate_hits WHERE key = ? AND at > ?", [visitor, since]))[0]?.n ?? 0);
+  if (mine >= 5) return fail(429, "Too many orders, try again later");
+  await db.run("INSERT INTO rate_hits (key, at) VALUES (?, ?)", [visitor, new Date().toISOString()]);
+  await db.run("DELETE FROM rate_hits WHERE at < ?", [since]);
   await db.run("INSERT INTO orders (id, site_id, customer, phone, address, note, items, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
     crypto.randomUUID(), String(site.id), order.customer, order.phone, order.address, order.note, JSON.stringify(order.items), order.total,
   ]);
