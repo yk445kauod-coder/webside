@@ -101,7 +101,9 @@ jobs:
           PUBLISH_GH_TOKEN: ${{ secrets.PUBLISH_GH_TOKEN }}
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
-          cfg=$(jq -nc --arg id "$D1_ID" --arg tok "$PUBLISH_GH_TOKEN" '{compatibility_date:"2026-10-01",compatibility_flags:["nodejs_compat","global_fetch_strictly_public"],d1_databases:{DB:{id:$id}}} + (if $tok != "" then {env_vars:{GITHUB_PUBLISH_TOKEN:{type:"secret_text",value:$tok}}} else {} end)')
+          # Shared app <-> AI router key, derived so no extra secret has to be created by hand.
+          rk=$(printf 'ai-router' | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_TOKEN" -r | cut -d' ' -f1)
+          cfg=$(jq -nc --arg id "$D1_ID" --arg tok "$PUBLISH_GH_TOKEN" --arg rk "$rk" '{compatibility_date:"2026-10-01",compatibility_flags:["nodejs_compat","global_fetch_strictly_public"],d1_databases:{DB:{id:$id}},env_vars:({AI_ROUTER_KEY:{type:"secret_text",value:$rk}} + (if $tok != "" then {GITHUB_PUBLISH_TOKEN:{type:"secret_text",value:$tok}} else {} end))}')
           auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
           # Create (ignored if it already exists), then always enforce the runtime flags.
           curl -sS -X POST "$api" -H "$auth" -H "Content-Type: application/json" \
