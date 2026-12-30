@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import { createRequire } from "node:module";
 import type { Db, Row } from "./db/query";
 import { describe, expect, it } from "vitest";
 import { TIER_LIMITS, isTier, monthStart, refundUsage, takeUsage } from "./account-plans";
@@ -20,13 +20,15 @@ describe("account plans", () => {
   });
 });
 
+const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
+
 describe("usage charging", () => {
   it("stops at the limit and gives refunded units back", async () => {
     const sql = new DatabaseSync(":memory:");
     sql.exec(readFileSync("db/schema.sql", "utf8"));
     sql.exec("INSERT INTO users (id, email, password_hash) VALUES ('u', 'u@x.com', 'x')");
     const db: Db = {
-      async all(q, p = []) { return sql.prepare(q).all(...(p as never[])).map((r) => ({ ...r })) as Row[]; },
+      async all(q, p = []) { return sql.prepare(q).all(...(p as never[])).map((r: object) => ({ ...r })) as Row[]; },
       async run(q, p = []) { return { changes: Number(sql.prepare(q).run(...(p as never[])).changes) }; },
     };
     const first = await takeUsage(db, "u", "ai", 1);
