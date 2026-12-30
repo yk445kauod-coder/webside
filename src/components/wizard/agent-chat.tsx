@@ -50,7 +50,7 @@ export function AgentChat({ onApply }: { onApply?: (patch: Partial<WizardInput>)
       const reply = await askAgent(next.filter((m) => m !== HELLO));
       setMsgs([...next, { role: "assistant", content: reply }]);
     } catch (e) {
-      setErr((e as Error).message === "rate" ? "استنى لحظة وجرّب تاني." : "المساعد مش متاح دلوقتي، كمّل بالخطوات العادية.");
+      setErr((e as Error).message === "credits" ? "رصيد الذكاء الاصطناعي الشهري خلص." : (e as Error).message === "rate" ? "استنى لحظة وجرّب تاني." : "المساعد مش متاح دلوقتي، كمّل بالخطوات العادية.");
     } finally {
       setBusy(false);
       setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth" }), 50);

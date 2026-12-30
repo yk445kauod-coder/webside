@@ -33,3 +33,17 @@ export async function sitesUsedThisMonth(db: Db, userId: string, now = new Date(
 export async function recordSiteCreated(db: Db, userId: string, now = new Date()): Promise<void> {
   await db.run("INSERT INTO usage_events (id, user_id, kind, created_at) VALUES (?, ?, 'site', ?)", [crypto.randomUUID(), userId, now.toISOString()]);
 }
+
+/** Atomically takes one unit of a monthly allowance. Returns its id (for refunds), or null when used up. */
+export async function takeUsage(db: Db, userId: string, kind: "ai" | "ai_step" | "edit", limit: number | null, now = new Date()): Promise<string | null> {
+  const id = crypto.randomUUID();
+  await db.run(
+    "INSERT INTO usage_events (id, user_id, kind, created_at) SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM usage_events WHERE user_id = ? AND kind = ? AND created_at >= ?) < ?",
+    [id, userId, kind, now.toISOString(), userId, kind, monthStart(now), limit ?? Number.MAX_SAFE_INTEGER],
+  );
+  return (await db.all("SELECT id FROM usage_events WHERE id = ?", [id])).length ? id : null;
+}
+
+export async function refundUsage(db: Db, id: string): Promise<void> {
+  await db.run("DELETE FROM usage_events WHERE id = ?", [id]);
+}

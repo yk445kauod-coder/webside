@@ -4,7 +4,8 @@ import type { AgentStepResult } from "@/lib/agent-tools";
 /** Client for the WebSide AI router Worker. It holds every provider key; the browser never sees one. */
 export interface AgentMessage { role: "user" | "assistant"; content: string }
 
-const URL_ = process.env.NEXT_PUBLIC_AI_ROUTER_URL || "https://webside-ai-router.yk445kauod.workers.dev";
+/** Our own route: it charges credits and forwards to the router. */
+const URL_ = "/api/agent";
 /** Public no-key gateway used only if the router itself cannot be reached. */
 const GATEWAY = "https://ai-gateway.vivorax.online/api/ai/generate";
 
@@ -17,6 +18,7 @@ async function viaRouter(messages: AgentMessage[], mode: Mode, signal?: AbortSig
     body: JSON.stringify({ messages: messages.slice(-12), mode }),
     signal: signal ?? AbortSignal.timeout(40_000),
   });
+  if (res.status === 402) throw new Error("credits");
   if (res.status === 429) throw new Error("rate");
   if (!res.ok) throw new Error("unavailable");
   const data = (await res.json()) as { reply?: string };
@@ -47,11 +49,11 @@ export async function askAgent(messages: AgentMessage[], signal?: AbortSignal, m
     catch (e) {
       last = e as Error;
       if (signal?.aborted) throw last;
-      if (last.message === "rate") break; // slow down instead of hammering
+      if (last.message === "rate" || last.message === "credits") break; // slow down instead of hammering
       await new Promise((r) => setTimeout(r, 600));
     }
   }
-  if (last.message === "rate") throw last;
+  if (last.message === "rate" || last.message === "credits") throw last;
   try { return await viaGateway(messages); } catch { throw new Error("unavailable"); }
 }
 
@@ -63,6 +65,7 @@ export async function askAgentStep(system: string, messages: ModelMessage[], sig
     body: JSON.stringify({ mode: "agent", system, messages }),
     signal: signal ?? AbortSignal.timeout(45_000),
   });
+  if (res.status === 402) throw new Error("credits");
   if (res.status === 429) throw new Error("rate");
   if (!res.ok) throw new Error("unavailable");
   const j = (await res.json()) as Partial<AgentStepResult>;

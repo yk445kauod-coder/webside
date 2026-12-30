@@ -146,7 +146,7 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
       if (res.applied) apply(res.props);
       setChat((m) => [...m, { role: "assistant", content: honestReply(reply, total, res.applied), done: res.applied, undo: res.applied ? before : undefined }]);
     } catch (e) {
-      setErr((e as Error).message === "rate" ? "استنى لحظة وجرّب تاني." : "المساعد مش متاح دلوقتي. تقدر تعدّل بإيدك.");
+      setErr((e as Error).message === "credits" ? "رصيد الذكاء الاصطناعي الشهري خلص. رقّي الباقة أو استنى الشهر الجديد." : (e as Error).message === "rate" ? "استنى لحظة وجرّب تاني." : "المساعد مش متاح دلوقتي. تقدر تعدّل بإيدك.");
     } finally {
       setBusy(false);
     }
