@@ -11,13 +11,24 @@ export const TIER_LIMITS: Record<Tier, { sites: number | null; edits: number | n
   unlimited: { sites: null, edits: null, credits: 1000 },
 };
 
+export const PLAN_TIER: Record<string, Tier> = { menu: "starter", dynamic: "growth", agency: "unlimited" };
+
 export const isTier = (v: unknown): v is Tier => typeof v === "string" && (TIERS as readonly string[]).includes(v);
 
 export const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
 export async function accountTier(db: Db, userId: string): Promise<Tier> {
   const row = (await db.all("SELECT tier FROM account_plans WHERE user_id = ?", [userId]))[0];
-  return isTier(row?.tier) ? row.tier : "starter";
+  const manual: Tier = isTier(row?.tier) ? row.tier : "starter";
+  // A running paid subscription lifts the account too; the higher of the two wins.
+  const paid = await db.all(
+    "SELECT s.plan AS plan FROM subscriptions s JOIN sites t ON t.id = s.site_id WHERE t.owner_id = ? AND s.status = 'active' AND s.period_end > ?",
+    [userId, new Date().toISOString()],
+  );
+  return paid.reduce<Tier>((best, p) => {
+    const tier = PLAN_TIER[String(p.plan)] ?? "starter";
+    return TIERS.indexOf(tier) > TIERS.indexOf(best) ? tier : best;
+  }, manual);
 }
 
 export async function setAccountTier(db: Db, userId: string, tier: Tier): Promise<void> {
@@ -46,4 +57,11 @@ export async function takeUsage(db: Db, userId: string, kind: "ai" | "ai_step" |
 
 export async function refundUsage(db: Db, id: string): Promise<void> {
   await db.run("DELETE FROM usage_events WHERE id = ?", [id]);
+}
+
+export async function accountUsage(db: Db, userId: string, now = new Date()) {
+  const tier = await accountTier(db, userId);
+  const rows = await db.all("SELECT kind, COUNT(*) AS n FROM usage_events WHERE user_id = ? AND created_at >= ? GROUP BY kind", [userId, monthStart(now)]);
+  const used = (kind: string) => Number(rows.find((r) => r.kind === kind)?.n ?? 0);
+  return { tier, limits: TIER_LIMITS[tier], sites: used("site"), edits: used("edit"), credits: used("ai") };
 }
