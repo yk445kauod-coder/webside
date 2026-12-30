@@ -2,9 +2,12 @@ import Link from "next/link";
 import { Check, X } from "lucide-react";
 import { PLAN_LIMITS, SITE_PLANS, type SitePlan } from "@/lib/limits";
 import type { Pricing } from "@/lib/pricing";
+import { PLAN_TIER, TIER_LIMITS } from "@/lib/account-plans";
 
 type Tr = ((s: string) => string) & { lang: string };
 const fmt = (n: number) => n.toLocaleString("en-US");
+const sitesLabel = (n: number | null, ar: boolean) => (n === null ? (ar ? "مواقع بلا حد" : "Unlimited sites") : ar ? `${n} مواقع جديدة في الشهر` : `${n} new sites a month`);
+const editsLabel = (n: number | null, ar: boolean) => (n === null ? (ar ? "تعديلات بلا حد" : "Unlimited edits") : ar ? `${n} تعديلات بعد النشر في الشهر` : `${n} post-publish edits a month`);
 
 /** Honest list of what no plan includes. */
 export const NOT_INCLUDED = (ar: boolean) =>
@@ -32,12 +35,13 @@ export function PlanCards({ pr, t, wide }: { pr: Pricing; t: Tr; wide?: boolean 
               <b>{fmt(c.hosting)}</b> {money}{ar ? " في الشهر" : " a month"}
             </p>
             <p className={"mt-1 text-sm font-medium " + (f ? "text-[#FF9B7F]" : "text-[#C8472C]")}>
-              {c.sites === 1 ? (ar ? "موقع واحد" : "One site") : ar ? `حتى ${c.sites} موقع` : `Up to ${c.sites} sites`}
+              {sitesLabel(TIER_LIMITS[PLAN_TIER[p]].sites, ar)}
             </p>
             <ul className="mt-6 flex flex-1 flex-col gap-2.5 text-sm">
               {[
                 `${t("Up to")} ${c.pages} ${t("pages")}`,
-                ar ? `${c.freeEdits} تعديلات مجانية في الشهر، والتعديل الزيادة ${fmt(pr.editFee)} ${money}` : `${c.freeEdits} free edits a month, extra edit ${fmt(pr.editFee)} ${money}`,
+                editsLabel(TIER_LIMITS[PLAN_TIER[p]].edits, ar),
+                ar ? `${TIER_LIMITS[PLAN_TIER[p]].credits} كريديت ذكاء اصطناعي في الشهر` : `${TIER_LIMITS[PLAN_TIER[p]].credits} AI credits a month`,
                 ...c.features.map((x) => t(x)),
               ].map((x) => (
                 <li key={x} className="flex gap-2">
@@ -65,13 +69,7 @@ export function PlanCards({ pr, t, wide }: { pr: Pricing; t: Tr; wide?: boolean 
 export function PricingExtras({ pr, ar }: { pr: Pricing; ar: boolean }) {
   const money = ar ? "جنيه" : "EGP";
   return (
-    <div className="mt-8 grid gap-4 md:grid-cols-2">
-      <div className="rounded-2xl border border-line bg-surface p-5 shadow-ws-sm">
-        <h3 className="font-semibold">{ar ? "دومين خاص (اختياري)" : "Custom domain (optional)"}: +{fmt(pr.domainFee)} {money}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          {ar ? "عنوان بإسمك (زي اسم-مطعمك.com) بدل رابط web-side.pages.dev، فالعميل يثق فيه أكتر ويحفظه أسهل." : "An address with your own name (like your-restaurant.com) instead of web-side.pages.dev: customers trust it more and remember it easier."}
-        </p>
-      </div>
+    <div className="mt-8 grid gap-4">
       <div className="rounded-2xl border border-line bg-surface p-5 shadow-ws-sm">
         <h3 className="font-semibold">{ar ? "الباقات دي مش بتشمل" : "No plan includes"}</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted">{NOT_INCLUDED(ar).join(ar ? "، " : ", ")}. {ar ? "لو محتاج حاجة منهم كلمنا من صفحة الدعم." : "Need one of these? Tell us from the support page."}</p>
@@ -85,10 +83,7 @@ export function CompareTable({ pr, t }: { pr: Pricing; t: Tr }) {
   const rows: [string, (c: Pricing["plans"][SitePlan]) => string][] = [
     [ar ? "رسوم التأسيس (جنيه)" : "Setup (EGP)", (c) => fmt(c.setup)],
     [ar ? "الاستضافة (جنيه في الشهر)" : "Hosting (EGP a month)", (c) => fmt(c.hosting)],
-    [ar ? "عدد المواقع" : "Sites", (c) => String(c.sites)],
     [ar ? "الصفحات لكل موقع" : "Pages per site", (c) => String(c.pages)],
-    [ar ? "تعديلات مجانية في الشهر" : "Free edits a month", (c) => String(c.freeEdits)],
-    [ar ? "التعديل الزيادة (جنيه)" : "Extra edit (EGP)", () => fmt(pr.editFee)],
   ];
   return (
     <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-surface shadow-ws-sm" tabIndex={0} role="region" aria-label={ar ? "مقارنة الباقات" : "Plan comparison"}>
@@ -104,6 +99,16 @@ export function CompareTable({ pr, t }: { pr: Pricing; t: Tr }) {
             <tr key={label} className="border-b border-line last:border-0">
               <th scope="row" className="p-3 text-start font-medium text-muted">{label}</th>
               {SITE_PLANS.map((p) => <td key={p} className="p-3 font-semibold">{fn(pr.plans[p])}</td>)}
+            </tr>
+          ))}
+          {([
+            [ar ? "مواقع جديدة في الشهر" : "New sites a month", "sites"],
+            [ar ? "تعديلات بعد النشر في الشهر" : "Post-publish edits a month", "edits"],
+            [ar ? "كريديت ذكاء اصطناعي في الشهر" : "AI credits a month", "credits"],
+          ] as const).map(([label, key]) => (
+            <tr key={key} className="border-b border-line last:border-0">
+              <th scope="row" className="p-3 text-start font-medium text-muted">{label}</th>
+              {SITE_PLANS.map((p) => <td key={p} className="p-3 font-semibold">{TIER_LIMITS[PLAN_TIER[p]][key] ?? (ar ? "بلا حد" : "Unlimited")}</td>)}
             </tr>
           ))}
         </tbody>
