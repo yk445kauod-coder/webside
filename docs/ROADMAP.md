@@ -11,7 +11,7 @@
 | Growth | 5 | 10 | 200 |
 | Top | unlimited | unlimited | from 1000, more models, BYOK, bring your own agent |
 
-Credit ledger, new prices, hosting far below 1000 EGP/month. Drop custom domains. Rebuild SUDO.
+Credit ledger, new prices, hosting far below 1000 EGP/month. Drop custom domains.
 
 ## Phase 2 - Webby is the builder/editor agent
 Thinking / typing / executing states (orb, shimmer), multi-cursor build animation,
@@ -26,3 +26,11 @@ APK via GitHub CI releases, PWA, SEO/AEO/GEO, animated components, launch copy.
 
 ## Open constraint
 Cloudflare Pages allows 100 projects per account (soft limit), so one project per site does not scale.
+
+## Priority order
+1. Plans, limits, credits, billing view (mostly done; checkout per account remains).
+2. Webby builder/editor agent experience.
+3. Real integrations.
+4. E-commerce, mobile/APK, PWA, SEO/AEO/GEO.
+5. Per-site Pages deployment (not urgent).
+6. Last: redesign SUDO as a proper SaaS admin (tenants, subscriptions, usage, roles, audit log, safe actions).
