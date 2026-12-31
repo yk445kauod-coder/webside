@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/auth";
 import { renderSite } from "@/lib/publish/render";
 import { extractImages } from "@/lib/publish/assets";
 import { canExport, type SubRow } from "@/lib/billing";
+import { listOrders } from "@/lib/account-orders";
 import { folderExport, singleHtml } from "@/lib/export-site";
 import { getDb } from "@/lib/db/runtime";
 import { injectIntegrations, integrationScriptFor } from "@/lib/site-integrations";
@@ -31,7 +32,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
     supabase.from("subscriptions").select("status").eq("site_id", site.id),
     supabase.from("pages").select("key, title, path, blocks").eq("site_id", site.id).order("created_at", { ascending: true }),
   ]);
-  if (!canExport(enforced?.value === true || enforced?.value === "true", (subs ?? []) as Pick<SubRow, "status">[])) {
+  const paidPackage = (await listOrders(await getDb(), user.id)).some((o) => o.status === "active");
+  if (!paidPackage && !canExport(enforced?.value === true || enforced?.value === "true", (subs ?? []) as Pick<SubRow, "status">[])) {
     return text(402, "التصدير بيتفتح بعد دفع الباقة.");
   }
   if (!pages?.length) return text(400, "الموقع لسه فاضي.");

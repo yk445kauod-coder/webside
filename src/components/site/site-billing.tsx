@@ -27,8 +27,7 @@ export function SiteBilling({ site, pricing, methods }: { site: BillingSite; pri
   const [ref, setRef] = useState("");
   const [methodId, setMethodId] = useState(methods[0]?.id ?? "");
   const method = methods.find((m) => m.id === methodId) ?? methods[0];
-  const firstEver = !site.subs.some((x) => x.status === "active");
-  const due = amountFor(pricing, plan, firstEver);
+  const due = amountFor(pricing, plan, false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -85,7 +84,6 @@ export function SiteBilling({ site, pricing, methods }: { site: BillingSite; pri
           </div>
           <p className="text-sm leading-7">
             المطلوب: <b>{due} جنيه</b>
-            {firstEver && pricing.plans[plan].setup > 0 ? <span className="text-muted"> (تأسيس {pricing.plans[plan].setup} + أول شهر استضافة {pricing.plans[plan].hosting})</span> : null}
           </p>
           {methods.length ? (
             <div className="flex flex-col gap-2">

@@ -339,8 +339,7 @@ async function guard(ctx: Ctx, table: string, op: "insert" | "update", row: Row,
   }
   if (table === "subscriptions" && op === "insert" && !sudo) {
     if (!isSitePlan(row.plan)) return { message: "Unknown plan." };
-    const prior = await ctx.db.all("SELECT 1 AS x FROM subscriptions WHERE site_id = ? AND status = 'active' LIMIT 1", [row.site_id]);
-    Object.assign(row, { status: "pending", amount_egp: amountFor(await dbPricing(ctx.db), row.plan, prior.length === 0), period_start: null, period_end: null, reviewed_by: null, reviewed_at: null });
+    Object.assign(row, { status: "pending", amount_egp: amountFor(await dbPricing(ctx.db), row.plan, false), period_start: null, period_end: null, reviewed_by: null, reviewed_at: null });
     const open = await ctx.db.all("SELECT 1 AS x FROM subscriptions WHERE site_id = ? AND status = 'pending'", [row.site_id]);
     if (open.length) return { message: "A subscription request is already waiting for review." };
   }

@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { uuidSchema } from "@/lib/schemas";
 import { isSitePlan } from "@/lib/limits";
+import { getDb } from "@/lib/db/runtime";
+import { PLAN_TIER, TIERS, accountTier } from "@/lib/account-plans";
 
 type Result = { ok: boolean; error?: string };
 
@@ -19,6 +21,8 @@ export async function requestSubscription(siteId: string, plan: string, referenc
   if (!ref.success) return { ok: false, error: ref.error.issues[0]?.message };
   const user = await getSessionUser();
   if (!user) return { ok: false, error: "سجّل دخولك الأول." };
+  const tier = await accountTier(await getDb(), user.id);
+  if (TIERS.indexOf(PLAN_TIER[plan]) > TIERS.indexOf(tier)) return { ok: false, error: "الباقة دي محتاجة ترقية باقة الحساب الأول." };
   const supabase = await createClient();
   const { error } = await supabase
     .from("subscriptions")
