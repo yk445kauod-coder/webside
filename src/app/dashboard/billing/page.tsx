@@ -8,6 +8,8 @@ import { planOf } from "@/lib/limits";
 import { loadPricing, loadMethods } from "@/lib/platform";
 import { getDb } from "@/lib/db/runtime";
 import { accountUsage } from "@/lib/account-plans";
+import { listOrders } from "@/lib/account-orders";
+import { PackageCheckout } from "@/components/site/package-checkout";
 
 export const metadata: Metadata = { title: "الاشتراكات" };
 
@@ -30,6 +32,7 @@ export default async function BillingPage() {
     ["كريديت الذكاء الاصطناعي", usage.credits, usage.limits.credits],
   ];
   const enabled = methods.filter((m) => m.enabled);
+  const orders = await listOrders(await getDb(), user.id);
   const rows = ((sites ?? []) as Omit<BillingSite, "subs">[]).map((s) => ({
     ...s,
     plan: planOf(s.plan),
@@ -53,6 +56,7 @@ export default async function BillingPage() {
           </div>
         ))}
       </section>
+      <PackageCheckout pricing={pricing} methods={enabled} orders={orders} />
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-surface px-4 py-8 text-sm text-muted">اعمل موقع الأول وبعدها اشترك.</p>
       ) : (
