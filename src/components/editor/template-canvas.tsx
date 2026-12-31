@@ -14,6 +14,7 @@ import { changeSection, listSections, sampleMenuSection, themeVars } from "@/lib
 import { prepareTemplate } from "@/lib/template-site";
 import { TEMPLATE_HTML } from "@/lib/template-html";
 import { askAgent, askAgentStep, type AgentMessage } from "@/lib/ai-agent";
+import { SwarmCursors, WebbyStatus, type AgentPhase } from "@/components/agent/webby-agent";
 import { fillTemplate } from "@/lib/template-fill";
 import { reportLink } from "@/lib/support";
 
@@ -34,8 +35,9 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
   const [tab, setTab] = useState<Tab>("ai");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [slots] = useState(() => listSlots(props.templateKey));
-  const [chat, setChat] = useState<(AgentMessage & { done?: number; undo?: TemplateProps })[]>([{ role: "assistant", content: "قولّي أعدّل إيه: نصوص، خط، ألوان، أو ضيف أصناف للمنيو." }]);
+  const [chat, setChat] = useState<(AgentMessage & { done?: number; undo?: TemplateProps })[]>([{ role: "assistant", content: "أنا Webby، اللي ببني موقعك. قولّي أعدّل إيه: نصوص، خط، ألوان، أو ضيف أصناف للمنيو." }]);
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<AgentPhase>("idle");
   const [err, setErr] = useState<string | null>(null);
   const [bulk, setBulk] = useState("");
   const [qn, setQn] = useState("");
@@ -104,23 +106,27 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
     setChat((m) => [...m, { role: "user", content: t }]);
     setQ("");
     setBusy(true);
+    setPhase("thinking");
     setErr(null);
+    // Keeps the build animation visible for a moment after changes land.
+    const show = async () => { setPhase("executing"); await new Promise((r) => setTimeout(r, 1500)); };
     try {
       const hist = chat.slice(1).map(({ role, content }) => ({ role, content }));
       const before = latest.current;
       // First choice: native tool calling (Vercel AI SDK on the router) in a multi-step loop. If the router cannot do it, the JSON path below still works.
       let viaTools: LoopResult | null = null;
       try {
-        viaTools = await runAgentLoop({ system: agentSystem(slots.texts, before), history: hist, request: t, props: before, slotCount: slots.texts.length, imageCount: slots.images.length, step: (sys, msgs) => askAgentStep(sys, msgs) });
+        viaTools = await runAgentLoop({ system: agentSystem(slots.texts, before), history: hist, request: t, props: before, slotCount: slots.texts.length, imageCount: slots.images.length, step: (sys, msgs) => { setPhase(msgs.at(-1)?.role === "tool" ? "executing" : "thinking"); return askAgentStep(sys, msgs); } });
       } catch {
         viaTools = null;
       }
       if (viaTools && (viaTools.applied || viaTools.text)) {
-        if (viaTools.applied) apply(viaTools.props);
+        if (viaTools.applied) { apply(viaTools.props); await show(); }
         setChat((m) => [...m, { role: "assistant", content: honestReply(viaTools.text || "تمام.", viaTools.requested, viaTools.applied), done: viaTools.applied, undo: viaTools.applied ? before : undefined }]);
         return;
       }
       const base = [...hist, { role: "user" as const, content: `${templatePrompt(slots.texts, before)}\n\nOwner request: ${t}` }];
+      setPhase("writing");
       const raw = await askAgent(base, undefined, "editor");
       const first = parseTplReply(raw);
       const { ops, parsed } = first;
@@ -143,12 +149,13 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
           /* keep the first result */
         }
       }
-      if (res.applied) apply(res.props);
+      if (res.applied) { apply(res.props); await show(); }
       setChat((m) => [...m, { role: "assistant", content: honestReply(reply, total, res.applied), done: res.applied, undo: res.applied ? before : undefined }]);
     } catch (e) {
       setErr((e as Error).message === "credits" ? "رصيد الذكاء الاصطناعي الشهري خلص. رقّي الباقة أو استنى الشهر الجديد." : (e as Error).message === "rate" ? "استنى لحظة وجرّب تاني." : "المساعد مش متاح دلوقتي. تقدر تعدّل بإيدك.");
     } finally {
       setBusy(false);
+      setPhase("idle");
     }
   }
 
@@ -272,6 +279,7 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
           sandbox="allow-scripts"
           className={"h-full border-0 bg-white " + (device === "mobile" ? "w-[390px] shadow-ws" : "w-full")}
         />
+        <SwarmCursors active={phase === "executing" || filling} />
         {panel ? (
           <aside className="absolute inset-y-0 start-0 z-10 flex w-full max-w-sm flex-col border-e border-line bg-surface shadow-ws">
             <link rel="stylesheet" href={fontsLink(FONTS.map((f) => f.name))} />
@@ -327,7 +335,7 @@ export function TemplateCanvas({ props, onChange, siteName }: { props: TemplateP
                       ))}
                     </div>
                   ) : null}
-                  {busy ? <p className="inline-flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" aria-hidden />بنفّذ…</p> : null}
+                  <WebbyStatus phase={phase} />
                   {err ? (
                     <p role="alert" className="text-sm text-danger">
                       {err}{" "}
