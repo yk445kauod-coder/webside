@@ -2,40 +2,14 @@ import { getLang } from "@/lib/lang";
 import { tr } from "@/lib/i18n";
 import { LangProvider } from "@/components/lang";
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Fraunces, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
 import { PwaRegister } from "@/components/pwa/pwa";
 import { siteOrigin } from "@/lib/site-origin";
 
-// Brand type: IBM Plex Sans Arabic for Arabic, IBM Plex Sans for Latin text,
-// Fraunces (a warm, sturdy display serif) for English headlines.
-const sans = IBM_Plex_Sans({
-  variable: "--font-ws-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const arabic = IBM_Plex_Sans_Arabic({
-  variable: "--font-ws-arabic",
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const display = Fraunces({
-  variable: "--font-ws-display",
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  display: "swap",
-});
-
-const mono = JetBrains_Mono({
-  variable: "--font-ws-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
+// Brand fonts load in the browser. Fetching them during the build (next/font) broke deployments.
+const FONTS =
+  "https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono&display=swap";
 
 export const metadata: Metadata = {
   applicationName: "WebSide",
@@ -73,7 +47,11 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const lang = await getLang();
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`${sans.variable} ${arabic.variable} ${display.variable} ${mono.variable} h-full antialiased`}>
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className="h-full antialiased">
+      <head>
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={FONTS} />
+      </head>
       <body className="min-h-full">
         <LangProvider lang={lang}>
         <a href="#main" className="ws-skip">

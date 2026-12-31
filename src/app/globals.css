@@ -545,3 +545,10 @@ button, a, summary, [role="button"], input, select, textarea { touch-action: man
 
 /* Never let a decorative element create sideways scrolling on phones. */
 html,body{overflow-x:clip}
+
+:root {
+  --font-ws-sans: "IBM Plex Sans";
+  --font-ws-arabic: "IBM Plex Sans Arabic";
+  --font-ws-display: "Fraunces";
+  --font-ws-mono: "JetBrains Mono";
+}
