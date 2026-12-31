@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Sparkles, Send } from "lucide-react";
 import { askAgent, type AgentMessage } from "@/lib/ai-agent";
+import { WebbyStatus } from "@/components/agent/webby-agent";
 import { SITE_TYPES, type WizardInput } from "@/lib/wizard";
 
 export const EXTRACT = 'Return ONLY a JSON object, no prose, with keys: type (one of ' + SITE_TYPES.join("|") + '), name, tagline, about, phone, address, offerings (array of up to 6 {heading,text}). Use "" for anything the owner did not say. Write values in the owner\'s language.';
@@ -30,7 +31,7 @@ export function parseBrief(raw: string): Partial<WizardInput> | null {
   }
 }
 
-const HELLO: AgentMessage = { role: "assistant", content: "أنا مساعد WebSide. احكيلي شغلك في جملتين وأنا أساعدك تختار الشكل والأقسام المناسبة." };
+const HELLO: AgentMessage = { role: "assistant", content: "أنا Webby، وكيل بناء المواقع في WebSide. احكيلي شغلك في جملتين وأنا أساعدك تختار الشكل والأقسام المناسبة." };
 
 /** Smart onboarding agent: a short chat that helps the owner describe the business. */
 export function AgentChat({ onApply }: { onApply?: (patch: Partial<WizardInput>) => void }) {
@@ -77,22 +78,22 @@ export function AgentChat({ onApply }: { onApply?: (patch: Partial<WizardInput>)
     return (
       <button type="button" onClick={() => setOpen(true)}
         className="fixed bottom-4 end-4 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-semibold text-canvas shadow-lg">
-        <Sparkles className="size-4 text-orange" aria-hidden /> مساعد WebSide
+        <Sparkles className="size-4 text-orange" aria-hidden /> Webby
       </button>
     );
   }
   return (
-    <div dir="rtl" role="dialog" aria-label="مساعد WebSide"
+    <div dir="rtl" role="dialog" aria-label="Webby"
       className="fixed inset-x-3 bottom-3 z-40 flex max-h-[70dvh] flex-col rounded-2xl border border-line bg-canvas shadow-2xl sm:inset-x-auto sm:end-4 sm:w-96">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <span className="inline-flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-orange" aria-hidden /> مساعد WebSide</span>
+        <span className="inline-flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-orange" aria-hidden /> Webby</span>
         <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted" aria-label="إغلاق">إغلاق</button>
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
         {msgs.map((m, i) => (
           <p key={i} className={m.role === "user" ? "ms-8 rounded-xl bg-ink px-3 py-2 text-sm text-canvas" : "me-8 rounded-xl bg-orange/10 px-3 py-2 text-sm"}>{m.content}</p>
         ))}
-        {busy ? <p className="text-sm text-muted">بكتب…</p> : null}
+        <WebbyStatus phase={busy ? "writing" : "idle"} />
         {err ? <p className="text-sm text-danger" role="alert">{err}</p> : null}
         <div ref={end} />
       </div>
