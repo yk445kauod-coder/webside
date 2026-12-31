@@ -19,16 +19,7 @@ export const monthStart = (now = new Date()) => new Date(Date.UTC(now.getUTCFull
 
 export async function accountTier(db: Db, userId: string): Promise<Tier> {
   const row = (await db.all("SELECT tier FROM account_plans WHERE user_id = ?", [userId]))[0];
-  const manual: Tier = isTier(row?.tier) ? row.tier : "starter";
-  // A running paid subscription lifts the account too; the higher of the two wins.
-  const paid = await db.all(
-    "SELECT s.plan AS plan FROM subscriptions s JOIN sites t ON t.id = s.site_id WHERE t.owner_id = ? AND s.status = 'active' AND s.period_end > ?",
-    [userId, new Date().toISOString()],
-  );
-  return paid.reduce<Tier>((best, p) => {
-    const tier = PLAN_TIER[String(p.plan)] ?? "starter";
-    return TIERS.indexOf(tier) > TIERS.indexOf(best) ? tier : best;
-  }, manual);
+  return isTier(row?.tier) ? row.tier : "starter";
 }
 
 export async function setAccountTier(db: Db, userId: string, tier: Tier): Promise<void> {
