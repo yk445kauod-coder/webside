@@ -5,6 +5,8 @@ import { ReviewButtons, EnforceToggle } from "@/components/site/sudo-billing";
 import { PLAN_LIMITS, planOf } from "@/lib/limits";
 import { daysLeft, isLive, type SubRow } from "@/lib/billing";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { getDb } from "@/lib/db/runtime";
+import { decideOrder } from "./order-actions";
 
 export const metadata: Metadata = { title: "Billing · SUDO" };
 
@@ -28,6 +30,7 @@ export default async function SudoBillingPage() {
   const soon = live.filter((r) => daysLeft(r) <= 5);
   const mrr = live.reduce((n, r) => n + r.amount_egp, 0);
   const enforced = cfg?.[0]?.value === true;
+  const orders = await (await getDb()).all("SELECT o.id, o.plan, o.amount_egp, o.reference, u.email FROM account_orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'pending' ORDER BY o.created_at", []);
 
   return (
     <div className="flex flex-col gap-8">
@@ -42,6 +45,25 @@ export default async function SudoBillingPage() {
         <Stat label="Monthly revenue (EGP)" value={mrr} />
       </dl>
       <EnforceToggle on={enforced} />
+
+      {orders.length ? (
+        <section>
+          <h2 className="ws-h2 mb-3">Account packages waiting</h2>
+          <ul className="flex flex-col gap-3">
+            {orders.map((o) => (
+              <li key={String(o.id)} className="rounded-2xl border border-line bg-surface p-4">
+                <p className="font-medium">{String(o.email)} · {String(o.plan)} · {String(o.amount_egp)} EGP</p>
+                <p className="text-sm text-muted">Reference: {String(o.reference)}</p>
+                <form action={decideOrder} className="mt-3 flex gap-2">
+                  <input type="hidden" name="id" value={String(o.id)} />
+                  <button name="decision" value="approve" className="h-11 rounded-xl border border-line px-4 text-sm font-semibold">Approve</button>
+                  <button name="decision" value="reject" className="h-11 rounded-xl border border-line px-4 text-sm text-danger">Reject</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section>
         <h2 className="ws-h2 mb-3">Waiting for review</h2>
