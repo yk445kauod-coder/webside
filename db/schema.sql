@@ -223,3 +223,15 @@ CREATE TABLE IF NOT EXISTS rate_hits (
   at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rate_hits_idx ON rate_hits(key, at);
+
+CREATE TABLE IF NOT EXISTS account_orders (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  amount_egp INTEGER NOT NULL,
+  reference TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  reviewed_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS account_orders_one_pending ON account_orders(user_id) WHERE status = 'pending';
