@@ -3,9 +3,10 @@
 import { cleanPhone } from "@/lib/phone";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles, Send, Loader2 } from "lucide-react";
+import { Sparkles, Send } from "lucide-react";
 import { createTemplateSite } from "@/app/dashboard/actions";
 import { fillMenu, fillTemplate } from "@/lib/template-fill";
+import { SwarmCursors, WebbyStatus } from "@/components/agent/webby-agent";
 import { TEMPLATE_CATALOG } from "@/lib/template-site";
 
 const TYPES = [
@@ -50,6 +51,7 @@ export function AiOnboarding() {
   const [text, setText] = useState("");
   const [perr, setPerr] = useState("");
   const [building, setBuilding] = useState<string | null>(null);
+  const [chosen, setChosen] = useState("");
   const [error, setError] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -72,6 +74,7 @@ export function AiOnboarding() {
   async function build(d: Answers) {
     setError(null);
     setBuilding("بكتب محتوى موقعك جوه القالب…");
+    setChosen(d.template);
     const texts = await fillTemplate(
       { templateKey: d.template, name: d.name, about: d.about, phone: d.phone, address: d.address, lang: d.lang },
       (done, total) => setBuilding(`بكتب محتوى موقعك جوه القالب… ${done}/${total}`),
@@ -121,7 +124,17 @@ export function AiOnboarding() {
             ? "me-10 w-fit max-w-[85%] rounded-2xl rounded-ss-sm bg-orange/10 px-4 py-3 text-[15px] leading-relaxed"
             : "ms-auto me-10 w-fit max-w-[85%] rounded-2xl rounded-se-sm bg-ink px-4 py-3 text-[15px] text-canvas"}>{b.text}</p>
         ))}
-        {building ? <p className="inline-flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" aria-hidden />{building}</p> : null}
+        {building ? (
+          <div className="space-y-3">
+            <WebbyStatus phase="executing" />
+            <p className="text-sm text-muted">{building}</p>
+            <div className="relative max-w-2xl overflow-hidden rounded-2xl border border-line bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/templates/premium/${chosen}/thumb.png`} alt="" className="aspect-[16/10] w-full object-cover object-top" />
+              <SwarmCursors active />
+            </div>
+          </div>
+        ) : null}
         {error ? <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
         <div ref={end} />
       </div>
