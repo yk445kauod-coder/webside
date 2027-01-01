@@ -10,7 +10,8 @@ const json = (body: unknown, status: number) => NextResponse.json(body, { status
 
 export async function POST(req: Request) {
   const origin = req.headers.get("origin");
-  if (!origin || new URL(origin).host !== req.headers.get("host")) return json({ error: "origin" }, 403);
+  // "null" is the origin of a sandboxed preview frame.
+  if (!origin || origin === "null" || new URL(origin).host !== req.headers.get("host")) return json({ error: "origin" }, 403);
   const user = await getSessionUser();
   if (!user) return json({ error: "sign in" }, 401);
   const text = await req.text();
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
       method: "POST",
       headers: { "content-type": "application/json", "x-router-key": process.env.AI_ROUTER_KEY ?? "", "x-visitor": user.id },
       body: text,
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(body.mode === "studio" ? 55_000 : 45_000),
     });
     if (!res.ok) {
       await refundUsage(db, charge);
