@@ -1,12 +1,11 @@
 'use client';
-// From ibelick/motion-primitives (components/core/text-shimmer.tsx), MIT. See THIRD_PARTY_NOTICES.md.
-import React, { useMemo, type JSX } from 'react';
+// Adapted from ibelick/motion-primitives (components/core/text-shimmer.tsx), MIT (always a <p>). See THIRD_PARTY_NOTICES.md.
+import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
 const cn = (...c: (string | undefined)[]) => c.filter(Boolean).join(' ');
 
 export type TextShimmerProps = {
   children: string;
-  as?: React.ElementType;
   className?: string;
   duration?: number;
   spread?: number;
@@ -14,19 +13,17 @@ export type TextShimmerProps = {
 
 function TextShimmerComponent({
   children,
-  as: Component = 'p',
   className,
   duration = 2,
   spread = 2,
 }: TextShimmerProps) {
-  const MotionComponent = useMemo(() => motion.create(Component as keyof JSX.IntrinsicElements), [Component]);
 
   const dynamicSpread = useMemo(() => {
     return children.length * spread;
   }, [children, spread]);
 
   return (
-    <MotionComponent
+    <motion.p
       className={cn(
         'relative inline-block bg-[length:250%_100%,auto] bg-clip-text',
         'text-transparent [--base-color:#a1a1aa] [--base-gradient-color:#000]',
@@ -49,7 +46,7 @@ function TextShimmerComponent({
       }
     >
       {children}
-    </MotionComponent>
+    </motion.p>
   );
 }
 
