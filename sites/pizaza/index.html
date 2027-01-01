@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizaza</title>
+<meta name="description" content="Pizaza">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#D62828">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pizaza">
+<meta property="og:title" content="Pizaza">
+<meta property="og:description" content="Pizaza">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pizaza">
+<meta name="twitter:description" content="Pizaza">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23D62828'/><path d='M32 8L56 52H8z' fill='%23FCBF49'/><circle cx='30' cy='36' r='4' fill='%23D62828'/><circle cx='38' cy='44' r='4' fill='%23D62828'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--rd:#D62828;--rd-d:#A91E1E;--yl:#FCBF49;--gn:#2A9D8F;--bk:#1D1A17;--cr:#FFF6E9;--tx:#2A2320;--mu:#766A62;--ln:#F0DEC6;--d:"Titan One",Impact,sans-serif;--b:"Rubik",system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:var(--b);font-size:17px;line-height:1.55;color:var(--tx);background:var(--cr)}
+img,svg{max-width:100%;height:auto;display:block}a{color:inherit}h1,h2,h3{font-family:var(--d);font-weight:400;margin:0;line-height:1;color:var(--bk)}h3{font-family:var(--b);font-weight:700}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}.skip{position:absolute;left:-999px}.skip:focus{left:10px;top:10px;background:var(--yl);padding:8px;z-index:99}:focus-visible{outline:3px solid var(--gn);outline-offset:2px;border-radius:8px}
+.hd{background:var(--rd);color:#fff;position:sticky;top:0;z-index:40}.nav{display:flex;align-items:center;gap:20px;height:70px}
+.logo{font-family:var(--d);font-size:28px;text-decoration:none;color:#fff}.logo span{color:var(--yl)}
+.menu{display:flex;gap:22px;list-style:none;margin:0 auto 0 20px;padding:0;font-weight:700}.menu a{text-decoration:none}.menu a:hover{color:var(--yl)}
+.cart{background:var(--yl);color:var(--bk);border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;margin-left:auto}
+.burger{display:none;background:none;border:2px solid #fff;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:14px 26px;border-radius:14px;font-weight:700;text-decoration:none;border:0;font-family:var(--b);font-size:17px;cursor:pointer}
+.btn-r{background:var(--rd);color:#fff}.btn-r:hover{background:var(--rd-d)}.btn-y{background:var(--yl);color:var(--bk)}
+.hero{padding:40px 0 60px}.hg{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}.hero h1{font-size:clamp(52px,7.6vw,110px);color:var(--rd)}.hero p{font-size:20px;margin:18px 0 22px;max-width:40ch}
+.chk{display:flex;background:#fff;border:3px solid var(--bk);border-radius:16px;overflow:hidden;max-width:460px}.chk input{flex:1;border:0;padding:12px 14px;font:inherit;min-width:0}.chk input:focus{outline:none}.chk button{background:var(--bk);color:#fff;border:0;padding:0 18px;font:inherit;font-weight:700;cursor:pointer}
+.eta{margin-top:10px;font-weight:700;min-height:26px}.hi img{border-radius:50%;aspect-ratio:1/1;object-fit:cover;width:100%;border:10px solid #fff;box-shadow:0 30px 60px -30px rgba(0,0,0,.4)}
+.deals{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.deal{border-radius:22px;padding:24px;color:#fff}.deal h3{font-family:var(--d);font-weight:400;font-size:34px;color:#fff}.deal p{margin:6px 0 0}
+section{padding:60px 0}.sh{display:flex;justify-content:space-between;align-items:end;gap:14px;margin-bottom:22px;flex-wrap:wrap}.sh h2{font-size:clamp(40px,5vw,64px)}
+.bld{display:grid;grid-template-columns:1fr 1fr;gap:30px;background:#fff;border:3px solid var(--bk);border-radius:28px;padding:30px}
+.pv{text-align:center}.pv svg{width:100%;max-width:340px;margin:0 auto}.pv .am{font-family:var(--d);font-size:48px;color:var(--rd);margin:10px 0}
+.grp{margin-bottom:18px}.grp>b{display:block;margin-bottom:8px}.opts{display:flex;gap:8px;flex-wrap:wrap}.opts button{border:2px solid var(--ln);background:var(--cr);border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;color:var(--tx)}
+.opts button[aria-pressed=true]{background:var(--bk);border-color:var(--bk);color:#fff}.opts small{display:block;font-weight:400;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.p{background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;border:2px solid var(--ln)}
+.p img{aspect-ratio:16/10;object-fit:cover;width:100%}.p .bd{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}.p h3{font-size:21px}.p p{margin:0;color:var(--mu);font-size:15px}
+.p .rw{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px}.p b{font-size:20px}.p button{background:var(--rd);color:#fff;border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}
+.tg{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:#E5F4F2;color:var(--gn);align-self:flex-start}.tg.hot{background:#FDE7E7;color:var(--rd)}
+.faq details{border-bottom:2px solid var(--ln);padding:14px 0}.faq summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none}.faq summary::-webkit-details-marker{display:none}.faq p{color:var(--mu);margin:8px 0 0}
+footer{background:var(--bk);color:#BFB3A8;padding:36px 0;font-size:15px}.ft{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}footer a{color:var(--yl)}
+.dr{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:#fff;z-index:60;transform:translateX(100%);transition:.3s;display:flex;flex-direction:column;box-shadow:-10px 0 30px rgba(0,0,0,.2)}.dr.open{transform:none}
+.dr .h{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:2px solid var(--ln)}.dr .h button{border:0;background:none;font-size:26px;cursor:pointer}.dr .it{flex:1;overflow:auto;padding:8px 20px}
+.ci{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:15px}.ci button{border:0;background:none;color:var(--rd);cursor:pointer;font:inherit;font-size:13px}.dr .f{padding:18px 20px;border-top:2px solid var(--ln)}
+@media(max-width:960px){.menu{display:none}.burger{display:block}.menu.open{display:flex;flex-direction:column;position:absolute;top:70px;left:0;right:0;background:var(--rd);padding:18px 20px;gap:12px;margin:0}
+.hg,.bld{grid-template-columns:1fr}.deals,.grid{grid-template-columns:1fr 1fr}.hi{max-width:420px;margin:0 auto}}
+@media(max-width:560px){.deals,.grid{grid-template-columns:1fr}.bld{padding:18px}}
+.hg>*{min-width:0}.hero h1{overflow-wrap:break-word}
+
+</style>
+<style id="ws-noexample">#hrs,#open,#now,#nowd,#dot,.hrs,.diet,.tg,.rv,#reviews,#testimonials,.reviews,.testimonials,.testimonial{display:none!important}</style><style id="ws-base">html{overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}body{overflow-x:clip;max-width:100vw}img,video,iframe,canvas,svg{max-width:100%}img,video{height:auto}table{max-width:100%}.skip:not(:focus){left:0!important;right:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)}pre,code{overflow-wrap:anywhere}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;600;700&family=Tajawal:wght@400;600;700&display=swap"><style id="ws-custom">body,p,li,a,button,input,textarea,select,label,td,th,span:not([class*="icon"]):not([class*="fa-"]),div:not([class*="icon"]):not([class*="fa-"]){font-family:'Tajawal',system-ui,sans-serif !important}h1,h2,h3,h4,h5,h6,[class*="title"],[class*="heading"],[class*="logo"],[class*="brand"]{font-family:'El Messiri',system-ui,sans-serif !important}:root{--d:'El Messiri',system-ui,sans-serif;--b:'Tajawal',system-ui,sans-serif}</style><style id="ws-moves">[data-ws-m="t9"]{display:inline-block;transform:translate(-3px,-3px)}[data-ws-m="t2"]{display:inline-block;transform:translate(-9px,22px)}[data-ws-m="t10"]{display:inline-block;transform:translate(-15px,-2px)}[data-ws-m="t12"]{display:inline-block;transform:translate(10px,-6px)}[data-ws-m="t60"]{display:inline-block;transform:translate(172px,198px)}[data-ws-m="t59"]{display:inline-block;transform:translate(-7px,18px)}[data-ws-m="t63"]{display:inline-block;transform:translate(-17px,-83px)}</style></head>
+<body>
+<a class="skip" href="#main">انتقل للمحتوى</a>
+<!-- Template notice bar: delete this block before you publish your own site -->
+<header class="hd"><nav class="wrap nav" aria-label="Main"><a href="#" class="logo"><span data-ws-m="t2">بيزا</span><span>Pizaza</span></a><ul class="menu" id="menu"><li><a href="#build">اطلب بيتزتك</a></li><li><a href="#menu-sec">المنيو</a></li><li><a href="#deals">العروض</a></li><li><a href="#faq">مساعدة</a></li></ul><button class="cart" type="button" id="cb">🛒 <span id="ct">—</span></button><button class="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu">☰</button></nav></header>
+<main id="main">
+<section class="hero" aria-labelledby="h1"><div class="wrap hg"><div><h1 id="h1"><span data-ws-m="t9">بيتزا Pizaza: طعم إيطالي أصيل يصلك ساخناً في 30 دقيقة.</span></h1><p><span data-ws-m="t10">بيتزا إيطالي بأجود المكونات الطازجة وعجينة مخمرة بعناية. اطلبها الآن واستمتع بطعم لا يقاوم، تواصل معنا عبر واتساب: +201277593815</span></p>
+<form class="chk" id="pc" aria-label="Check delivery time"><label class="skip" for="pcode">منطقتك في المدينة</label><input id="pcode" placeholder="اكتب هنا" autocomplete="postal-code"><button type="submit"><span data-ws-m="t12">تأكيد</span></button></form><p class="eta" id="eta" aria-live="polite"></p><a href="#build" class="btn btn-r">صمم البيتزا الخاصة بك</a></div>
+<div class="hi"><img src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=900&q=80&auto=format&fit=crop" alt="" width="900" height="900" fetchpriority="high"></div></div></section>
+<section id="deals" aria-labelledby="d1" style="padding-top:0"><div class="wrap"><h2 id="d1" class="skip">العروض</h2><div class="deals"><div class="deal" style="background:var(--rd)"><h3>عرض الثلاثاء المميز</h3><p>اشتري بيتزا كبيرة واحصل على الثانية مجاناً. كل يوم ثلاثاء.</p></div><div class="deal" style="background:var(--gn)"><h3>وجبة العائلة</h3><p>2 بيتزا كبيرة، خبز بالثوم، صوص، ومشروب بارد.</p></div><div class="deal" style="background:var(--bk)"><h3>توصيل سريع</h3><p>توصيل مجاني للطلبات الكبيرة داخل نطاق منطقتنا.</p></div></div></div></section>
+<section id="build" aria-labelledby="b1"><div class="wrap"><div class="sh"><h2 id="b1">صمم بيتزتك</h2><p style="color:var(--mu);margin:0">اختر الإضافات اللي بتحبها لبيتزا Pizaza.</p></div><div class="bld">
+<div class="pv" aria-live="polite"><svg viewBox="0 0 300 300" id="pz" role="img" aria-label="Preview of your pizza"></svg><h3 id="pn">بيتزا نابوليتان كبيرة، مارجريتا</h3><div class="am"><span id="pp">—</span></div><button class="btn btn-r" type="button" id="padd">أضف للطلب</button></div>
+<div><div class="grp"><b>المقاس</b><div class="opts" id="sz"><button type="button" aria-pressed="false" data-v="Small" data-p="7" data-r="96">صغير<small>10 بوصة</small></button><button type="button" aria-pressed="false" data-v="Medium" data-p="9" data-r="112">وسط<small>12 بوصة</small></button><button type="button" aria-pressed="true" data-v="Large" data-p="11" data-r="128">كبير<small>حجم البيتزا</small></button></div></div>
+<div class="grp"><b>نوع العجينة</b><div class="opts" id="cr"><button type="button" aria-pressed="true" data-v="Neapolitan" data-p="0" data-c="#E9B872">نابوليتان</button><button type="button" aria-pressed="false" data-v="Thin and crispy" data-p="0" data-c="#DDA15E">رفيعة</button><button type="button" aria-pressed="false" data-v="Gluten free" data-p="2" data-c="#E4C590">خالية من الجلوتين</button></div></div>
+<div class="grp"><b>إضافات مميزة</b><div class="opts" id="tp"><button type="button" aria-pressed="false" data-v="Pepperoni" data-c="#B23A2E" data-s="c">بيبروني</button><button type="button" aria-pressed="false" data-v="Mushrooms" data-c="#A58B6F" data-s="m">مشروم</button><button type="button" aria-pressed="false" data-v="Peppers" data-c="#3A9D4A" data-s="s">فلفل</button><button type="button" aria-pressed="false" data-v="Olives" data-c="#2D2A26" data-s="o">زيتون</button><button type="button" aria-pressed="false" data-v="Red onion" data-c="#8E3B8E" data-s="s">بصل أحمر</button><button type="button" aria-pressed="false" data-v="Basil" data-c="#2E8B3E" data-s="l">ريحان طازج</button><button type="button" aria-pressed="false" data-v="Chilli" data-c="#E03A1E" data-s="s">فلفل حار</button><button type="button" aria-pressed="false" data-v="Pineapple" data-c="#F2C94C" data-s="m">أناناس</button></div></div></div></div></div></section>
+<section id="menu-sec" aria-labelledby="m1"><div class="wrap"><div class="sh"><h2 id="m1">قائمة البيتزا</h2></div><div class="grid" id="grid"></div></div></section>
+<section id="faq" aria-labelledby="f1" style="padding-top:0"><div class="wrap" style="max-width:820px"><h2 id="f1" style="font-size:52px;margin-bottom:10px">المساعدة</h2><div class="faq">
+<details open><summary>ما هي مدة توصيل البيتزا؟</summary><p>نحرص على وصول طلبك ساخناً في أسرع وقت ممكن. يمكنك التواصل معنا عبر واتساب لمعرفة حالة طلبك.</p></details>
+<details><summary>هل توفرون بيتزا خالية من الجلوتين؟</summary><p>نعم، نوفر خيارات متنوعة. يرجى سؤال موظفنا عن المكونات المتاحة عند الطلب.</p></details>
+<details><summary>هل يمكنني استلام طلبي بنفسي؟</summary><p>بالطبع، يمكنك اختيار الاستلام من الفرع عند إتمام الطلب وسيكون جاهزاً في وقت قصير.</p></details></div></div></section>
+</main>
+<footer><div class="wrap ft"><span>© <span id="yr">2026</span> Pizaza، بيتزا طازجة ومميزة</span><span>صورنا: <a href="https://unsplash.com" rel="noopener">معرض الصور</a> · <a href="#">WebSide</a></span></div></footer>
+<aside class="dr" id="dr" aria-label="Your order" aria-hidden="true"><div class="h"><h2 style="font-size:30px"><span data-ws-m="t59">طلبك</span></h2><button type="button" id="dx" aria-label="Close order"><span data-ws-m="t60">×</span></button></div><div class="it" id="it"></div><div class="f"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:19px;margin-bottom:12px"><span>الإجمالي</span><span><span id="ct2">—</span></span></div><button class="btn btn-r" type="button" style="width:100%"><span data-ws-m="t63">إتمام الطلب</span></button></div></aside>
+<script>
+const $=id=>document.getElementById(id);const on=id=>$(id).querySelector('[aria-pressed=true]');let cart=[];
+['sz','cr'].forEach(id=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+$('tp').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');draw()};
+function draw(){const s=on('sz'),c=on('cr'),T=[...$('tp').querySelectorAll('[aria-pressed=true]')],r=+s.dataset.r;
+let g=`<circle cx="150" cy="150" r="${r+12}" fill="${c.dataset.c}"/><circle cx="150" cy="150" r="${r}" fill="#C8412F"/><circle cx="150" cy="150" r="${r-6}" fill="#F4E3B8" opacity=".85"/>`;
+T.forEach((t,k)=>{for(let i=0;i<9;i++){const a=i*0.7+k*1.3,d=(0.25+((i*37+k*17)%60)/100)*(r-16),x=150+Math.cos(a)*d,y=150+Math.sin(a)*d,col=t.dataset.c;
+g+=t.dataset.s==='c'?`<circle cx="${x}" cy="${y}" r="11" fill="${col}"/>`:t.dataset.s==='o'?`<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${col}" stroke-width="3"/>`:t.dataset.s==='l'?`<ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="${col}" transform="rotate(${a*50} ${x} ${y})"/>`:t.dataset.s==='m'?`<path d="M${x-7} ${y}a7 7 0 0 1 14 0z" fill="${col}"/>`:`<rect x="${x-8}" y="${y-2}" width="16" height="4" rx="2" fill="${col}" transform="rotate(${a*60} ${x} ${y})"/>`}});
+$('pz').innerHTML=g;const p=+s.dataset.p+ +c.dataset.p+T.length*1.2;$('pp').textContent=p.toFixed(2);$('pn').textContent=`${s.dataset.v} ${c.dataset.v.toLowerCase()}, ${T.length?T.map(t=>t.dataset.v.toLowerCase()).join(', '):'Margherita'}`}draw();
+function render(){const t=cart.reduce((a,c)=>a+c[1],0);$('ct').textContent=t.toFixed(2);$('ct2').textContent=t.toFixed(2);$('it').innerHTML=cart.length?cart.map((c,i)=>`<div class="ci"><span>${c[0]}</span><span>ج.م ${c[1].toFixed(2)} <button type="button" data-rm="${i}">حذف</button></span></div>`).join(''):'<p style="color:var(--mu);text-align:center;padding:40px 0">سلة طلباتك فارغة حالياً.</p>'}
+const open=o=>{$('dr').classList.toggle('open',o);$('dr').setAttribute('aria-hidden',!o)};$('cb').onclick=()=>open(true);$('dx').onclick=()=>open(false);
+$('it').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;cart.splice(+b.dataset.rm,1);render()};
+$('padd').onclick=()=>{cart.push([$('pn').textContent,+$('pp').textContent]);render();open(true)};
+const P=[["Margherita","صلصة طماطم، جبنة موزاريلا، ريحان، زيت زيتون",9.5,"1574071318508-1cdbab80d002","Veggie"],["Diavola","سلامي حار، فلفل، جبنة موزاريلا، عسل",12,"1513104890138-7c749659a591","Hot"],["Garden","فلفل ألوان، بصل، مشروم، زيتون",11,"1565299624946-b28f40a0ae38","Veggie"]];
+$('grid').innerHTML=P.map((p,i)=>`<article class="p"><img src="https://images.unsplash.com/photo-${p[3]}?w=600&h=375&q=75&auto=format&fit=crop" alt="" width="600" height="375" loading="lazy"><div class="bd"><span class="tg ${p[4]==='Hot'?'hot':''}">${p[4]}</span><h3>${p[0]}</h3><p>${p[1]}</p><div class="rw"><b>ج.م ${p[2].toFixed(2)}</b><button type="button" data-i="${i}">إضافة</button></div></div></article>`).join('');
+$('grid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const p=P[b.dataset.i];cart.push([p[0]+' (large)',p[2]]);render();open(true)};render();
+$('pc').onsubmit=e=>{e.preventDefault();const v=$('pcode').value.trim().toUpperCase();if(!v){$('eta').textContent='من فضلك أدخل منطقة التوصيل.';return}
+$('eta').textContent=/^M\d/.test(v)?`🛵 أخبار رائعة! نحن نوصل إلى ${v} in about ${22+v.length*2} minutes.`:`عذراً، لا نقوم بالتوصيل إلى ${v} yet. You can still order for collection.`};
+</script>
+<script>
+(()=>{const b=document.querySelector('.burger'),m=document.getElementById('menu'),y=document.getElementById('yr');
+if(b&&m){b.addEventListener('click',()=>{const o=m.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+m.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{m.classList.remove('open');b.setAttribute('aria-expanded',false)}))}
+if(y)y.textContent=new Date().getFullYear()})();
+</script>
+</body>
+</html>
