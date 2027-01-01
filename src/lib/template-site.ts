@@ -9,44 +9,7 @@ import { MENU_PAGE_MIN, menuCount, menuHtml, menuPageHtml, menuTeaserHtml, norma
 /** Page-block type that holds a whole ready-made template. */
 export const TEMPLATE_SITE = "TemplateSite";
 
-export const TEMPLATE_CATALOG = [
-  { key: "restaurant", name: "Restaurant", nameAr: "مطعم" },
-  { key: "cafe", name: "Café", nameAr: "كافيه" },
-  { key: "bakery", name: "Bakery", nameAr: "مخبز" },
-  { key: "salon", name: "Salon", nameAr: "صالون" },
-  { key: "clinic", name: "Clinic", nameAr: "عيادة" },
-  { key: "gym", name: "Gym", nameAr: "جيم" },
-  { key: "shop", name: "Shop", nameAr: "متجر" },
-  { key: "portfolio", name: "Portfolio", nameAr: "أعمال شخصية" },
-  { key: "agency", name: "Agency", nameAr: "وكالة" },
-  { key: "jewellery", name: "Jewellery", nameAr: "مجوهرات" },
-  { key: "dental", name: "Dental clinic", nameAr: "أسنان" },
-  { key: "law", name: "Law firm", nameAr: "محاماة" },
-  { key: "realestate", name: "Real estate", nameAr: "عقارات" },
-  { key: "hotel", name: "Hotel", nameAr: "فندق" },
-  { key: "school", name: "School", nameAr: "مدرسة" },
-  { key: "wedding", name: "Wedding", nameAr: "فرح" },
-  { key: "autorepair", name: "Auto repair", nameAr: "ورشة سيارات" },
-  { key: "cleaning", name: "Cleaning", nameAr: "تنظيف" },
-  { key: "photographer", name: "Photographer", nameAr: "مصور" },
-  { key: "travel", name: "Travel agency", nameAr: "سياحة" },
-  { key: "saas", name: "Relay SaaS", nameAr: "ساس (منتج برمجي)" },
-  { key: "aichat", name: "Mira AI", nameAr: "شات بوت ذكاء اصطناعي" },
-  { key: "startup", name: "Startup", nameAr: "شركة ناشئة" },
-  { key: "consulting", name: "Consulting", nameAr: "استشارات" },
-  { key: "yoga", name: "Yoga studio", nameAr: "يوجا" },
-  { key: "pizza", name: "Pizza delivery", nameAr: "بيتزا وتوصيل" },
-  { key: "interior", name: "Interior design", nameAr: "ديكور داخلي" },
-  { key: "architect", name: "Architect", nameAr: "مهندس معماري" },
-  { key: "developer", name: "Developer", nameAr: "مطوّر برمجيات" },
-  { key: "carrental", name: "Car rental", nameAr: "تأجير سيارات" },
-  { key: "electronics", name: "Electronics store", nameAr: "متجر إلكترونيات" },
-  { key: "elearning", name: "E-learning", nameAr: "تعليم أونلاين" },
-  { key: "charity", name: "Charity", nameAr: "جمعية خيرية" },
-  { key: "band", name: "Band", nameAr: "فرقة موسيقية" },
-  { key: "launch", name: "Product launch", nameAr: "إطلاق منتج" },
-  { key: "security", name: "Cyber security", nameAr: "أمن سيبراني" },
-] as const;
+export const TEMPLATE_CATALOG: { key: string; name: string; nameAr: string }[] = [];
 
 export const isTemplateKey = (v: unknown): v is string =>
   typeof v === "string" && Object.prototype.hasOwnProperty.call(TEMPLATE_HTML, v);

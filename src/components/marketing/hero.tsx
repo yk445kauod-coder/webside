@@ -4,7 +4,6 @@ import { useT } from "@/components/lang";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
-import { TemplateCarousel } from "./template-carousel";
 
 const POINTS = ["Free to start", "No credit card", "Your first draft in about 2 minutes"];
 
@@ -69,10 +68,6 @@ export function Hero() {
             </li>
           ))}
         </motion.ul>
-
-        <motion.div {...rise(5)}>
-          <TemplateCarousel />
-        </motion.div>
       </div>
     </section>
   );
