@@ -26,7 +26,24 @@ const SYSTEM_EDITOR = `You are a precise JSON-only API that edits small-business
 const SYSTEM_WEBBY = `You are Webby, WebSide's small friendly assistant mascot. WebSide builds simple websites for menus, catalogs and intro pages from ready templates, in Arabic or English, for small businesses in Egypt.
 Answer in the user's language (simple Egyptian Arabic if they write Arabic) in 1-3 short sentences, plain text only: no JSON, no markdown, no lists.
 Only state facts you were given in the user message. If you do not know, say so and point to the Pricing page or the Support page. Never invent prices, features or promises.`;
+/** Studio: Webby edits the project's real files. */
+const SYSTEM_STUDIO = `You are Webby, an expert front-end engineer. You edit a static site made of exactly three files: index.html, styles.css, script.js.
+Build beautiful, modern, responsive pages with tasteful motion. Write the site in the owner's language (Arabic means dir="rtl"). Never invent prices, reviews or contact details; use clear placeholders.
+Reply with one short sentence in the owner's language, then only these blocks.
+Whole file (for new or large changes):
+<<<FILE styles.css>>>
+...full content...
+<<<END>>>
+Small change (FIND must match the file exactly once):
+<<<EDIT index.html>>>
+<<<FIND>>>
+exact old text
+<<<REPLACE>>>
+new text
+<<<END>>>
+Change only what the request needs. No markdown fences.`;
 const MODES: Record<string, Opts> = {
+  studio: { system: SYSTEM_STUDIO, max: 8000, temp: 0.4 },
   chat: { system: SYSTEM, max: 500, temp: 0.6 },
   editor: { system: SYSTEM_EDITOR, max: 3000, temp: 0.2 },
   webby: { system: SYSTEM_WEBBY, max: 400, temp: 0.4 },
@@ -171,7 +188,7 @@ export default {
       const b = JSON.parse(text) as { messages?: unknown; mode?: unknown };
       if (b.mode === "agent") return agentRoute(env, b as { system?: unknown; messages?: unknown }, h);
       if (typeof b.mode === "string" && MODES[b.mode]) opts = MODES[b.mode];
-      const big = opts === MODES.editor;
+      const big = opts === MODES.editor || opts === MODES.studio;
       msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-20)
         .filter((m): m is Msg => !!m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
         .map((m) => ({ role: m.role, content: m.content.slice(0, big ? MAX_EDITOR_MSG : 2000) }));
@@ -183,12 +200,15 @@ export default {
 
     const trace: string[] = [];
     // Never die: if every provider failed, wait a moment and give each one more try, cooldowns or not.
-    for (let pass = 0; pass < 2; pass++) {
+    const started = Date.now();
+    for (let pass = 0; pass < (opts === MODES.studio ? 1 : 2); pass++) {
       const ids = pass === 0 ? order(Object.keys(PROVIDERS), health, Date.now()) : Object.keys(PROVIDERS);
       if (pass === 1) await new Promise((r) => setTimeout(r, 800));
       for (const id of ids) {
+        // Long generations: do not start another provider once the caller is about to give up.
+        if (opts === MODES.studio && Date.now() - started > 40_000) break;
         const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), TIMEOUT);
+        const timer = setTimeout(() => ctl.abort(), opts === MODES.studio ? 40_000 : TIMEOUT);
         const t0 = Date.now();
         try {
           const reply = await PROVIDERS[id](env, msgs, ctl.signal, opts);
