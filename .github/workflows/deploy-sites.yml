@@ -1,0 +1,29 @@
+name: Deploy customer sites
+on:
+  push:
+    branches: [master]
+    paths: ["sites/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-sites
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: |
+          npx opennextjs-cloudflare build
+          node scripts/build-pages.mjs
+      - run: node scripts/deploy-sites.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
