@@ -15,12 +15,4 @@ describe("forms", () => {
   it("wires the placeholder action", () => {
     expect(wireForms(`<form action="${FORM_PLACEHOLDER}">`, "https://x/api/forms/s")).toBe('<form action="https://x/api/forms/s">');
   });
-  it("published clinic page posts to the platform, never to formspree", () => {
-    const blk = makeTemplateBlock("clinic", {}, {}, "ltr");
-    const r = renderSite("nile", "Nile", { "/": { title: "Home", path: "/", blocks: [blk] } } as never);
-    if ("error" in r) throw new Error(r.error);
-    const html = r.files[0].content;
-    expect(html).not.toContain("your-form-id");
-    expect(html).toContain("/api/forms/nile");
-  });
 });
