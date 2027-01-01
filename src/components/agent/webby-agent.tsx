@@ -1,52 +1,69 @@
 "use client";
 
-// Webby, the builder agent: orb, shimmering status and a "swarm" of cursors over the preview.
-// The cursors are a visual effect for work in progress, not separate agents. Nothing here takes clicks.
+// Webby, the builder agent. The effects are open-source (see THIRD_PARTY_NOTICES.md):
+// thinking-orbs (orb), motion-primitives (shimmer), perfect-cursors (cursor motion).
+// The cursors visualise work in progress, they are not separate agents. Nothing here takes clicks.
+import { useEffect, useRef } from "react";
+import { ThinkingOrb } from "thinking-orbs";
+import { PerfectCursor } from "perfect-cursors";
+import { TextShimmer } from "./text-shimmer";
+
 export type AgentPhase = "idle" | "thinking" | "writing" | "executing";
 
-const LABEL: Record<Exclude<AgentPhase, "idle">, string> = { thinking: "Webby بيفكر…", writing: "Webby بيكتب…", executing: "Webby بينفّذ التعديلات…" };
-
-const CSS = `
-.wb-orb{width:22px;height:22px;border-radius:50%;background:conic-gradient(#ff6b4a,#7c5cff,#22c1c3,#ff6b4a);animation:wb-spin 1.6s linear infinite;box-shadow:0 0 14px #7c5cff80}
-.wb-orb[data-phase=thinking]{animation-duration:3s}.wb-orb[data-phase=executing]{animation-duration:.8s}
-.wb-shimmer{background:linear-gradient(90deg,#8a8a99 30%,#ff6b4a 50%,#8a8a99 70%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wb-shine 1.8s linear infinite}
-.wb-cursor{position:absolute;display:flex;align-items:flex-start;gap:2px;animation:wb-roam 5s ease-in-out infinite alternate}
-.wb-cursor b{margin-top:12px;padding:2px 8px;border-radius:999px;color:#fff;font-size:11px;white-space:nowrap}
-@keyframes wb-spin{to{transform:rotate(360deg)}}
-@keyframes wb-shine{to{background-position:-200% 0}}
-@keyframes wb-roam{0%{translate:0 0}35%{translate:18vw 8vh}70%{translate:-8vw 20vh}100%{translate:10vw -6vh}}
-@media (prefers-reduced-motion:reduce){.wb-orb,.wb-shimmer,.wb-cursor{animation:none}}
-`;
+const PHASE = {
+  thinking: { label: "Webby بيفكر…", orb: "solving" },
+  writing: { label: "Webby بيكتب…", orb: "composing" },
+  executing: { label: "Webby بينفّذ التعديلات…", orb: "working" },
+} as const;
 
 export function WebbyStatus({ phase }: { phase: AgentPhase }) {
   if (phase === "idle") return null;
   return (
-    <p role="status" className="flex items-center gap-2 text-sm font-medium">
-      <style>{CSS}</style>
-      <span className="wb-orb" data-phase={phase} aria-hidden="true" />
-      <span className="wb-shimmer">{LABEL[phase]}</span>
-    </p>
+    <div role="status" className="flex items-center gap-2 text-sm font-medium">
+      <ThinkingOrb state={PHASE[phase].orb} size={20} theme="light" aria-hidden="true" />
+      <TextShimmer>{PHASE[phase].label}</TextShimmer>
+    </div>
   );
 }
 
 const SWARM = [
-  { name: "Webby · التصميم", color: "#ff6b4a", top: "18%", left: "25%" },
-  { name: "Webby · النصوص", color: "#7c5cff", top: "38%", left: "62%" },
-  { name: "Webby · الأقسام", color: "#0e9f8e", top: "62%", left: "30%" },
-  { name: "Webby · الصور", color: "#2f80ed", top: "52%", left: "70%" },
+  { name: "Webby · التصميم", color: "#ff6b4a" },
+  { name: "Webby · النصوص", color: "#7c5cff" },
+  { name: "Webby · الأقسام", color: "#0e9f8e" },
+  { name: "Webby · الصور", color: "#2f80ed" },
 ];
+
+function Cursor({ name, color, index }: { name: string; color: string; index: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const pc = new PerfectCursor(([x, y]) => {
+      el.style.transform = `translate(${x}px, ${y}px)`;
+    });
+    const move = () => pc.addPoint([Math.random() * Math.max(box.clientWidth - 140, 0), Math.random() * Math.max(box.clientHeight - 60, 0)]);
+    move();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => pc.dispose();
+    const timer = setInterval(move, 550 + index * 90);
+    return () => {
+      clearInterval(timer);
+      pc.dispose();
+    };
+  }, [index]);
+  return (
+    <span ref={ref} className="absolute start-auto left-0 top-0 flex items-start">
+      <svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 1l14 7-6 2-3 6z" fill={color} stroke="#fff" strokeWidth="1.2" /></svg>
+      <b className="mt-3 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] text-white" style={{ background: color }}>{name}</b>
+    </span>
+  );
+}
 
 export function SwarmCursors({ active }: { active: boolean }) {
   if (!active) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">
-      <style>{CSS}</style>
-      {SWARM.map((c, i) => (
-        <span key={c.name} className="wb-cursor" style={{ top: c.top, left: c.left, animationDelay: `-${i * 1.3}s`, animationDuration: `${4 + i * 0.6}s` }}>
-          <svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 1l14 7-6 2-3 6z" fill={c.color} stroke="#fff" strokeWidth="1.2" /></svg>
-          <b style={{ background: c.color }}>{c.name}</b>
-        </span>
-      ))}
+    <div dir="ltr" className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">
+      {SWARM.map((c, i) => <Cursor key={c.name} index={i} {...c} />)}
     </div>
   );
 }
