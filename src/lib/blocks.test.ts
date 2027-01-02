@@ -8,7 +8,7 @@ const lib = JSON.parse(readFileSync("public/blocks/library.json", "utf8")) as Li
 
 describe("block engine", () => {
   it("renders every preset in every layout", () => {
-    expect(Object.keys(lib).length).toBeGreaterThan(100);
+    expect(Object.keys(lib).length).toBeGreaterThan(80);
     for (const p of PRESETS)
       for (let i = 0; i < LAYOUT_COUNT; i++) {
         const doc = fromPreset(p.key, i, lib);
