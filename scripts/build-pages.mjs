@@ -119,6 +119,7 @@ const include = [
   "/terms",
   "/privacy",
   "/api/*",
+  "/c/*",
   "/dashboard",
   "/dashboard/*",
   "/sudo",
