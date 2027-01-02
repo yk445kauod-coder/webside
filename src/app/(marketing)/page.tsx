@@ -65,10 +65,10 @@ function faqs(ar: boolean, pr: Pricing): Faq[] {
   const { menu, dynamic, agency } = pr.plans;
   return ar
     ? [
-        { q: "محتاج أعرف برمجة؟", a: "لا. بتختار قالب، تحكيلنا عن شغلك، والموقع بيتكتب. أي تعديل بعد كده بتعمله من المحرر بالضغط على النص أو الصورة." },
-        { q: "الوكيل بيعمل إيه بالظبط؟", a: "بيكتب كل نصوص القالب على قد نشاطك: العناوين والوصف والخدمات والمنيو. التصميم والألوان والحركة بتفضل زي ما هي، وتقدر تغيّر أي كلمة بإيدك." },
+        { q: "محتاج أعرف برمجة؟", a: "لا. بتحكي لـ Webby عايز إيه وهو بيكتب الموقع، وتقدر تعدّل المنيو والأسعار من لوحة بسيطة." },
+        { q: "الوكيل بيعمل إيه بالظبط؟", a: "بيكتب ويعدّل كود موقعك: التصميم والألوان والأقسام والنصوص، وتقدر تعدّل بإيدك أو تتراجع." },
         { q: "التكلفة كام؟", a: `المنيو ${f(menu.setup)} جنيه مرة واحدة والاستضافة ${f(menu.hosting)} جنيه في الشهر. الكتالوج الديناميك ${f(dynamic.setup)} جنيه والاستضافة ${f(dynamic.hosting)} جنيه في الشهر. كل باقة لموقع واحد. وفيه باقة الوكالات ${f(agency.setup)} جنيه لحد ${agency.sites} موقع، استضافتها ${f(agency.hosting)} جنيه في الشهر.` },
-        { q: "لو عايز تعديل بعد النشر؟", a: `كل باقة فيها تعديلات مجانية كل شهر (${menu.freeEdits} للمنيو و${dynamic.freeEdits} للديناميك). التعديل الزيادة بـ ${f(pr.editFee)} جنيه.` },
+        { q: "لو عايز تعديل بعد النشر؟", a: "تعدّل المنيو والأسعار من لوحتك في أي وقت، وتنشر التغييرات من الاستوديو." },
         { q: "أقدر ألغي الاستضافة؟", a: "أيوه، في أي وقت من صفحة الاشتراك، من غير غرامة. الاستضافة بتتدفع شهر بشهر." },
         { q: "إيه اللي بيحصل لموقعي لو لغيت؟", a: "الموقع بيتوقف عن النشر، لكن بياناتك فضلة محفوظة في حسابك. تقدر تصدّره كامل (HTML أو ZIP) وتحطه على أي استضافة، أو تنشره تاني وقت ما تحب." },
         { q: "عنوان موقعي هيبقى إيه؟", a: "رابط على web-side.pages.dev بإسم موقعك." },
@@ -78,10 +78,10 @@ function faqs(ar: boolean, pr: Pricing): Faq[] {
         { q: "لو الذكاء الاصطناعي ماشتغلش؟", a: "تكمّل بإيدك من المحرر، ولو المشكلة مستمرة ابعتلنا من صفحة الدعم وفريقنا بيرد عليك هناك." },
       ]
     : [
-        { q: "Do I need to code?", a: "No. Pick a template, tell us about your business and the site is written for you. Edit anything later by clicking its text or image." },
-        { q: "What does the agent actually do?", a: "It writes all of the template's text for your business: headings, descriptions, services, menu. The design, colours and motion stay as they are, and you can change any word by hand." },
+        { q: "Do I need to code?", a: "No. Tell Webby what you want and it writes the site. You edit the menu and prices from a simple panel." },
+        { q: "What does the agent actually do?", a: "It writes and edits your site's code: design, colours, sections and text. You can edit by hand or undo." },
         { q: "How much does it cost?", a: `Menu is ${f(menu.setup)} EGP once plus ${f(menu.hosting)} EGP a month hosting. Dynamic Catalog is ${f(dynamic.setup)} EGP plus ${f(dynamic.hosting)} EGP a month. Each covers one site. The Agency plan is ${f(agency.setup)} EGP for up to ${agency.sites} sites, hosting ${f(agency.hosting)} EGP a month.` },
-        { q: "What if I want an edit after publishing?", a: `Every plan includes free edits each month (${menu.freeEdits} on Menu, ${dynamic.freeEdits} on Dynamic). An extra edit is ${f(pr.editFee)} EGP.` },
+        { q: "What if I want an edit after publishing?", a: "Edit the menu and prices from your panel any time, and publish design changes from the Studio." },
         { q: "Can I cancel hosting?", a: "Yes, any time from the subscription page, with no penalty. Hosting is paid month by month." },
         { q: "What happens to my site if I cancel?", a: "It stops being published, but your data stays in your account. You can export it whole (HTML or ZIP) and host it anywhere, or publish again whenever you like." },
         { q: "What will my site address be?", a: "A link on web-side.pages.dev with your site's name." },
