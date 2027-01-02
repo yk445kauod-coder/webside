@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SwarmCursors, WebbyStatus, type AgentPhase } from "@/components/agent/webby-agent";
+import { CAFE } from "@/lib/studio-cafe";
 import { STARTER, STUDIO_FILES, applyReply, bundle, studioPrompt, type Files, type StudioFile } from "@/lib/studio";
 
 const KEY = "webby-studio-v1";
@@ -99,7 +100,7 @@ export function Studio() {
         </div>
         <div className="relative h-[60vh] overflow-hidden rounded-2xl border border-line bg-white">
           {tab === "preview" ? (
-            <iframe ref={frame} title="preview" sandbox="allow-scripts" srcDoc={bundle(files, pick)} className="h-full w-full" />
+            <iframe ref={frame} title="preview" sandbox="allow-scripts allow-popups" srcDoc={bundle(files, pick)} className="h-full w-full" />
           ) : (
             <textarea aria-label={tab} dir="ltr" spellCheck={false} readOnly={busy} value={files[tab]} onChange={(e) => setFiles({ ...files, [tab]: e.target.value })} className="h-full w-full resize-none p-3 font-mono text-[13px] text-black" />
           )}
@@ -110,6 +111,7 @@ export function Studio() {
           <button type="button" className={btn} disabled={busy || !history.length} onClick={() => { setFiles(history[history.length - 1]); setHistory(history.slice(0, -1)); }}>تراجع</button>
           <button type="button" className={btn} onClick={download}>نزّل الموقع</button>
           <button type="button" className={btn} disabled={busy} onClick={() => { setHistory((h) => [...h, files]); setFiles(STARTER); }}>مشروع جديد</button>
+          <button type="button" className={btn} disabled={busy} onClick={() => { setHistory((h) => [...h, files]); setFiles(CAFE); setTab("preview"); }}>قالب الكافيه</button>
         </div>
       </section>
 
