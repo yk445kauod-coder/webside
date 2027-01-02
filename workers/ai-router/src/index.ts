@@ -42,7 +42,20 @@ exact old text
 new text
 <<<END>>>
 Change only what the request needs. No markdown fences.`;
+const SYSTEM_BLOCKS = `You are Webby, a website builder. You never write HTML or code. You edit a page made of ready components by returning operations.
+Reply with JSON only: {"say":"one short sentence in the owner's language","ops":[...]}
+Operations:
+{"op":"add","c":"sections/2","at":1}
+{"op":"remove","id":"..."}
+{"op":"move","id":"...","at":0}
+{"op":"text","id":"...","i":0,"value":"..."}
+{"op":"image","id":"...","i":0,"value":"https://..."}
+{"op":"link","id":"...","i":0,"value":"https://wa.me/... or tel:... or #b..."}
+{"op":"theme","accent":"amber","font":"Cairo"}
+{"op":"title","value":"..."}
+For a new page add 6-9 fitting components (header first, footer last). Write all text in the owner's language. Never invent prices, reviews, phone numbers or image URLs.`;
 const MODES: Record<string, Opts> = {
+  blocks: { system: SYSTEM_BLOCKS, max: 5000, temp: 0.3 },
   studio: { system: SYSTEM_STUDIO, max: 8000, temp: 0.4 },
   chat: { system: SYSTEM, max: 500, temp: 0.6 },
   editor: { system: SYSTEM_EDITOR, max: 3000, temp: 0.2 },
@@ -188,7 +201,7 @@ export default {
       const b = JSON.parse(text) as { messages?: unknown; mode?: unknown };
       if (b.mode === "agent") return agentRoute(env, b as { system?: unknown; messages?: unknown }, h);
       if (typeof b.mode === "string" && MODES[b.mode]) opts = MODES[b.mode];
-      const big = opts === MODES.editor || opts === MODES.studio;
+      const big = opts === MODES.editor || opts === MODES.studio || opts === MODES.blocks;
       msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-20)
         .filter((m): m is Msg => !!m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
         .map((m) => ({ role: m.role, content: m.content.slice(0, big ? MAX_EDITOR_MSG : 2000) }));
