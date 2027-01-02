@@ -133,6 +133,7 @@ export function Studio() {
           <a href="/dashboard/studio/manage" className="text-sm font-semibold underline">المنيو والطلبات</a>
           {published.url ? <a href={published.url} target="_blank" rel="noreferrer" className="text-sm underline">اتنشر، افتح الموقع</a> : null}
           {published.error ? <p role="alert" className="text-sm text-danger">{published.error}</p> : null}
+        </div>
       </section>
 
       <section className="flex w-full flex-col gap-3 lg:w-80">
