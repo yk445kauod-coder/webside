@@ -235,3 +235,22 @@ CREATE TABLE IF NOT EXISTS account_orders (
   reviewed_at TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS account_orders_one_pending ON account_orders(user_id) WHERE status = 'pending';
+
+CREATE TABLE IF NOT EXISTS studio_sites (
+  owner_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  slug TEXT NOT NULL UNIQUE,
+  files TEXT NOT NULL,
+  menu TEXT NOT NULL DEFAULT '[]',
+  phone TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE TABLE IF NOT EXISTS studio_orders (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL REFERENCES studio_sites(owner_id) ON DELETE CASCADE,
+  items TEXT NOT NULL,
+  total INTEGER NOT NULL,
+  contact TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS studio_orders_idx ON studio_orders(owner_id, created_at);

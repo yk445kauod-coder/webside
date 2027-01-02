@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SwarmCursors, WebbyStatus, type AgentPhase } from "@/components/agent/webby-agent";
 import { CAFE } from "@/lib/studio-cafe";
+import { publishStudio } from "@/app/dashboard/studio/actions";
 import { STARTER, STUDIO_FILES, applyReply, bundle, studioPrompt, type Files, type StudioFile } from "@/lib/studio";
 
 const KEY = "webby-studio-v1";
@@ -19,6 +20,19 @@ export function Studio() {
   const [selected, setSelected] = useState("");
   const [loaded, setLoaded] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
+  const [slug, setSlug] = useState("");
+  const [published, setPublished] = useState<{ url?: string; error?: string }>({});
+  const [publishing, setPublishing] = useState(false);
+  async function publish() {
+    setPublishing(true);
+    try {
+      setPublished(await publishStudio(slug, files));
+    } catch {
+      setPublished({ error: "النشر فشل، جرّب تاني." });
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   // Drafts stay in this browser for now.
   useEffect(() => {
@@ -100,7 +114,7 @@ export function Studio() {
         </div>
         <div className="relative h-[60vh] overflow-hidden rounded-2xl border border-line bg-white">
           {tab === "preview" ? (
-            <iframe ref={frame} title="preview" sandbox="allow-scripts allow-popups" srcDoc={bundle(files, pick)} className="h-full w-full" />
+            <iframe ref={frame} title="preview" sandbox="allow-scripts allow-popups allow-modals" srcDoc={bundle(files, pick)} className="h-full w-full" />
           ) : (
             <textarea aria-label={tab} dir="ltr" spellCheck={false} readOnly={busy} value={files[tab]} onChange={(e) => setFiles({ ...files, [tab]: e.target.value })} className="h-full w-full resize-none p-3 font-mono text-[13px] text-black" />
           )}
@@ -112,6 +126,13 @@ export function Studio() {
           <button type="button" className={btn} onClick={download}>نزّل الموقع</button>
           <button type="button" className={btn} disabled={busy} onClick={() => { setHistory((h) => [...h, files]); setFiles(STARTER); }}>مشروع جديد</button>
           <button type="button" className={btn} disabled={busy} onClick={() => { setHistory((h) => [...h, files]); setFiles(CAFE); setTab("preview"); }}>قالب الكافيه</button>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <input value={slug} onChange={(e) => setSlug(e.target.value)} dir="ltr" placeholder="my-cafe" aria-label="عنوان الموقع" className="min-h-11 rounded-xl border border-line px-3 text-base" />
+          <button type="button" className={btn} disabled={publishing || busy} onClick={publish}>{publishing ? "بينشر…" : "انشر"}</button>
+          <a href="/dashboard/studio/manage" className="text-sm font-semibold underline">المنيو والطلبات</a>
+          {published.url ? <a href={published.url} target="_blank" rel="noreferrer" className="text-sm underline">اتنشر، افتح الموقع</a> : null}
+          {published.error ? <p role="alert" className="text-sm text-danger">{published.error}</p> : null}
         </div>
       </section>
 
